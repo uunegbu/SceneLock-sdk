@@ -6,10 +6,11 @@ import json
 import os
 import time
 import uuid
+from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator
+from typing import Any
 
 from .contracts import validate_contract
 
@@ -571,6 +572,153 @@ class Project:
                 raise EntityInUseError(f"Shot {shot_id} is referenced by another shot")
             (self.metadata_path / "shots" / f"{shot_id}.json").unlink()
 
+    def compile_prompt(
+        self, shot_id: str, provider_id: str | None = None,
+        provider_model: str | None = None,
+    ) -> dict[str, Any]:
+        """Compile a ShotRequest into a deterministic, provider-neutral artifact."""
+        shot = self.get_shot(shot_id)
+        scene = self.get_scene(shot["scene_id"])
+        world = self.get_world_state(shot["world_state_id"])
+        intent = shot["intent"]
+        lines: list[str] = ["# SceneLock compiled shot", "", "## Creator prompt (verbatim)", shot["original_prompt"]]
+        provenance: list[dict[str, str]] = [{
+            "instruction": "Creator's original prompt is included verbatim.",
+            "source": "original_prompt",
+        }]
+        warnings: list[str] = []
+        if world["status"] != "approved":
+            warnings.append(f"Referenced WorldState version {world['version']} is {world['status']}; this compilation does not approve it.")
+
+        def add(instruction: str, source: str) -> None:
+            lines.extend(["", instruction])
+            provenance.append({"instruction": instruction, "source": source})
+
+        lines.extend(["", "## Explicit shot intent"])
+        add(f"Action: {intent['action']}", "explicit_intent")
+        for dialogue in intent.get("dialogue", []):
+            speaker = self.get_entity(dialogue["speaker_entity_id"])
+            text = f'Dialogue: {speaker["name"]} says "{dialogue["text"]}"'
+            if dialogue.get("delivery"):
+                text += f' (delivery: {dialogue["delivery"]})'
+            add(text, "explicit_intent")
+        for blocking in intent.get("blocking", []):
+            entity = self.get_entity(blocking["entity_id"])
+            text = f"Blocking: {entity['name']} {blocking['action']}"
+            if blocking.get("position"):
+                text += f" (position: {blocking['position']})"
+            add(text, "explicit_intent")
+        camera = intent.get("camera") or {}
+        camera_fields = {"shot_type", "movement", "angle", "axis"}
+        for key in ("shot_type", "movement", "angle", "axis"):
+            if camera.get(key):
+                add(f"Camera {key.replace('_', ' ')}: {camera[key]}", "explicit_intent")
+        for key in sorted(set(camera) - camera_fields):
+            value = camera[key]
+            if value is not None:
+                rendered = json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
+                add(f"Camera {key.replace('_', ' ')}: {rendered}", "explicit_intent")
+        for gaze in intent.get("gaze", []):
+            entity = self.get_entity(gaze["entity_id"])
+            target = gaze.get("target_description")
+            if gaze.get("target_entity_id"):
+                target_entity = self.get_entity(gaze["target_entity_id"])
+                target = target_entity["name"]
+            if target:
+                add(f"Gaze: {entity['name']} looks toward {target}", "explicit_intent")
+            else:
+                add(f"Gaze subject: {entity['name']}", "explicit_intent")
+        for change in intent.get("intentional_changes", []):
+            text = f"Intentional change: {change['target']} -> {change['change']}"
+            if change.get("reason"):
+                text += f" (reason: {change['reason']})"
+            add(text, "explicit_intent")
+        for note in intent.get("notes", []):
+            add(f"Creator note: {note}", "explicit_intent")
+
+        world_scene = world.get("scene_state") or {}
+        if world_scene.get("scene_id") not in (None, scene["scene_id"]):
+            raise ProjectDataError("WorldState scene context does not match the ShotRequest scene")
+        scene_context = {**scene, **world_scene}
+        lines.extend(["", "## Canonical WorldState"])
+        add(f"WorldState version: {world['version']} ({world['status']})", "world_state")
+        if world.get("summary"):
+            add(f"WorldState summary: {world['summary']}", "world_state")
+        lines.extend(["", "## Canonical scene context"])
+        for key, label in (("time_of_day", "Time of day"), ("weather", "Weather"),
+                           ("lighting", "Lighting"), ("environment", "Environment"),
+                           ("continuity_notes", "Continuity notes")):
+            value = scene_context.get(key)
+            if value not in (None, "", [], {}):
+                rendered = json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
+                add(f"{label}: {rendered}", "world_state")
+        location_id = scene_context.get("location_entity_id")
+        if location_id:
+            location = self.get_entity(location_id)
+            add(f"Location: {location['name']} ({location['visual_traits']['description']})", "world_state")
+            location_attributes = location["visual_traits"].get("attributes") or {}
+            if location_attributes:
+                rendered = json.dumps(location_attributes, ensure_ascii=False, sort_keys=True)
+                add(f"{location['name']} visual attributes: {rendered}", "world_state")
+
+        state_by_entity = {item["entity_id"]: item for item in world.get("entity_states", [])}
+        lines.extend(["", "## Canonical entity continuity"])
+        for entity_id in shot["entity_ids"]:
+            entity = self.get_entity(entity_id)
+            state_item = state_by_entity.get(entity_id, {})
+            state = state_item.get("state") or {}
+            description = entity["visual_traits"]["description"]
+            add(f"{entity['name']} ({entity['entity_type']}): {description}", "world_state")
+            attributes = entity["visual_traits"].get("attributes") or {}
+            if attributes:
+                rendered = json.dumps(attributes, ensure_ascii=False, sort_keys=True)
+                add(f"{entity['name']} visual attributes: {rendered}", "world_state")
+            outfits = entity.get("outfits", [])
+            outfit_id = state_item.get("outfit_id") or entity.get("default_outfit_id")
+            if outfit_id:
+                outfit = next((item for item in outfits if item["id"] == outfit_id), None)
+                if outfit is None:
+                    raise ProjectDataError(f"Unknown outfit {outfit_id} for entity {entity_id}")
+                outfit_text = f"{entity['name']} outfit: {outfit.get('name', 'unnamed outfit')}"
+                if outfit.get("description"):
+                    outfit_text += f" ({outfit['description']})"
+                add(outfit_text, "world_state")
+            if state:
+                rendered = json.dumps(state, ensure_ascii=False, sort_keys=True)
+                add(f"{entity['name']} current state: {rendered}", "world_state")
+
+        payload: dict[str, Any] = {
+            "id": str(uuid.uuid4()), "shot_id": shot_id,
+            "original_prompt": shot["original_prompt"], "extracted_intent": intent,
+            "compiled_prompt": "\n".join(lines), "provenance": provenance,
+            "warnings": warnings, "compiler_version": "1.0.0", "created_at": _now(),
+            "provider_id": provider_id if provider_id is not None else "provider-neutral",
+            "provider_model": provider_model if provider_model is not None else "unspecified",
+        }
+        try:
+            validate_contract("PromptCompilation", payload)
+        except (TypeError, ValueError) as exc:
+            raise ProjectDataError(f"Invalid PromptCompilation: {exc}") from exc
+        _atomic_write(self.metadata_path / "prompt-compilations" / f"{payload['id']}.json", payload)
+        return payload
+
+    def get_prompt_compilation(self, compilation_id: str) -> dict[str, Any]:
+        item = _json_read(self.metadata_path / "prompt-compilations" / f"{compilation_id}.json")
+        try:
+            validate_contract("PromptCompilation", item)
+        except (TypeError, ValueError) as exc:
+            raise ProjectDataError(f"Invalid PromptCompilation {compilation_id}: {exc}") from exc
+        if item.get("id") != compilation_id:
+            raise ProjectDataError("PromptCompilation identity mismatch")
+        return item
+
+    def list_prompt_compilations(self, shot_id: str | None = None) -> list[dict[str, Any]]:
+        directory = self.metadata_path / "prompt-compilations"
+        if not directory.exists():
+            return []
+        items = [self.get_prompt_compilation(path.stem) for path in sorted(directory.glob("*.json"))]
+        return [item for item in items if shot_id is None or item["shot_id"] == shot_id]
+
     def create_entity(self, entity: dict[str, Any]) -> dict[str, Any]:
         with _project_lock(self.metadata_path):
             state = self._read_project()
@@ -671,7 +819,7 @@ class Project:
                 if scene.get("location_entity_id") == entity_id:
                     raise EntityInUseError("Entity is referenced as a scene location")
             entity_path = self.entities_path / f"{entity_id}.json"
-            entity = _json_read(entity_path)
+            _json_read(entity_path)
             next_state = dict(state)
             next_state["entity_ids"] = [value for value in state["entity_ids"] if value != entity_id]
             next_state["updated_at"] = _now()

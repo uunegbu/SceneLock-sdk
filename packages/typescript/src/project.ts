@@ -22,6 +22,15 @@ function now(): string {
   return new Date().toISOString();
 }
 
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(", ") + "]";
+  if (value !== null && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ": " + stableJson(object[key])).join(", ") + "}";
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
 async function readJson(path: string): Promise<JsonObject> {
   try {
     const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
@@ -530,6 +539,161 @@ export class LocalProject {
       }
       await rm(join(this.metadataPath, "shots", `${shotId}.json`));
     });
+  }
+
+  async compilePrompt(
+    shotId: string,
+    options: { providerId?: string; providerModel?: string } = {}
+  ): Promise<JsonObject> {
+    const shot = await this.getShot(shotId);
+    const scene = await this.getScene(String(shot.scene_id));
+    const world = await this.getWorldState(String(shot.world_state_id));
+    const intent = shot.intent as JsonObject;
+    const lines = ["# SceneLock compiled shot", "", "## Creator prompt (verbatim)", String(shot.original_prompt)];
+    const provenance: JsonObject[] = [{
+      instruction: "Creator's original prompt is included verbatim.",
+      source: "original_prompt"
+    }];
+    const warnings: string[] = [];
+    if (world.status !== "approved") {
+      warnings.push(`Referenced WorldState version ${String(world.version)} is ${String(world.status)}; this compilation does not approve it.`);
+    }
+    const add = (instruction: string, source: "explicit_intent" | "world_state"): void => {
+      lines.push("", instruction);
+      provenance.push({ instruction, source });
+    };
+
+    lines.push("", "## Explicit shot intent");
+    add(`Action: ${String(intent.action)}`, "explicit_intent");
+    for (const raw of (intent.dialogue as JsonObject[] ?? [])) {
+      const speaker = await this.getEntity(String(raw.speaker_entity_id));
+      let instruction = `Dialogue: ${String(speaker.name)} says "${String(raw.text)}"`;
+      if (raw.delivery) instruction += ` (delivery: ${String(raw.delivery)})`;
+      add(instruction, "explicit_intent");
+    }
+    for (const raw of (intent.blocking as JsonObject[] ?? [])) {
+      const entity = await this.getEntity(String(raw.entity_id));
+      let instruction = `Blocking: ${String(entity.name)} ${String(raw.action)}`;
+      if (raw.position) instruction += ` (position: ${String(raw.position)})`;
+      add(instruction, "explicit_intent");
+    }
+    const camera = intent.camera as JsonObject | undefined;
+    const cameraFields = new Set(["shot_type", "movement", "angle", "axis"]);
+    for (const key of ["shot_type", "movement", "angle", "axis"]) {
+      if (camera?.[key]) add(`Camera ${key.replaceAll("_", " ")}: ${String(camera[key])}`, "explicit_intent");
+    }
+    for (const key of Object.keys(camera ?? {}).filter((item) => !cameraFields.has(item)).sort()) {
+      const value = camera?.[key];
+      if (value !== undefined && value !== null) {
+        add(`Camera ${key.replaceAll("_", " ")}: ${typeof value === "object" ? stableJson(value) : String(value)}`, "explicit_intent");
+      }
+    }
+    for (const raw of (intent.gaze as JsonObject[] ?? [])) {
+      const entity = await this.getEntity(String(raw.entity_id));
+      let target = raw.target_description ? String(raw.target_description) : "";
+      if (raw.target_entity_id) {
+        const targetEntity = await this.getEntity(String(raw.target_entity_id));
+        target = String(targetEntity.name);
+      }
+      add(target ? `Gaze: ${String(entity.name)} looks toward ${target}` : `Gaze subject: ${String(entity.name)}`, "explicit_intent");
+    }
+    for (const raw of (intent.intentional_changes as JsonObject[] ?? [])) {
+      let instruction = `Intentional change: ${String(raw.target)} -> ${String(raw.change)}`;
+      if (raw.reason) instruction += ` (reason: ${String(raw.reason)})`;
+      add(instruction, "explicit_intent");
+    }
+    for (const note of (intent.notes as string[] ?? [])) add(`Creator note: ${note}`, "explicit_intent");
+
+    const worldScene = world.scene_state as JsonObject | undefined;
+    if (worldScene?.scene_id !== undefined && worldScene.scene_id !== scene.scene_id) {
+      throw new ProjectDataError("WorldState scene context does not match the ShotRequest scene");
+    }
+    const sceneContext: JsonObject = { ...scene, ...(worldScene ?? {}) };
+    lines.push("", "## Canonical WorldState");
+    add(`WorldState version: ${String(world.version)} (${String(world.status)})`, "world_state");
+    if (world.summary) add(`WorldState summary: ${String(world.summary)}`, "world_state");
+    lines.push("", "## Canonical scene context");
+    for (const [key, label] of [
+      ["time_of_day", "Time of day"], ["weather", "Weather"], ["lighting", "Lighting"],
+      ["environment", "Environment"], ["continuity_notes", "Continuity notes"]
+    ]) {
+      const value = sceneContext[key];
+      if (value !== undefined && value !== null && value !== "" &&
+          !(Array.isArray(value) && value.length === 0) &&
+          !(typeof value === "object" && !Array.isArray(value) && Object.keys(value as object).length === 0)) {
+        const rendered = typeof value === "object" ? stableJson(value) : String(value);
+        add(`${label}: ${rendered}`, "world_state");
+      }
+    }
+    if (sceneContext.location_entity_id) {
+      const location = await this.getEntity(String(sceneContext.location_entity_id));
+      const traits = location.visual_traits as JsonObject;
+      add(`Location: ${String(location.name)} (${String(traits.description)})`, "world_state");
+      const attributes = traits.attributes as JsonObject | undefined;
+      if (attributes && Object.keys(attributes).length > 0) {
+        add(`${String(location.name)} visual attributes: ${stableJson(attributes)}`, "world_state");
+      }
+    }
+
+    const stateItems = world.entity_states as JsonObject[];
+    const stateByEntity = new Map(stateItems.map((item) => [String(item.entity_id), item]));
+    lines.push("", "## Canonical entity continuity");
+    for (const entityId of shot.entity_ids as string[]) {
+      const entity = await this.getEntity(entityId);
+      const traits = entity.visual_traits as JsonObject;
+      const stateItem = stateByEntity.get(entityId) ?? {};
+      const state = stateItem.state as JsonObject | undefined;
+      add(`${String(entity.name)} (${String(entity.entity_type)}): ${String(traits.description)}`, "world_state");
+      const attributes = traits.attributes as JsonObject | undefined;
+      if (attributes && Object.keys(attributes).length > 0) {
+        add(`${String(entity.name)} visual attributes: ${stableJson(attributes)}`, "world_state");
+      }
+      const outfits = entity.outfits as JsonObject[] ?? [];
+      const outfitId = stateItem.outfit_id ?? entity.default_outfit_id;
+      if (outfitId) {
+        const outfit = outfits.find((item) => item.id === outfitId);
+        if (!outfit) throw new ProjectDataError(`Unknown outfit ${String(outfitId)} for entity ${entityId}`);
+        let instruction = `${String(entity.name)} outfit: ${String(outfit.name ?? "unnamed outfit")}`;
+        if (outfit.description) instruction += ` (${String(outfit.description)})`;
+        add(instruction, "world_state");
+      }
+      if (state && Object.keys(state).length > 0) {
+        add(`${String(entity.name)} current state: ${stableJson(state)}`, "world_state");
+      }
+    }
+
+    const payload: JsonObject = {
+      id: randomUUID(), shot_id: shotId, original_prompt: shot.original_prompt,
+      extracted_intent: intent, compiled_prompt: lines.join("\n"),
+      provenance, warnings, compiler_version: "1.0.0", created_at: now(),
+      provider_id: options.providerId ?? "provider-neutral",
+      provider_model: options.providerModel ?? "unspecified"
+    };
+    validate("PromptCompilation", payload);
+    await atomicWrite(join(this.metadataPath, "prompt-compilations", `${String(payload.id)}.json`), payload);
+    return payload;
+  }
+
+  async getPromptCompilation(compilationId: string): Promise<JsonObject> {
+    const item = await readJson(join(this.metadataPath, "prompt-compilations", `${compilationId}.json`));
+    validate("PromptCompilation", item);
+    if (item.id !== compilationId) throw new ProjectDataError("PromptCompilation identity mismatch");
+    return item;
+  }
+
+  async listPromptCompilations(shotId?: string): Promise<JsonObject[]> {
+    const directory = join(this.metadataPath, "prompt-compilations");
+    let names: string[];
+    try { names = await (await import("node:fs/promises")).readdir(directory); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+    const items: JsonObject[] = [];
+    for (const name of names.filter((item) => item.endsWith(".json")).sort()) {
+      items.push(await this.getPromptCompilation(name.slice(0, -5)));
+    }
+    return items.filter((item) => shotId === undefined || item.shot_id === shotId);
   }
 
   async createEntity(entity: JsonObject): Promise<JsonObject> {
