@@ -226,12 +226,7 @@ class KlingVideoProvider(_HTTPAdapter):
         settings = dict(options.pop("settings", {}))
         payload: dict[str, Any] = {"prompt": request.prompt, "settings": settings, "options": options}
         if request.reference_assets:
-            urls = [x.get("url") or x.get("uri") for x in request.reference_assets]
-            image_url = next((x for x in urls if isinstance(x, str) and x.startswith("https://")), None)
-            if image_url:
-                payload["image_url"] = image_url
-            else:
-                raise ValueError("Kling reference assets must include publicly accessible HTTPS URLs")
+            raise ValueError("This Kling adapter endpoint is text-to-video; configure an image-to-video adapter endpoint to use reference images")
         response = await self._request_json(
             "POST", f"{self.base_url}/text-to-video/{model}", self._headers(), payload
         )
