@@ -91,12 +91,14 @@ export class LocalProject {
   readonly path: string;
   readonly metadataPath: string;
   readonly entitiesPath: string;
+  readonly scenesPath: string;
   readonly worldStatesPath: string;
 
   constructor(path: string) {
     this.path = resolve(path);
     this.metadataPath = join(this.path, META_DIR);
     this.entitiesPath = join(this.metadataPath, "entities");
+    this.scenesPath = join(this.metadataPath, "scenes");
     this.worldStatesPath = join(this.metadataPath, "world-states");
   }
 
@@ -124,6 +126,108 @@ export class LocalProject {
       validate("ProjectState", state);
       await atomicWrite(join(this.metadataPath, "project.json"), state);
       return state;
+    });
+  }
+
+
+  async createScene(sceneState: JsonObject): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      const payload: JsonObject = { ...sceneState, scene_id: sceneState.scene_id === undefined ? randomUUID() : sceneState.scene_id };
+      validate("SceneState", payload);
+      const sceneId = String(payload.scene_id);
+      const locationId = payload.location_entity_id;
+      if (locationId !== undefined && locationId !== null) {
+        const location = await this.getEntity(String(locationId));
+        if (location.entity_type !== "location") throw new ProjectDataError("Scene location_entity_id must reference a location entity");
+      }
+      const sceneIds = state.scene_ids as string[];
+      if (sceneIds.includes(sceneId)) throw new EntityAlreadyExistsError(`Scene already exists: ${sceneId}`);
+      const scenePath = join(this.scenesPath, `${sceneId}.json`);
+      try {
+        await stat(scenePath);
+        throw new EntityAlreadyExistsError(`Scene file already exists: ${sceneId}`);
+      } catch (error) {
+        if (error instanceof EntityAlreadyExistsError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+      await atomicWrite(scenePath, payload);
+      try {
+        await atomicWrite(join(this.metadataPath, "project.json"), { ...state, scene_ids: [...sceneIds, sceneId], updated_at: now() });
+      } catch (error) {
+        await rm(scenePath, { force: true });
+        throw error;
+      }
+      return payload;
+    });
+  }
+
+  async getScene(sceneId: string): Promise<JsonObject> {
+    const state = await this.readProject();
+    if (!(state.scene_ids as string[]).includes(sceneId)) throw new ProjectNotFoundError(`Scene not found: ${sceneId}`);
+    const scene = await readJson(join(this.scenesPath, `${sceneId}.json`));
+    validate("SceneState", scene);
+    if (scene.scene_id !== sceneId) throw new ProjectDataError(`Scene file identity mismatch: ${sceneId}`);
+    if (scene.location_entity_id !== undefined && scene.location_entity_id !== null) {
+      const location = await this.getEntity(String(scene.location_entity_id));
+      if (location.entity_type !== "location") throw new ProjectDataError("Scene location_entity_id must reference a location entity");
+    }
+    return scene;
+  }
+
+  async listScenes(): Promise<JsonObject[]> {
+    const state = await this.readProject();
+    return Promise.all((state.scene_ids as string[]).map((id) => this.getScene(id)));
+  }
+
+  async updateScene(sceneId: string, patch: JsonObject): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      if (!(state.scene_ids as string[]).includes(sceneId)) throw new ProjectNotFoundError(`Scene not found: ${sceneId}`);
+      if (patch.scene_id !== undefined && patch.scene_id !== sceneId) throw new ProjectDataError("Scene id cannot be changed");
+      const current = await this.getScene(sceneId);
+      const updated = { ...current, ...patch, scene_id: sceneId };
+      validate("SceneState", updated);
+      if (updated.location_entity_id !== undefined && updated.location_entity_id !== null) {
+        const location = await this.getEntity(String(updated.location_entity_id));
+        if (location.entity_type !== "location") throw new ProjectDataError("Scene location_entity_id must reference a location entity");
+      }
+      const scenePath = join(this.scenesPath, `${sceneId}.json`);
+      await atomicWrite(scenePath, updated);
+      try {
+        await atomicWrite(join(this.metadataPath, "project.json"), { ...state, updated_at: now() });
+      } catch (error) {
+        await atomicWrite(scenePath, current);
+        throw error;
+      }
+      return updated;
+    });
+  }
+
+  async deleteScene(sceneId: string): Promise<void> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      if (!(state.scene_ids as string[]).includes(sceneId)) throw new ProjectNotFoundError(`Scene not found: ${sceneId}`);
+      const shotsPath = join(this.metadataPath, "shots");
+      try {
+        const entries = await (await import("node:fs/promises")).readdir(shotsPath);
+        for (const entry of entries.filter((name) => name.endsWith(".json"))) {
+          const shot = await readJson(join(shotsPath, entry));
+          if (shot.scene_id === sceneId) throw new EntityInUseError(`Scene ${sceneId} is referenced by shot ${String(shot.id)}`);
+        }
+      } catch (error) {
+        if (error instanceof EntityInUseError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+      const scenePath = join(this.scenesPath, `${sceneId}.json`);
+      const nextState = { ...state, scene_ids: (state.scene_ids as string[]).filter((id) => id !== sceneId), updated_at: now() };
+      await atomicWrite(join(this.metadataPath, "project.json"), nextState);
+      try {
+        await rm(scenePath);
+      } catch {
+        await atomicWrite(join(this.metadataPath, "project.json"), state);
+        throw new ProjectDataError(`Could not delete scene ${sceneId}`);
+      }
     });
   }
 
