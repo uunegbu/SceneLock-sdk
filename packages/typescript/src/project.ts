@@ -579,10 +579,27 @@ export class LocalProject {
       if (!(state.entity_ids as string[]).includes(entityId)) {
         throw new EntityNotFoundError(`Entity not found: ${entityId}`);
       }
-      const world = await readJson(join(this.worldStatesPath, `${String(state.current_world_state_id)}.json`));
-      const references = (world.entity_states as JsonObject[]).some((item) => item.entity_id === entityId);
-      if (references) {
-        throw new EntityInUseError(`Entity ${entityId} is referenced by the current WorldState`);
+      const snapshots = await this.listWorldStates();
+      for (const snapshot of snapshots) {
+        if ((snapshot.entity_states as JsonObject[]).some((item) => item.entity_id === entityId)) {
+          throw new EntityInUseError(`Entity ${entityId} is referenced by WorldState ${String(snapshot.id)}`);
+        }
+        const scene = snapshot.scene_state as JsonObject | undefined;
+        if (scene?.location_entity_id === entityId) throw new EntityInUseError("Entity is referenced as a WorldState scene location");
+      }
+      for (const scene of await this.listScenes()) {
+        if (scene.location_entity_id === entityId) throw new EntityInUseError("Entity is referenced as a scene location");
+      }
+      for (const shot of await this.listShots()) {
+        const intent = shot.intent as JsonObject;
+        const refs = new Set(shot.entity_ids as string[]);
+        for (const item of (intent.dialogue as JsonObject[] ?? [])) refs.add(String(item.speaker_entity_id));
+        for (const item of (intent.blocking as JsonObject[] ?? [])) refs.add(String(item.entity_id));
+        for (const item of (intent.gaze as JsonObject[] ?? [])) {
+          refs.add(String(item.entity_id));
+          if (item.target_entity_id) refs.add(String(item.target_entity_id));
+        }
+        if (refs.has(entityId)) throw new EntityInUseError(`Entity ${entityId} is referenced by shot ${String(shot.id)}`);
       }
       const entityPath = join(this.entitiesPath, `${entityId}.json`);
       const nextState = {
