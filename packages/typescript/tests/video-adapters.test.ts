@@ -23,7 +23,7 @@ describe("concrete generation provider adapters", () => {
       {status:"COMPLETED"},
       {video:{url:"https://cdn.example/fal.mp4",content_type:"video/mp4"}}
     ]);
-    const adapter = new FalQueueVideoProvider("secret","fal-ai/test/video",{fetcher:mock.fetcher});
+    const adapter = new FalQueueVideoProvider("fal-ai/test/video","secret",{fetcher:mock.fetcher});
     const job = await adapter.generate({prompt:"cinematic scene"});
     expect(job.status).toBe("queued");
     expect(JSON.parse(String(mock.calls[0].init?.body)).prompt).toBe("cinematic scene");
@@ -59,7 +59,7 @@ describe("concrete generation provider adapters", () => {
   });
 
   it("rejects missing credentials", () => {
-    expect(() => new FalQueueVideoProvider("", "fal-ai/test/video")).toThrow(/FAL_KEY/);
+    expect(() => new FalQueueVideoProvider("fal-ai/test/video", "")).toThrow(/FAL_KEY/);
     expect(() => new KlingVideoProvider("")).toThrow(/KLING_API_KEY/);
   });
 });
