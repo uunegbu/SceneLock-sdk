@@ -26,7 +26,7 @@ function stableJson(value: unknown): string {
   if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
   if (value !== null && typeof value === "object") {
     const object = value as Record<string, unknown>;
-    return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ":" + stableJson(object[key])).join(",") + "}";
+    return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ": " + stableJson(object[key])).join(", ") + "}";
   }
   return JSON.stringify(value) ?? "null";
 }
@@ -598,6 +598,9 @@ export class LocalProject {
     for (const note of (intent.notes as string[] ?? [])) add(`Creator note: ${note}`, "explicit_intent");
 
     const worldScene = world.scene_state as JsonObject | undefined;
+    if (worldScene?.scene_id !== undefined && worldScene.scene_id !== scene.scene_id) {
+      throw new ProjectDataError("WorldState scene context does not match the ShotRequest scene");
+    }
     const sceneContext: JsonObject = { ...scene, ...(worldScene ?? {}) };
     lines.push("", "## Canonical scene context");
     for (const [key, label] of [
