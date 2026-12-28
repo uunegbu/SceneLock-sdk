@@ -218,7 +218,7 @@ async def test_seedance_poll_rejects_foreign_jobs_and_mismatched_task_ids():
 
     job.metadata["provider"] = "seedance"
     adapter.responses = [{"id": "another-job", "status": "running"}]
-    with pytest.raises(Exception, match="did not match"):
+    with pytest.raises(RuntimeError, match="did not match"):
         await adapter.poll(job)
 
 
