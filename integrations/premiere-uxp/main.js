@@ -29,11 +29,9 @@ async function collectClipItems(folder, output = []) {
   }
   return output;
 }
-async function importMedia() {
-  const files = await fs.getFileForOpening({ allowMultiple: true });
-  if (!files || files.length === 0) return;
+async function importPaths(paths) {
+  if (!paths.length) throw new Error("No supported media files were found.");
   const project = await activeProject();
-  const paths = files.map(file => file.nativePath);
   const root = await project.getRootItem();
   const imported = await project.importFiles(paths, true, root, false);
   if (!imported) throw new Error("Premiere could not import the selected media.");
@@ -44,6 +42,25 @@ async function importMedia() {
   }).filter(Boolean);
   document.getElementById("media-count").textContent = importedItems.length + " media item(s) ready in the Premiere project.";
   status("Imported " + importedItems.length + " SceneLock media item(s).");
+}
+async function importMedia() {
+  const files = await fs.getFileForOpening({ allowMultiple: true });
+  if (!files || files.length === 0) return;
+  await importPaths(files.map(file => file.nativePath));
+}
+async function collectMediaFiles(folder, output = []) {
+  const supported = /\\.(mp4|mov|mxf|avi|mkv|webm|wav|mp3|aac|m4a|jpg|jpeg|png|tif|tiff)$/i;
+  for (const entry of await folder.getEntries()) {
+    if (entry.isFile && supported.test(entry.name)) output.push(entry.nativePath);
+    else if (entry.isFolder) await collectMediaFiles(entry, output);
+  }
+  return output;
+}
+async function importSceneLockFolder() {
+  const folder = await fs.getFolder();
+  if (!folder) return;
+  const paths = await collectMediaFiles(folder);
+  await importPaths(paths);
 }
 async function createSequence() {
   if (importedItems.length === 0) throw new Error("Import media before creating a sequence.");
@@ -95,6 +112,7 @@ function bind(id, action) {
   });
 }
 bind("import-media", importMedia);
+bind("import-assets-folder", importSceneLockFolder);
 bind("create-sequence", createSequence);
 bind("place-clip", placeClip);
 bind("export-timeline", exportTimeline);
