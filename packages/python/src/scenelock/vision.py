@@ -292,10 +292,21 @@ def build_observed_state(
              if item.get("entity_id") == entity_id), {}
         )
         emotion = str(performance.get("emotional_intent") or "").strip().lower()
-        if emotion == "angry" and any(value in {"smiling", "laughing", "grinning"} for value in expressions):
-            attributes["performance_consistency_match"] = False
-        else:
-            attributes["performance_consistency_match"] = None
+        forbidden = set(performance.get("forbidden_expressions") or [])
+        expected_expression = performance.get("facial_expression")
+        expression_conflict = (
+            emotion == "angry" and any(value in {"smiling", "laughing", "grinning"} for value in expressions)
+        ) or any(value in forbidden for value in expressions) or (
+            bool(expected_expression) and any(value != expected_expression for value in expressions)
+        )
+        attributes["performance_consistency_match"] = False if expression_conflict else None
+        for flag in ("identity_match", "appearance_match", "gaze_match"):
+            values = [item.get("attributes", {}).get(flag) for item in samples]
+            attributes[flag] = (
+                False if any(value is False for value in values)
+                else True if values and all(value is True for value in values)
+                else None
+            )
         attributes["blocking_match"] = (
             False if any(item.get("attributes", {}).get("blocking_match") is False for item in samples)
             else True if samples and all(item.get("attributes", {}).get("blocking_match") is True for item in samples)
