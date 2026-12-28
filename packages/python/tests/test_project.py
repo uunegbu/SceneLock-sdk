@@ -317,6 +317,8 @@ def test_prompt_compilation_preserves_intent_and_records_traceable_context(tmp_p
     })
 
     compiled = project.compile_prompt(shot["id"], provider_id="neutral", provider_model="generic")
+    expected = (Path(__file__).parents[3] / "fixtures" / "prompt-compilation" / "expected_compiled_prompt.txt").read_text(encoding="utf-8").removesuffix("\n")
+    assert compiled["compiled_prompt"] == expected
     assert compiled["original_prompt"] == original
     assert original in compiled["compiled_prompt"]
     assert "Mara turns toward the window" in compiled["compiled_prompt"]
