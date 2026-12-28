@@ -1,7 +1,7 @@
 # M6: Continuity Pipeline
 
 **Milestone:** M6
-**Status:** Implemented on feature branch; validation and review in progress
+**Status:** Complete and merged to `develop`
 **Target:** `develop`
 
 ## Goal
