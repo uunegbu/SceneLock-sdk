@@ -298,7 +298,7 @@ describe("SceneLock local project and entity management", () => {
         action: "Mara turns toward the window",
         dialogue: [{ speaker_entity_id: entity.id, text: "I can hear the rain.", delivery: "quietly" }],
         blocking: [{ entity_id: entity.id, action: "stands", position: "beside the window" }],
-        camera: { shot_type: "medium close-up", movement: "slow push-in" },
+        camera: { shot_type: "medium close-up", movement: "slow push-in", lens: "50mm" },
         gaze: [{ entity_id: entity.id, target_description: "the rain outside" }],
         intentional_changes: [{ target: "lighting", change: "warm lamp replaces moonlight", reason: "story beat" }],
         notes: ["Keep the frame intimate."]
