@@ -10,7 +10,7 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import BaseModel, ConfigDict, Field, RootModel, ValidationError
 
-_CONTRACTS = Path(__file__).resolve().parents[5] / "contracts" / "v1"
+_CONTRACTS = Path(__file__).resolve().parents[4] / "contracts" / "v1"
 
 
 class ContractPayload(RootModel[dict[str, Any]]):
