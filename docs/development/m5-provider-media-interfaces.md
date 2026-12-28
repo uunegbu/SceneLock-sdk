@@ -1,6 +1,6 @@
 # M5: Provider and Media Interfaces
 
-**Status:** Implemented on the M5 feature branch; awaiting merge validation.
+**Status:** Complete and merged to `develop`.
 **Target:** `develop`
 
 ## Goal
