@@ -56,7 +56,7 @@ A baseline requires an approved WorldState, all establishing-shot entities, uniq
 - A canonical `ObservedState` with entity observations, confidence, optional positions, scene state, and evaluator version.
 - Optional `VisualEvidence[]` with source asset ID, frame timestamp, description, confidence, and evaluator version.
 
-The SDK validates and persists these records, then evaluates them deterministically. A caller can provide observations from a human review, a local CV model, or a future multimodal adapter. M6 does **not** decode video, detect people, track faces, or infer positions by itself. It does not claim that a generated video has been visually verified unless an observer supplies those observations.
+The SDK validates and persists these records, then evaluates them deterministically. The optional OpenCV frame sampler can decode local video and pass sampled frames to a configured analyzer. It does not itself detect people, track faces, infer positions, or classify expressions. A caller can provide observations from a human review or a model-backed adapter. SceneLock does not claim that a generated video has been visually verified unless an observer supplies those observations.
 
 The current evaluator consumes normalized observer flags such as `identity_match`, `appearance_match`, `prop_state_match`, `gaze_match`, `dialogue_match`, and `action_match`. These flags are not invented by the SDK. Unsupported dimensions remain unverified and should be routed to review.
 
@@ -88,7 +88,7 @@ The baseline contract is additive to the shared v1 schema bundle. Existing M1-M5
 - Market-scene tests cover the full crowd, off-camera retention, missing extras, duplicate entities, displaced extras, and immutable baselines.
 - Additional tests cover camera-axis crossing, scene environment drift, evidence source matching, observer adapters, and report persistence.
 - No provider credentials, network calls, external LLM calls, or hosted services are required.
-- The observer implementation is deliberately pluggable; a production CV/vision adapter remains a separate integration.
+- The observer implementation is deliberately pluggable; model-backed identity, pose, expression, and audio analyzers remain optional integrations.
 
 
 ## M6 extension: performance continuity and local vision
