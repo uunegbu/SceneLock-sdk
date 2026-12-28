@@ -127,3 +127,24 @@ def test_invalid_project_data_is_rejected_on_open(tmp_path: Path):
 
     with pytest.raises(ProjectDataError):
         open_project(project.path)
+
+
+def test_project_lock_times_out_without_stealing_existing_lock(tmp_path: Path):
+    from scenelock.project import ProjectLockTimeoutError, _project_lock
+
+    project = create_project(tmp_path / "locked", "Locked")
+    lock_path = project.metadata_path / ".write.lock"
+    lock_path.write_text("another-process\\n", encoding="utf-8")
+
+    with pytest.raises(ProjectLockTimeoutError):
+        with _project_lock(project.metadata_path, timeout=0.01):
+            pass
+
+    assert lock_path.read_text(encoding="utf-8") == "another-process\\n"
+    lock_path.unlink()
+
+
+def test_project_writes_leave_no_temporary_files(tmp_path: Path):
+    project = create_project(tmp_path / "atomic", "Atomic")
+    project.update_project(name="Atomic updated")
+    assert list(project.metadata_path.rglob("*.tmp")) == []
