@@ -16,6 +16,7 @@ from .contracts import validate_contract
 _METADATA = ".scenelock"
 _LOCK_TIMEOUT_SECONDS = 3.0
 _LOCK_POLL_SECONDS = 0.05
+_UNSET = object()
 
 
 class SceneLockError(Exception):
@@ -142,12 +143,12 @@ class Project:
     def get_project(self) -> dict[str, Any]:
         return self._read_project()
 
-    def update_project(self, *, name: str | None = None, description: str | None = None) -> dict[str, Any]:
+    def update_project(self, *, name: str | None = None, description: str | None | object = _UNSET) -> dict[str, Any]:
         with _project_lock(self.metadata_path):
             state = self._read_project()
             if name is not None:
                 state["name"] = name
-            if description is not None:
+            if description is not _UNSET:
                 state["description"] = description
             state["updated_at"] = _now()
             try:
