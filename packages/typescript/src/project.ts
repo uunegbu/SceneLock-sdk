@@ -132,8 +132,8 @@ export class LocalProject {
       const state = await this.readProject();
       const payload: JsonObject = {
         ...entity,
-        id: entity.id ?? randomUUID(),
-        project_id: entity.project_id ?? state.id
+        id: entity.id === undefined ? randomUUID() : entity.id,
+        project_id: entity.project_id === undefined ? state.id : entity.project_id
       };
       validate("EntityBible", payload);
       if (payload.project_id !== state.id) {
