@@ -264,7 +264,7 @@ def test_observation_provider_runs_and_persists_output(tmp_path):
 def test_camera_axis_crossing_requires_explicit_intent(tmp_path):
     _, pipeline, people, _, shot, asset, positions = setup_market(tmp_path / "axis")
     payload = observed(shot, asset, people, positions)
-    payload["interaction_state"]["camera_side"] = "B"
+    payload["interaction_state"]["camera_side"] = "crossing"
     state = pipeline.record_observed_state(payload)
     assert pipeline.evaluate(shot["id"], state["id"])["decision"] == "fail"
     intentional = observed(shot, asset, people, positions)

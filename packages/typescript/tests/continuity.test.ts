@@ -98,7 +98,7 @@ describe("M6 continuity pipeline",()=>{
     const x=await setupMarket();
     try {
       const crossed=observed(x.shot,x.asset,x.people,x.positions);
-      crossed.interaction_state.camera_side="B";
+      crossed.interaction_state.camera_side="crossing";
       const first=await x.pipeline.recordObservedState(crossed);
       expect((await x.pipeline.evaluate(String(x.shot.id),String(first.id))).decision).toBe("fail");
       const intentional=observed(x.shot,x.asset,x.people,x.positions);

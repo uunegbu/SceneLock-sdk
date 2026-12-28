@@ -255,6 +255,7 @@ class ContinuityPipeline:
                 "hard_gates",
                 [
                     "missing_expected_entity",
+                    "unregistered_scene_entity",
                     "duplicate_entity",
                     "duplicate_spatial_track",
                     "unexpected_entity",
@@ -337,10 +338,14 @@ class ContinuityPipeline:
         baseline_camera = baseline["interaction_state"]
         observed_camera = observed.get("interaction_state") or {}
         if (
-            baseline_camera.get("camera_side") in {"A", "B"}
-            and observed_camera.get("camera_side") in {"A", "B"}
-            and baseline_camera["camera_side"] != observed_camera["camera_side"]
+            observed_camera.get("camera_side") == "crossing"
             and not observed_camera.get("intentional_axis_crossing", False)
+            or (
+                baseline_camera.get("camera_side") in {"A", "B"}
+                and observed_camera.get("camera_side") in {"A", "B"}
+                and baseline_camera["camera_side"] != observed_camera["camera_side"]
+                and not observed_camera.get("intentional_axis_crossing", False)
+            )
         ):
             add(
                 "camera_axis_crossing",

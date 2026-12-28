@@ -164,7 +164,7 @@ export class ContinuityPipeline {
       spatialParticipants.map(x=>[String(x.entity_id),position(x.world_position)]));
     const violations:Json[]=[],penalties:Record<string,number[]>={scene_population:[],identity:[],spatial:[],outfit:[],confidence:[],props:[],gaze:[],dialogue:[],action:[]};
     const policy=(shot.continuity_policy??{}) as Json;
-    const gates=new Set<string>(policy.hard_gates??["missing_expected_entity","duplicate_entity","duplicate_spatial_track","unexpected_entity","spatial_position_drift","identity_mismatch","outfit_mismatch","prop_state_mismatch","camera_axis_crossing","scene_environment_drift"]);
+    const gates=new Set<string>(policy.hard_gates??["missing_expected_entity","unregistered_scene_entity","duplicate_entity","duplicate_spatial_track","unexpected_entity","spatial_position_drift","identity_mismatch","outfit_mismatch","prop_state_mismatch","camera_axis_crossing","scene_environment_drift"]);
     const weight:Record<string,number>={info:0,low:0.05,medium:0.10,high:0.20,critical:0.35};
     const add=(code:string,dimension:string,severity:string,message:string)=>{
       const hard=gates.has(code),level=hard?"critical":severity;
@@ -183,7 +183,9 @@ export class ContinuityPipeline {
     if(!observed.interaction_state) add("interaction_state_missing","spatial","medium","No participant positions supplied; spatial continuity cannot be verified.");
     if(new Set(spatialIds).size!==spatialIds.length) add("duplicate_spatial_track","spatial","high","An entity has more than one observed spatial track in this shot.");
     const baseCamera=baseline.interaction_state??{},seenCamera=observed.interaction_state??{};
-    if(["A","B"].includes(baseCamera.camera_side)&&["A","B"].includes(seenCamera.camera_side)
+    if(seenCamera.camera_side==="crossing"&&!seenCamera.intentional_axis_crossing) {
+      add("camera_axis_crossing","spatial","high","Camera crossed the established scene axis without an explicit intentional crossing.");
+    } else if(["A","B"].includes(baseCamera.camera_side)&&["A","B"].includes(seenCamera.camera_side)
       &&baseCamera.camera_side!==seenCamera.camera_side&&!seenCamera.intentional_axis_crossing) {
       add("camera_axis_crossing","spatial","high","Camera crossed the established scene axis without an explicit intentional crossing.");
     }
