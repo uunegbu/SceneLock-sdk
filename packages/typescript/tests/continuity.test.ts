@@ -147,3 +147,34 @@ describe("M6 continuity pipeline",()=>{
     } finally { await rm(x.root,{recursive:true,force:true}); }
   });
 });
+
+
+describe("explicit performance continuity",()=>{
+  it("fails when an explicitly forbidden facial expression is observed",async()=>{
+    const x=await setupMarket();
+    try {
+      const intent={...x.shot.intent,entity_performance:[{
+        entity_id:x.people[0].id,emotional_intent:"angry",forbidden_expressions:["smiling","laughing"]
+      }]};
+      await x.project.updateShot(String(x.shot.id),{intent});
+      const payload=observed(x.shot,x.asset,x.people,x.positions);
+      payload.entity_observations[0].attributes.observed_facial_expression="smiling";
+      const state=await x.pipeline.recordObservedState(payload);
+      const report=await x.pipeline.evaluate(String(x.shot.id),String(state.id));
+      expect(report.decision).toBe("fail");
+      expect(report.violations.some((v:any)=>v.code==="facial_expression_mismatch")).toBe(true);
+    } finally { await rm(x.root,{recursive:true,force:true}); }
+  });
+  it("does not infer expression rules from emotional intent alone",async()=>{
+    const x=await setupMarket();
+    try {
+      const intent={...x.shot.intent,entity_performance:[{entity_id:x.people[0].id,emotional_intent:"angry"}]};
+      await x.project.updateShot(String(x.shot.id),{intent});
+      const payload=observed(x.shot,x.asset,x.people,x.positions);
+      payload.entity_observations[0].attributes.observed_facial_expression="smiling";
+      const state=await x.pipeline.recordObservedState(payload);
+      const report=await x.pipeline.evaluate(String(x.shot.id),String(state.id));
+      expect(report.violations.some((v:any)=>v.code==="facial_expression_mismatch")).toBe(false);
+    } finally { await rm(x.root,{recursive:true,force:true}); }
+  });
+});
