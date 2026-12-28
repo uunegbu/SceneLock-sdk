@@ -808,7 +808,7 @@ class Project:
                 if scene.get("location_entity_id") == entity_id:
                     raise EntityInUseError("Entity is referenced as a scene location")
             entity_path = self.entities_path / f"{entity_id}.json"
-            entity = _json_read(entity_path)
+            _json_read(entity_path)
             next_state = dict(state)
             next_state["entity_ids"] = [value for value in state["entity_ids"] if value != entity_id]
             next_state["updated_at"] = _now()
