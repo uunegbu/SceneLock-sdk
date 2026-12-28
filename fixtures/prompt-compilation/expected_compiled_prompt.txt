@@ -16,6 +16,8 @@ Camera shot type: medium close-up
 
 Camera movement: slow push-in
 
+Camera lens: 50mm
+
 Gaze: Mara looks toward the rain outside
 
 Intentional change: lighting -> warm lamp replaces moonlight (reason: story beat)
