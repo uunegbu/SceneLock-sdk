@@ -10,6 +10,7 @@ from scenelock import (
     EntityNotFoundError,
     ProjectAlreadyExistsError,
     ProjectDataError,
+    ProjectNotFoundError,
     create_project,
     list_projects,
     open_project,
@@ -117,6 +118,29 @@ def test_entity_referenced_by_current_world_state_cannot_be_deleted(tmp_path: Pa
 
     assert entity["id"] in project.state["entity_ids"]
 
+
+
+def test_scene_crud_updates_project_membership(tmp_path: Path):
+    project = create_project(tmp_path / "scene-crud", "Scene CRUD")
+    scene_id = str(uuid4())
+    created = project.create_scene({"scene_id": scene_id, "time_of_day": "night", "environment": {"interior": True}})
+    assert created["scene_id"] == scene_id
+    assert scene_id in project.state["scene_ids"]
+    assert project.get_scene(scene_id)["time_of_day"] == "night"
+    assert len(project.list_scenes()) == 1
+    updated = project.update_scene(scene_id, {"lighting": "warm practical lamps"})
+    assert updated["lighting"] == "warm practical lamps"
+    project.delete_scene(scene_id)
+    assert project.state["scene_ids"] == []
+    with pytest.raises(ProjectNotFoundError):
+        project.get_scene(scene_id)
+
+
+def test_scene_rejects_non_location_entity_as_location(tmp_path: Path):
+    project = create_project(tmp_path / "scene-location", "Scene Location")
+    character = project.create_entity(entity_payload(project.state["id"]))
+    with pytest.raises(ProjectDataError, match="location entity"):
+        project.create_scene({"location_entity_id": character["id"]})
 
 def test_invalid_project_data_is_rejected_on_open(tmp_path: Path):
     project = create_project(tmp_path / "corrupt", "Corrupt")
