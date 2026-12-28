@@ -116,8 +116,12 @@ class FalQueueVideoProvider(_HTTPAdapter):
         self.display_name = display_name
         self.base_url = base_url.rstrip("/")
         self.capabilities = ProviderCapabilities(
-            text_to_video=True, image_to_video=True, video_to_video=True,
-            reference_images=True, reference_video=True, audio_input=True,
+            text_to_video="text-to-video" in model_id,
+            image_to_video="image-to-video" in model_id,
+            video_to_video="video-to-video" in model_id,
+            reference_images="image-to-video" in model_id or "reference-to-video" in model_id,
+            reference_video="reference-to-video" in model_id,
+            audio_input=False,
             supported_models=(model_id,),
         )
 
@@ -198,7 +202,7 @@ class KlingVideoProvider(_HTTPAdapter):
 
     provider_id = "kling"
     display_name = "Kling AI"
-    capabilities = ProviderCapabilities(text_to_video=True, image_to_video=True)
+    capabilities = ProviderCapabilities(text_to_video=True)
 
     def __init__(
         self, api_key: str | None = None, *,
