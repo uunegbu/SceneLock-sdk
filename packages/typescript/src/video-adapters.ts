@@ -146,10 +146,7 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
 export class SeedanceVideoProvider extends HttpAdapter implements GenerationProvider {
   readonly providerId = "seedance";
   readonly displayName = "BytePlus ModelArk Seedance";
-  readonly capabilities: ProviderCapabilities = {
-    textToVideo: true, imageToVideo: true, referenceImages: true, referenceVideo: true,
-    supportedModels: []
-  };
+  readonly capabilities: ProviderCapabilities;
   private readonly baseUrl: string;
   constructor(
     private readonly apiKey: string = process.env.ARK_API_KEY ?? "",
@@ -167,9 +164,14 @@ export class SeedanceVideoProvider extends HttpAdapter implements GenerationProv
     let parsed: URL;
     try { parsed = new URL(this.baseUrl); } catch { throw new Error("Seedance baseUrl must be an HTTPS ModelArk /api/v3 endpoint"); }
     if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
+        !parsed.hostname.toLowerCase().endsWith(".bytepluses.com") ||
         parsed.pathname !== "/api/v3" || parsed.search || parsed.hash) {
       throw new Error("Seedance baseUrl must be an HTTPS ModelArk /api/v3 endpoint");
     }
+    this.capabilities = {
+      textToVideo: true, imageToVideo: true, referenceImages: true, referenceVideo: true,
+      supportedModels: [modelId]
+    };
   }
   private headers(): Record<string, string> {
     return { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" };
@@ -190,6 +192,7 @@ export class SeedanceVideoProvider extends HttpAdapter implements GenerationProv
     }
     const payload: Json = { ...(request.options ?? {}), model: this.modelId, content };
     const response = await this.request("POST", `${this.baseUrl}/contents/generations/tasks`, this.headers(), payload);
+    if (response.error) throw new ProviderAPIError(`Seedance task submission failed: ${String(response.error)}`);
     if (typeof response.id !== "string" || !response.id) throw new ProviderAPIError("Seedance response did not include a task ID");
     return {
       jobId: response.id, status: normalizeStatus(String(response.status ?? "queued")),
