@@ -194,7 +194,9 @@ export class ContinuityPipeline {
       add("scene_environment_unverified","environment","medium","Observed scene environment was not supplied.");
     } else if(actualScene) {
       for(const key of ["scene_id","location_entity_id","time_of_day","weather","lighting","environment"]) {
-        if(key in expectedScene&&stable(expectedScene[key])!==stable(actualScene[key])) {
+        if(key in expectedScene&&!(key in actualScene)) {
+          add("scene_environment_unverified","environment","medium",`Observer did not provide scene ${key}.`);
+        } else if(key in expectedScene&&stable(expectedScene[key])!==stable(actualScene[key])) {
           add("scene_environment_drift","environment","high",`Observed scene ${key} differs from approved scene state.`);
         }
       }

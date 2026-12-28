@@ -382,7 +382,14 @@ class ContinuityPipeline:
                 "lighting",
                 "environment",
             ):
-                if key in expected_scene and expected_scene.get(
+                if key in expected_scene and key not in actual_scene:
+                    add(
+                        "scene_environment_unverified",
+                        "environment",
+                        "medium",
+                        f"Observer did not provide scene {key}.",
+                    )
+                elif key in expected_scene and expected_scene.get(
                     key
                 ) != actual_scene.get(key):
                     add(
