@@ -150,10 +150,7 @@ export class KlingVideoProvider extends HttpAdapter implements GenerationProvide
     delete options.settings;
     const payload: Json = { prompt: request.prompt, settings, options };
     if (request.referenceAssets?.length) {
-      const url = request.referenceAssets.map(item => item.url ?? item.uri)
-        .find(value => typeof value === "string" && value.startsWith("https://"));
-      if (!url) throw new Error("Kling reference assets must include publicly accessible HTTPS URLs");
-      payload.image_url = url;
+      throw new Error("This Kling adapter endpoint is text-to-video; configure an image-to-video adapter endpoint to use reference images");
     }
     const response = await this.request("POST", `${this.baseUrl}/text-to-video/${this.modelId}`, this.headers(), payload);
     if (response.code !== 0 && response.code !== "0") throw new ProviderAPIError(String(response.message ?? "Kling task submission failed"));
