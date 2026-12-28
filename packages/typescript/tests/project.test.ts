@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -129,35 +129,18 @@ describe("SceneLock local project and entity management", () => {
     await writeFile(projectFile, JSON.stringify(state), "utf8");
     await expect(openProject(path)).rejects.toBeInstanceOf(ProjectDataError);
   });
+
   it("uses an exclusive lock and times out when another writer owns it", async () => {
     const project = await createProject(join(await root(), "locked"), "Locked");
     const lockPath = join(project.metadataPath, ".write.lock");
-    await writeFile(lockPath, "another-process\\n", "utf8");
+    await writeFile(lockPath, "another-process\n", "utf8");
     await expect(project.updateProject({ name: "Blocked" })).rejects.toThrow("Timed out waiting for project lock");
-    expect(await readFile(lockPath, "utf8")).toBe("another-process\\n");
+    expect(await readFile(lockPath, "utf8")).toBe("another-process\n");
   });
 
   it("leaves no temporary files after atomic writes", async () => {
     const project = await createProject(join(await root(), "atomic"), "Atomic");
     await project.updateProject({ name: "Atomic updated" });
-    const { readdir } = await import("node:fs/promises");
-    const files = await readdir(project.metadataPath);
-    expect(files.some((file) => file.endsWith(".tmp"))).toBe(false);
-  });
-});
-
-  it("uses an exclusive lock and times out when another writer owns it", async () => {
-    const project = await createProject(join(await root(), "locked"), "Locked");
-    const lockPath = join(project.metadataPath, ".write.lock");
-    await writeFile(lockPath, "another-process\\n", "utf8");
-    await expect(project.updateProject({ name: "Blocked" })).rejects.toThrow("Timed out waiting for project lock");
-    expect(await readFile(lockPath, "utf8")).toBe("another-process\\n");
-  });
-
-  it("leaves no temporary files after atomic writes", async () => {
-    const project = await createProject(join(await root(), "atomic"), "Atomic");
-    await project.updateProject({ name: "Atomic updated" });
-    const { readdir } = await import("node:fs/promises");
     const files = await readdir(project.metadataPath);
     expect(files.some((file) => file.endsWith(".tmp"))).toBe(false);
   });
