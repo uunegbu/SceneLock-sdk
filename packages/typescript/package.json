@@ -5,11 +5,15 @@
   "type": "module",
   "description": "TypeScript contract validation for SceneLock.",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
     "zod": "^4.6.7",
@@ -22,7 +26,10 @@
     "@types/node": "^22.5.4"
   },
   "files": [
-    "src",
-    "contracts"
-  ]
+    "dist",
+    "contracts",
+    "README.md"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts"
 }
