@@ -52,6 +52,39 @@ def validate_contract(contract: str, payload: dict[str, Any]) -> ContractPayload
             for error in errors
         )
         raise ValueError(f"Invalid {contract} payload: {details}")
+
+    # Cross-field invariants that are clearer in code than in JSON Schema.
+    invariant_errors: list[str] = []
+    if contract == "EntityBible":
+        traits = payload.get("visual_traits", {})
+        if traits.get("kind") != payload.get("entity_type"):
+            invariant_errors.append("visual_traits.kind must match entity_type")
+        outfit_ids = {item.get("id") for item in payload.get("outfits", [])}
+        default_outfit = payload.get("default_outfit_id")
+        if default_outfit is not None and default_outfit not in outfit_ids:
+            invariant_errors.append("default_outfit_id must reference an outfit in outfits")
+    elif contract == "ShotRequest":
+        if payload.get("id") in payload.get("depends_on_shot_ids", []):
+            invariant_errors.append("a shot cannot depend on itself")
+        if len(payload.get("entity_ids", [])) != len(set(payload.get("entity_ids", []))):
+            invariant_errors.append("entity_ids must not contain duplicates")
+        if len(payload.get("depends_on_shot_ids", [])) != len(set(payload.get("depends_on_shot_ids", []))):
+            invariant_errors.append("depends_on_shot_ids must not contain duplicates")
+    elif contract == "ContinuityReport":
+        hard_failure = any(
+            item.get("hard_gate") is True and item.get("severity") == "critical"
+            for item in payload.get("violations", [])
+        )
+        if hard_failure and payload.get("decision") == "pass":
+            invariant_errors.append("a critical hard-gate violation cannot have decision=pass")
+    elif contract == "StateTransition":
+        if payload.get("status") == "approved" and (
+            not payload.get("approved_at") or not payload.get("approved_by")
+        ):
+            invariant_errors.append("an approved transition requires approved_at and approved_by")
+
+    if invariant_errors:
+        raise ValueError(f"Invalid {contract} payload: " + "; ".join(invariant_errors))
     return ContractPayload.model_validate(payload)
 
 
