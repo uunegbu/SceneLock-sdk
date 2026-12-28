@@ -1,0 +1,25 @@
+name: Premiere UXP checks
+
+on:
+  pull_request:
+    paths:
+      - "integrations/premiere-uxp/**"
+      - ".github/workflows/premiere-uxp.yml"
+  push:
+    branches: [develop, main]
+    paths:
+      - "integrations/premiere-uxp/**"
+      - ".github/workflows/premiere-uxp.yml"
+
+jobs:
+  validate-plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate UXP manifest JSON
+        run: node -e 'const m = require("./integrations/premiere-uxp/manifest.json"); if (m.host.app !== "premierepro" || m.manifestVersion !== 5) process.exit(1);'
+      - name: Validate UXP panel JavaScript syntax
+        run: node --check integrations/premiere-uxp/main.js
