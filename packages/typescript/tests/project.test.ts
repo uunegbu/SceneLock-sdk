@@ -175,4 +175,72 @@ describe("SceneLock local project and entity management", () => {
     const files = await readdir(project.metadataPath);
     expect(files.some((file) => file.endsWith(".tmp"))).toBe(false);
   });
+
+  it("versions WorldState snapshots and requires explicit approval", async () => {
+    const project = await createProject(join(await root(), "world-lifecycle"), "World lifecycle");
+    const initial = await project.getWorldState(String((await project.getProject()).current_world_state_id));
+    const draft = await project.createWorldState({ summary: "Continuity update" });
+    expect(draft.version).toBe(Number(initial.version) + 1);
+    expect(draft.status).toBe("draft");
+    expect((await project.getProject()).current_world_state_id).toBe(initial.id);
+    const transition = await project.proposeStateTransition(String(draft.id), "Approve continuity update");
+    expect(transition.status).toBe("proposed");
+    const decided = await project.approveStateTransition(String(transition.id), randomUUID());
+    expect(decided.status).toBe("approved");
+    expect((await project.getProject()).current_world_state_id).toBe(draft.id);
+    expect((await project.getWorldState(String(initial.id))).status).toBe("superseded");
+    expect((await project.getWorldState(String(draft.id))).status).toBe("approved");
+  });
+
+  it("rejects a proposed transition without changing the current state", async () => {
+    const project = await createProject(join(await root(), "world-reject"), "World reject");
+    const initialId = (await project.getProject()).current_world_state_id;
+    const draft = await project.createWorldState({ summary: "Rejected draft" });
+    const transition = await project.proposeStateTransition(String(draft.id), "Review pending");
+    const rejected = await project.rejectStateTransition(String(transition.id));
+    expect(rejected.status).toBe("rejected");
+    expect((await project.getProject()).current_world_state_id).toBe(initialId);
+    expect((await project.getWorldState(String(draft.id))).status).toBe("draft");
+  });
+
+  it("manages ShotRequests and keeps original_prompt immutable", async () => {
+    const project = await createProject(join(await root(), "shot-crud"), "Shot CRUD");
+    const scene = await project.createScene({ time_of_day: "night", environment: { interior: true } });
+    const worldId = String((await project.getProject()).current_world_state_id);
+    const first = await project.createShot({
+      scene_id: String(scene.scene_id), world_state_id: worldId,
+      original_prompt: "  Keep this prompt exactly.  ", intent: { action: "Mara enters" }, entity_ids: []
+    });
+    const second = await project.createShot({
+      scene_id: String(scene.scene_id), world_state_id: worldId,
+      original_prompt: "A second shot", intent: { action: "Cut to the window" },
+      entity_ids: [], depends_on_shot_ids: [String(first.id)]
+    });
+    expect((await project.getShot(String(first.id))).original_prompt).toBe("  Keep this prompt exactly.  ");
+    expect(await project.listShots()).toHaveLength(2);
+    await expect(project.updateShot(String(first.id), { original_prompt: "Changed" })).rejects.toThrow("immutable");
+    await expect(project.deleteShot(String(first.id))).rejects.toBeInstanceOf(EntityInUseError);
+    const updated = await project.updateShot(String(second.id), { intent: { action: "Cut to the door" } });
+    expect((updated.intent as Record<string, unknown>).action).toBe("Cut to the door");
+    await project.deleteShot(String(second.id));
+    await project.deleteShot(String(first.id));
+    expect(await project.listShots()).toHaveLength(0);
+  });
+
+  it("rejects ShotRequests with unlisted dialogue entities and dependency cycles", async () => {
+    const project = await createProject(join(await root(), "shot-invalid"), "Shot invalid");
+    const scene = await project.createScene({ time_of_day: "night", environment: { interior: true } });
+    const base = {
+      scene_id: String(scene.scene_id),
+      world_state_id: String((await project.getProject()).current_world_state_id),
+      original_prompt: "A shot", intent: { action: "Move" }, entity_ids: []
+    };
+    await expect(project.createShot({
+      ...base,
+      intent: { action: "Speak", dialogue: [{ speaker_entity_id: randomUUID(), text: "Hello" }] }
+    })).rejects.toBeInstanceOf(ProjectDataError);
+    const id = randomUUID();
+    await expect(project.createShot({ ...base, id, depends_on_shot_ids: [id] })).rejects.toBeInstanceOf(ProjectDataError);
+  });
+
 });
