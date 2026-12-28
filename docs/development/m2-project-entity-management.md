@@ -3,7 +3,7 @@
 **Milestone:** M2  
 **Target branch:** `develop`  
 **Implementation branch:** `feature/m2-core-project-entity`  
-**Status:** In progress
+**Status:** Implementation in progress; cross-language CI and package checks passing
 
 ## Goal
 
@@ -89,7 +89,9 @@ Do not return success when a write or validation failed.
 - Cross-project and duplicate entity operations are rejected.
 - Deleting an entity referenced by the current WorldState is rejected.
 - Atomic-write and lock-timeout behavior are covered by focused tests.
-- Python tests, TypeScript tests, type checking, and npm audit pass in CI.
+- Canonical schemas are bundled with both SDK packages; a sync check prevents drift from the root contracts.
+- The Python wheel includes its JSON Schemas, and the TypeScript package builds to distributable JavaScript with its schemas included.
+- Python tests, TypeScript tests, type checking, package build checks, and npm audit pass in CI.
 
 ## Out of scope
 
@@ -101,3 +103,15 @@ Do not return success when a write or validation failed.
 - Database or Supabase migrations and server/edge functions.
 
 These are separate milestones or belong to the private hosted platform.
+
+## Implementation notes
+
+The current implementation branch includes:
+- Python `create_project`, `open_project`, `list_projects`, project metadata updates, and EntityBible CRUD.
+- TypeScript `createProject`, `openProject`, `listProjects`, project metadata updates, and EntityBible CRUD.
+- Cross-field invariant checks in both languages.
+- Atomic file writes, bounded exclusive locks, and rollback for failed entity-manifest updates.
+- A shared `.scenelock` directory layout and a script that verifies packaged schemas match the canonical contracts.
+- Python wheel and TypeScript package build/contents smoke checks.
+
+The implementation is under review in [PR #3](https://github.com/uunegbu/SceneLock-sdk/pull/3). It has not been merged to `develop`.
