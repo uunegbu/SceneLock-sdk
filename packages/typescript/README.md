@@ -35,7 +35,8 @@ await project.updateEntity(String(character.id), { name: "Mara Okafor" });
 
 const reopened = await openProject("./my-film");
 console.log((await reopened.listEntities()).map((entity) => entity.name));
-console.log((await listProjects(".")).map(async (item) => (await item.getProject()).name));
+const projects = await listProjects(".");
+console.log(await Promise.all(projects.map(async (item) => (await item.getProject()).name)));
 ```
 
 ## On-disk layout
