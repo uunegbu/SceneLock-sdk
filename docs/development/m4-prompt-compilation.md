@@ -3,7 +3,7 @@
 **Milestone:** M4  
 **Target branch:** `develop`  
 **Implementation branch:** `feature/m4-prompt-compilation`  
-**Status:** In progress
+**Status:** Complete
 
 ## Goal
 
