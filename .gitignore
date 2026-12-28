@@ -1,0 +1,52 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Node and TypeScript
+node_modules/
+.npm/
+.pnpm-store/
+.turbo/
+coverage/
+*.tsbuildinfo
+
+# Editors and operating systems
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+*.swp
+*.swo
+
+# Local media and generated artifacts
+.tmp/
+.temp/
+.cache/
+artifacts/
+outputs/
+renders/
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.webm
