@@ -171,6 +171,10 @@ class FalQueueVideoProvider(_HTTPAdapter):
         if normalized == "failed":
             return GenerationResult(job.job_id, "failed", metadata={**job.metadata, "error": status.get("error")})
         result = await self._request_json("GET", response_url, self._headers())
+        if result.get("error") or result.get("detail"):
+            return GenerationResult(
+                job.job_id, "failed", metadata={**job.metadata, "error": result.get("error") or result.get("detail")}
+            )
         return GenerationResult(
             job.job_id, "succeeded", _output_assets(result),
             {**job.metadata, "result": result},
