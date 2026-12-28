@@ -261,7 +261,7 @@ class SeedanceVideoProvider(_HTTPAdapter):
         for asset in request.reference_assets:
             uri = asset.get("url") or asset.get("uri")
             if not isinstance(uri, str):
-                raise ValueError("Seedance reference assets must include a public HTTPS URL")
+                raise TypeError("Seedance reference assets must include a public HTTPS URL")
             parsed_uri = urllib.parse.urlsplit(uri)
             if parsed_uri.scheme != "https" or not parsed_uri.netloc or parsed_uri.username or parsed_uri.password:
                 raise ValueError("Seedance reference assets must use public HTTPS URLs")
