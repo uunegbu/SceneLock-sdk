@@ -1,4 +1,4 @@
-name: Contract checks # dependency security gate
+name: Contract checks
 
 on:
   push:
@@ -42,6 +42,8 @@ jobs:
         working-directory: packages/typescript
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
@@ -51,8 +53,6 @@ jobs:
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(deps): update TypeScript package lock"
-            git fetch origin "${GITHUB_HEAD_REF}"
-            git rebase FETCH_HEAD
             git push origin HEAD:refs/heads/${GITHUB_HEAD_REF}
           fi
       - run: npm ci
