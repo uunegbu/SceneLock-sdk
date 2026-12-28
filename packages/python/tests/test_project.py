@@ -257,3 +257,23 @@ def test_shot_rejects_unknown_entities_and_dependency_cycles(tmp_path: Path):
     shot_id = str(uuid4())
     with pytest.raises(ProjectDataError):
         project.create_shot({**base, "id": shot_id, "depends_on_shot_ids": [shot_id]})
+
+
+def test_shot_entities_must_belong_to_referenced_world_state(tmp_path: Path):
+    project = create_project(tmp_path / "shot-world-membership", "Shot membership")
+    entity = project.create_entity(entity_payload(project.state["id"]))
+    scene = project.create_scene({"time_of_day": "night", "environment": {"interior": True}})
+    base = {
+        "scene_id": scene["scene_id"],
+        "world_state_id": project.state["current_world_state_id"],
+        "original_prompt": "Mara enters",
+        "intent": {"action": "Enter"},
+        "entity_ids": [entity["id"]],
+    }
+    with pytest.raises(ProjectDataError, match="present in the referenced WorldState"):
+        project.create_shot(base)
+    draft = project.create_world_state(entity_states=[{"entity_id": entity["id"], "state": {}}])
+    transition = project.propose_state_transition(draft["id"], "Add Mara to scene state")
+    project.approve_state_transition(transition["id"], str(uuid4()))
+    base["world_state_id"] = draft["id"]
+    assert project.create_shot(base)["entity_ids"] == [entity["id"]]
