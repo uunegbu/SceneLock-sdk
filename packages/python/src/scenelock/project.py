@@ -340,6 +340,38 @@ class Project:
             _atomic_write(path, payload)
             return payload
 
+    def update_world_state(self, world_state_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            current = self.get_world_state(world_state_id)
+            if current["status"] != "draft":
+                raise ProjectDataError("Only draft WorldState snapshots can be updated")
+            if any(t["status"] == "proposed" and t["to_world_state_id"] == world_state_id
+                   for t in self.list_state_transitions()):
+                raise ProjectDataError("A proposed WorldState cannot be edited while awaiting a decision")
+            immutable = {"id", "project_id", "version", "status", "supersedes_id", "approved_at"}
+            if immutable.intersection(patch):
+                raise ProjectDataError("WorldState identity, version, and lifecycle fields cannot be changed")
+            updated = {**current, **patch}
+            try:
+                validate_contract("WorldState", updated)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid WorldState update: {exc}") from exc
+            for ref in updated.get("entity_states", []):
+                entity = self.get_entity(ref["entity_id"])
+                outfit_id = ref.get("outfit_id")
+                if outfit_id is not None and not any(
+                    isinstance(outfit, dict) and outfit.get("id") == outfit_id
+                    for outfit in entity.get("outfits", [])
+                ):
+                    raise ProjectDataError(f"Unknown outfit {outfit_id} for entity {ref['entity_id']}")
+            scene = updated.get("scene_state") or {}
+            if scene.get("location_entity_id"):
+                location = self.get_entity(scene["location_entity_id"])
+                if location.get("entity_type") != "location":
+                    raise ProjectDataError("WorldState scene location must reference a location entity")
+            _atomic_write(self._world_state_path(world_state_id), updated)
+            return updated
+
     def list_state_transitions(self) -> list[dict[str, Any]]:
         directory = self.metadata_path / "state-transitions"
         if not directory.exists():
