@@ -594,6 +594,55 @@
             "type": "string",
             "minLength": 1
           }
+        },
+        "entity_performance": {
+          "type": "array",
+          "description": "Explicit filmmaker-authored performance constraints. Emotional intent is descriptive only and is never converted into inferred facial or vocal requirements.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "emotional_intent": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "facial_expression": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "forbidden_expressions": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "vocal_delivery": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "notes": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": [
+              "entity_id"
+            ]
+          }
         }
       },
       "required": [
@@ -773,7 +822,9 @@
             "props",
             "motion",
             "lighting",
-            "dialogue"
+            "dialogue",
+            "expression",
+            "performance"
           ]
         },
         "asset_id": {
