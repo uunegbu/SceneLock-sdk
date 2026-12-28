@@ -1,12 +1,60 @@
-# SceneLock Python contracts
+# SceneLock Python SDK
 
-This package exposes the public v1 contract validator. JSON Schema Draft 2020-12 is the wire-format authority. Pydantic v2 provides typed Python payload containers; the canonical JSON Schema validator enforces the full contract, including formats and nested references.
+The Python SDK provides canonical contract validation and local-first project/entity management. Project files are stored on the developer's machine. No SceneLock Cloud account, database, or provider credentials are required.
 
-## Development
+## Install for development
 
 ```bash
+cd packages/python
 python -m pip install -e ".[dev]"
 pytest
 ```
 
-No cloud account, database, provider key, or hosted service is required.
+## Create a project
+
+```python
+from scenelock import create_project, open_project, list_projects
+
+project = create_project("./my-film", "My Film", "A local SceneLock project")
+print(project.get_project())
+
+# EntityBible data is validated against the canonical v1 schema.
+character = project.create_entity({
+    "name": "Mara",
+    "entity_type": "character",
+    "visual_traits": {
+        "kind": "character",
+        "description": "A woman with short dark hair."
+    },
+    "reference_assets": [],
+    "outfits": [],
+    "metadata": {}
+})
+
+print(project.get_entity(character["id"]))
+project.update_entity(character["id"], {"name": "Mara Okafor"})
+
+reopened = open_project("./my-film")
+print([item["name"] for item in reopened.list_entities()])
+print([item.get_project()["name"] for item in list_projects(".")])
+```
+
+## On-disk layout
+
+```text
+my-film/
+  .scenelock/
+    project.json
+    entities/
+      <entity-uuid>.json
+    world-states/
+      <world-state-uuid>.json
+```
+
+Writes use temporary files followed by atomic rename. Manifest-changing operations use an exclusive lock file with a bounded wait. A stale lock is never silently removed; check that no other process is writing before removing one manually.
+
+## Public contract validation
+
+JSON Schema Draft 2020-12 remains the wire-format authority. Use `validate_contract(name, payload)` to validate a v1 payload. Python and TypeScript share the same valid/invalid fixtures.
+
+See [M2 project and entity management](../../docs/development/m2-project-entity-management.md) for scope and invariants.
