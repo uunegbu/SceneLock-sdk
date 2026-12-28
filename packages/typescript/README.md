@@ -54,3 +54,16 @@ my-film/
 JSON files use the M1 canonical v1 contracts. Writes use temporary files followed by atomic rename. Manifest-changing operations use an exclusive lock file with a bounded wait. A stale lock is never silently removed.
 
 See [M2 project and entity management](../../docs/development/m2-project-entity-management.md) for scope and invariants.
+
+## Provider adapters and media
+
+`ProviderRegistry` registers application-supplied `GenerationProvider` adapters. The SDK does not ship live provider API integrations or store credentials. `MediaLibrary` imports local assets into a project and deduplicates them by SHA-256:
+
+```ts
+import { MediaLibrary } from "@scenelock/contracts";
+const media = new MediaLibrary("./my-film");
+const asset = await media.importFile("./references/market.png");
+console.log(asset.uri, await media.resolveUri(asset.uri));
+```
+
+See [M5 provider and media interfaces](../../docs/development/m5-provider-media-interfaces.md). Adobe Premiere Pro is planned as a separate UXP editorial integration.

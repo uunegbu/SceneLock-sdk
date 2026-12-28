@@ -166,6 +166,8 @@ More documentation and project resources will be added as the SDK takes shape.
 - **M2: Core Project and Entity Management:** complete and merged to `develop`. Python and TypeScript local project/entity APIs, portable storage, validation, and package checks are in place.
 - **M3: Scenes, World State, and Shot Intent:** complete and merged to `develop`. Python and TypeScript support scene CRUD, editable draft and immutable approved WorldState snapshots, explicit transition decisions, and validated ShotRequest CRUD. See [M3 implementation notes](docs/development/m3-scenes-world-state-shots.md).
 - **M4: Prompt Compilation:** complete and merged to `develop`. Python and TypeScript produce matching, traceable, intent-preserving, provider-neutral prompt artifacts from M3 project context. See [M4 implementation notes](docs/development/m4-prompt-compilation.md).
+- **M5: Provider and Media Interfaces:** implemented on the M5 branch. Python and TypeScript expose provider/editor adapter contracts, a provider registry, and local content-addressed media import. Premiere Pro is an editorial integration target through Adobe UXP, not a generation provider. See [M5 implementation notes](docs/development/m5-provider-media-interfaces.md).
+- **M6: Continuity Pipeline:** planned. Its required scope includes scene-wide crowd/entity tracking, persistent spatial anchors, explicit movement/entry/exit transitions, and evidence-based validation. See [M6 continuity requirements](docs/development/m6-continuity-pipeline-requirements.md).
 - The public SDK remains local-first and independent of SceneLock Cloud.
 - Hosted API, BYOK vault, GPU workers, billing, and Studio are out of scope for this repository.
 

@@ -58,3 +58,16 @@ Writes use temporary files followed by atomic rename. Manifest-changing operatio
 JSON Schema Draft 2020-12 remains the wire-format authority. Use `validate_contract(name, payload)` to validate a v1 payload. Python and TypeScript share the same valid/invalid fixtures.
 
 See [M2 project and entity management](../../docs/development/m2-project-entity-management.md) for scope and invariants.
+
+## Provider adapters and media
+
+`ProviderRegistry` registers application-supplied `GenerationProvider` adapters. The SDK does not ship live provider API integrations or store credentials. `MediaLibrary` imports local assets into a project and deduplicates them by SHA-256:
+
+```python
+from scenelock import MediaLibrary
+media = MediaLibrary("./my-film")
+asset = media.import_file("./references/market.png")
+print(asset["uri"], media.resolve_uri(asset["uri"]))
+```
+
+See [M5 provider and media interfaces](../../docs/development/m5-provider-media-interfaces.md). Adobe Premiere Pro is planned as a separate UXP editorial integration.

@@ -1,6 +1,7 @@
 """Public SceneLock Python SDK."""
 
 from .contracts import ContractPayload, validate_contract
+from .media import MediaLibrary
 from .project import (
     EntityAlreadyExistsError,
     EntityInUseError,
@@ -15,20 +16,37 @@ from .project import (
     list_projects,
     open_project,
 )
+from .providers import (
+    EditorCapabilities,
+    EditorialAdapter,
+    GenerationProvider,
+    GenerationRequest,
+    GenerationResult,
+    ProviderCapabilities,
+    ProviderRegistry,
+)
 
 __all__ = [
     "ContractPayload",
-    "validate_contract",
+    "EditorCapabilities",
+    "EditorialAdapter",
+    "EntityAlreadyExistsError",
+    "EntityInUseError",
+    "EntityNotFoundError",
+    "GenerationProvider",
+    "GenerationRequest",
+    "GenerationResult",
+    "MediaLibrary",
     "Project",
-    "SceneLockError",
-    "ProjectNotFoundError",
     "ProjectAlreadyExistsError",
     "ProjectDataError",
     "ProjectLockTimeoutError",
-    "EntityNotFoundError",
-    "EntityAlreadyExistsError",
-    "EntityInUseError",
+    "ProjectNotFoundError",
+    "ProviderCapabilities",
+    "ProviderRegistry",
+    "SceneLockError",
     "create_project",
-    "open_project",
     "list_projects",
+    "open_project",
+    "validate_contract",
 ]
