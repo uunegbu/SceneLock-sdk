@@ -159,3 +159,11 @@ SceneLock SDK is released under the [MIT License](LICENSE).
 - **Issues:** https://github.com/uunegbu/SceneLock-sdk/issues
 
 More documentation and project resources will be added as the SDK takes shape.
+
+## Implementation status
+
+- **M1: Shared Contract Foundation:** complete on `develop`. The v1 JSON Schemas, Python and TypeScript validators, shared valid/invalid fixtures, and CI checks are in place.
+- The public SDK remains local-first and independent of SceneLock Cloud.
+- Hosted API, BYOK vault, GPU workers, billing, and Studio are out of scope for this repository.
+
+See [M1 implementation notes](docs/development/m1-contract-foundation.md).
