@@ -217,10 +217,15 @@ class Project:
                 validate_contract("EntityBible", updated)
             except (TypeError, ValueError) as exc:
                 raise ProjectDataError(f"Invalid EntityBible update: {exc}") from exc
-            _atomic_write(self.entities_path / f"{entity_id}.json", updated)
+            entity_path = self.entities_path / f"{entity_id}.json"
+            _atomic_write(entity_path, updated)
             next_state = dict(state)
             next_state["updated_at"] = _now()
-            _atomic_write(self.metadata_path / "project.json", next_state)
+            try:
+                _atomic_write(self.metadata_path / "project.json", next_state)
+            except Exception:
+                _atomic_write(entity_path, current)
+                raise
             return updated
 
     def delete_entity(self, entity_id: str) -> None:
