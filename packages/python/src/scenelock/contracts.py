@@ -10,7 +10,9 @@ from typing import Any, Literal
 from jsonschema import Draft202012Validator, FormatChecker
 from pydantic import BaseModel, ConfigDict, Field, RootModel, ValidationError
 
-_CONTRACTS = Path(__file__).resolve().parents[4] / "contracts" / "v1"
+_REPO_CONTRACTS = Path(__file__).resolve().parents[4] / "contracts" / "v1"
+_PACKAGED_CONTRACTS = Path(__file__).resolve().parent / "contracts" / "v1"
+_CONTRACTS = _REPO_CONTRACTS if _REPO_CONTRACTS.is_dir() else _PACKAGED_CONTRACTS
 
 
 class ContractPayload(RootModel[dict[str, Any]]):
