@@ -346,10 +346,14 @@ export class LocalProject {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
       throw error;
     }
+    const projectId = (await this.readProject()).id;
     const result: JsonObject[] = [];
     for (const name of entries.filter((item) => item.endsWith(".json")).sort()) {
       const item = await readJson(join(directory, name));
       validate("StateTransition", item);
+      if (item.id !== name.slice(0, -5) || item.project_id !== projectId) {
+        throw new ProjectDataError(`StateTransition identity mismatch: ${name}`);
+      }
       result.push(item);
     }
     return result;
@@ -386,6 +390,7 @@ export class LocalProject {
       const old = await this.getWorldState(String(transition.from_world_state_id));
       const target = await this.getWorldState(String(transition.to_world_state_id));
       if (target.status !== "draft") throw new ProjectDataError("Only a draft WorldState can be approved");
+      if (target.supersedes_id !== old.id) throw new ProjectDataError("Transition target does not supersede its source WorldState");
       const timestamp = now();
       const approved: JsonObject = { ...target, status: "approved", approved_at: timestamp };
       const superseded: JsonObject = { ...old, status: "superseded" };
