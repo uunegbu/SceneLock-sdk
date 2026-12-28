@@ -282,8 +282,9 @@ class Project:
             result.append(item)
         return sorted(result, key=lambda item: item["version"])
 
-    def get_world_state(self, world_state_id: str) -> dict[str, Any]:
+    def get_world_state(self, world_state_id: str | None = None) -> dict[str, Any]:
         state = self._read_project()
+        world_state_id = world_state_id or state["current_world_state_id"]
         item = _json_read(self._world_state_path(world_state_id))
         try:
             validate_contract("WorldState", item)
@@ -503,11 +504,12 @@ class Project:
             raise ProjectDataError("Shot identity mismatch")
         return item
 
-    def list_shots(self) -> list[dict[str, Any]]:
+    def list_shots(self, scene_id: str | None = None) -> list[dict[str, Any]]:
         directory = self.metadata_path / "shots"
         if not directory.exists():
             return []
-        return [self.get_shot(path.stem) for path in sorted(directory.glob("*.json"))]
+        shots = [self.get_shot(path.stem) for path in sorted(directory.glob("*.json"))]
+        return [shot for shot in shots if scene_id is None or shot["scene_id"] == scene_id]
 
     def update_shot(self, shot_id: str, patch: dict[str, Any]) -> dict[str, Any]:
         with _project_lock(self.metadata_path):
