@@ -394,6 +394,10 @@ class Project:
             approved = {**target, "status": "approved", "approved_at": timestamp}
             superseded = {**old, "status": "superseded"}
             decided = {**transition, "status": "approved", "approved_at": timestamp, "approved_by": approved_by}
+            try:
+                validate_contract("StateTransition", decided)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid transition approval: {exc}") from exc
             next_state = {**state, "current_world_state_id": target["id"], "updated_at": timestamp}
             paths = [self._world_state_path(old["id"]), self._world_state_path(target["id"]),
                      self._transition_path(transition_id), self.metadata_path / "project.json"]
@@ -418,6 +422,10 @@ class Project:
             if transition["status"] != "proposed" or transition["project_id"] != state["id"]:
                 raise ProjectDataError("Transition is not pending for this project")
             decided = {**transition, "status": "rejected", "approved_at": _now(), "approved_by": rejected_by}
+            try:
+                validate_contract("StateTransition", decided)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid transition rejection: {exc}") from exc
             _atomic_write(self._transition_path(transition_id), decided)
             return decided
 
