@@ -3,7 +3,7 @@
 **Milestone:** M2  
 **Target branch:** `develop`  
 **Implementation branch:** `feature/m2-core-project-entity`  
-**Status:** Implementation in progress; cross-language CI and package checks passing
+**Status:** Complete; merged to `develop`
 
 ## Goal
 
@@ -114,4 +114,4 @@ The current implementation branch includes:
 - A shared `.scenelock` directory layout and a script that verifies packaged schemas match the canonical contracts.
 - Python wheel and TypeScript package build/contents smoke checks.
 
-The implementation is under review in [PR #3](https://github.com/uunegbu/SceneLock-sdk/pull/3). It has not been merged to `develop`.
+The implementation was merged to `develop` in [PR #3](https://github.com/uunegbu/SceneLock-sdk/pull/3).
