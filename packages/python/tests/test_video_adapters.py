@@ -3,6 +3,7 @@ import pytest
 from scenelock import (
     FalQueueVideoProvider,
     GenerationRequest,
+    ProviderAPIError,
     KlingVideoProvider,
     SeedanceVideoProvider,
     WanVideoProvider,
