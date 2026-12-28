@@ -316,6 +316,7 @@ describe("SceneLock local project and entity management", () => {
     expect(String(compiled.compiled_prompt)).toContain("Blue jacket");
     expect(String(compiled.compiled_prompt)).toContain("beside the window");
     expect(String(compiled.compiled_prompt)).toContain("single warm lamp");
+    expect(String(compiled.compiled_prompt)).toContain("Camera lens: 50mm");
     expect(compiled.warnings).toEqual([]);
     expect(new Set((compiled.provenance as Array<Record<string, unknown>>).map((item) => item.source)))
       .toEqual(new Set(["original_prompt", "explicit_intent", "world_state"]));
