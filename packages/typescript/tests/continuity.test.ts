@@ -157,6 +157,8 @@ describe("explicit performance continuity",()=>{
         entity_id:x.people[0].id,emotional_intent:"angry",forbidden_expressions:["smiling","laughing"]
       }]};
       await x.project.updateShot(String(x.shot.id),{intent});
+      const compilation=await x.project.compilePrompt(String(x.shot.id));
+      expect(String(compilation.compiled_prompt)).toContain("must not show smiling");
       const payload=observed(x.shot,x.asset,x.people,x.positions);
       payload.entity_observations[0].attributes.observed_facial_expression="smiling";
       const state=await x.pipeline.recordObservedState(payload);
