@@ -20,7 +20,7 @@ export const AssetReferenceSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   duration_seconds: z.number().nonnegative().optional(),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.string(), z.unknown()).optional()
 }).strict();
 
 export const ProjectStateSchema = z.object({
@@ -132,7 +132,7 @@ loadCanonicalValidators();
 
 /** Zod checks the payload boundary; Draft 2020-12 enforces the complete nested contract. */
 export function validateContract(name: ContractName, payload: unknown): unknown {
-  const root = z.record(z.unknown()).parse(payload);
+  const root = z.record(z.string(), z.unknown()).parse(payload);
   const validate = contractValidators.get(name);
   if (!validate) throw new Error("No validator registered for " + name);
   if (!validate(root)) {
