@@ -93,7 +93,7 @@ def _normal_status(value: str) -> str:
         return "queued"
     if status in {"in_progress", "processing", "running"}:
         return "running"
-    if status in {"completed", "succeeded", "success"}:
+    if status in {"completed", "succeeded", "succeed", "success"}:
         return "succeeded"
     if status in {"cancelled", "canceled"}:
         return "cancelled"
@@ -242,10 +242,15 @@ class KlingVideoProvider(_HTTPAdapter):
         base_url: str = "https://api-singapore.klingai.com",
         model_id: str = "kling-3.0",
     ) -> None:
-        self.api_key = api_key or os.getenv("KLING_API_KEY")
-        if not self.api_key:
+        self.api_key = api_key if api_key is not None else os.getenv("KLING_API_KEY")
+        if not self.api_key or not self.api_key.strip():
             raise ValueError("KLING_API_KEY is required")
-        self.base_url = base_url.rstrip("/")
+        if not model_id or model_id.startswith("/") or model_id.endswith("/") or any(part in {"", ".", ".."} for part in model_id.split("/")):
+            raise ValueError("Kling model_id must be a valid model path")
+        parsed_base = urllib.parse.urlsplit(base_url.rstrip("/"))
+        if parsed_base.scheme != "https" or not parsed_base.netloc or parsed_base.username or parsed_base.password or parsed_base.path not in {"", "/"} or parsed_base.query or parsed_base.fragment:
+            raise ValueError("Kling base_url must be an HTTPS origin")
+        self.base_url = parsed_base.scheme + "://" + parsed_base.netloc
         self.model_id = model_id
 
     def _headers(self) -> dict[str, str]:
