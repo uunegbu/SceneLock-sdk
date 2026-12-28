@@ -1,11 +1,18 @@
-"""Optional OpenCV frame sampling for local, evidence-backed vision adapters.
+"""Frame sampling and model-backed visual continuity analysis.
 
-This module does not infer emotion or sentiment. Filmmaker intent is canonical;
-a configured FrameAnalyzer supplies observed expression/delivery labels and
-confidence. The continuity evaluator compares those labels with explicit constraints.
+The model reports observable evidence only. Emotional intent remains filmmaker-authored.
+A deterministic policy flags explicit contradictions such as an angry character smiling.
 """
 from __future__ import annotations
 
+import asyncio
+import base64
+import json
+import os
+import urllib.error
+import urllib.request
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Protocol
 
@@ -23,13 +30,305 @@ class FrameAnalyzer(Protocol):
         """Return frame-level entity observations and evidence metadata."""
 
 
-class OpenCVVisionProvider:
-    """Sample local video frames with OpenCV and delegate detection to a model adapter.
+class OpenAICompatibleFrameAnalyzer:
+    """Vision-language model adapter using an OpenAI-compatible chat-completions API.
 
-    asset_resolver maps an AssetReference URI to a local video path.
-    state_builder merges frame-level detections into the canonical ObservedState.
-    No default emotion classifier is bundled: sentiment and emotional intent are
-    never guessed from facial geometry.
+    Configure SCENELOCK_VISION_API_KEY, SCENELOCK_VISION_BASE_URL and
+    SCENELOCK_VISION_MODEL. It sends sampled JPEG frames and explicit shot direction.
+    It never asks the model to infer sentiment, personality, intent, or identity from
+    biometrics. It asks for observable expression, screen position and blocking evidence.
+    """
+
+    evaluator_version = "scenelock-vlm-1.0"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        *,
+        base_url: str | None = None,
+        model: str | None = None,
+        entity_catalog: dict[str, dict[str, Any]] | None = None,
+        timeout_seconds: float = 60,
+    ) -> None:
+        self.api_key = api_key or os.getenv("SCENELOCK_VISION_API_KEY")
+        self.base_url = (base_url or os.getenv("SCENELOCK_VISION_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+        self.model = model or os.getenv("SCENELOCK_VISION_MODEL") or "gpt-4.1-mini"
+        self.entity_catalog = entity_catalog or {}
+        self.timeout_seconds = timeout_seconds
+        if not self.api_key:
+            raise ValueError("SCENELOCK_VISION_API_KEY is required")
+        if not self.model.strip():
+            raise ValueError("SCENELOCK_VISION_MODEL must not be empty")
+
+    @staticmethod
+    def _content_text(response: dict[str, Any]) -> str:
+        choices = response.get("choices")
+        if not isinstance(choices, list) or not choices:
+            raise ProjectDataError("Vision model response has no choices")
+        message = choices[0].get("message", {})
+        content = message.get("content")
+        if isinstance(content, str):
+            return content
+        if isinstance(content, list):
+            return "".join(
+                part.get("text", "") for part in content if isinstance(part, dict)
+            )
+        raise ProjectDataError("Vision model response has no textual JSON content")
+
+    def _request(self, payload: dict[str, Any]) -> dict[str, Any]:
+        request = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
+                value = json.loads(response.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode("utf-8", errors="replace")[:1500]
+            raise ProjectDataError(f"Vision model HTTP {exc.code}: {detail}") from exc
+        except urllib.error.URLError as exc:
+            raise ProjectDataError(f"Vision model connection failed: {exc.reason}") from exc
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ProjectDataError("Vision model returned invalid JSON") from exc
+        if not isinstance(value, dict):
+            raise ProjectDataError("Vision model response must be a JSON object")
+        return value
+
+    def analyze(
+        self, frame: Any, timestamp_seconds: float, shot: dict[str, Any]
+    ) -> dict[str, Any]:
+        try:
+            import cv2
+        except ImportError as exc:
+            raise ProjectDataError("Install scenelock-sdk[vision] to encode video frames") from exc
+        ok, encoded = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 82])
+        if not ok:
+            raise ProjectDataError("Could not encode sampled video frame")
+        image = base64.b64encode(encoded.tobytes()).decode("ascii")
+        intent = shot.get("intent") or {}
+        entity_ids = list(shot.get("entity_ids") or [])
+        catalog = {
+            key: self.entity_catalog[key]
+            for key in entity_ids if key in self.entity_catalog
+        }
+        performance = [
+            item for item in intent.get("entity_performance", [])
+            if item.get("entity_id") in entity_ids
+        ]
+        blocking = [
+            item for item in intent.get("blocking", [])
+            if item.get("entity_id") in entity_ids
+        ]
+        context = {
+            "shot_id": shot.get("id"),
+            "expected_entity_ids": entity_ids,
+            "entity_visual_reference": catalog,
+            "filmmaker_performance_direction": performance,
+            "filmmaker_blocking": blocking,
+            "dialogue": intent.get("dialogue", []),
+            "action": intent.get("action"),
+        }
+        system = (
+            "You are a frame-evidence observer for a film continuity system. "
+            "Report only what is visibly supported by this single frame. "
+            "Do not infer emotion, sentiment, personality, intention, relationships, "
+            "or identity from facial biometrics. Match a known entity only using the "
+            "provided visual reference and visible non-sensitive continuity cues. "
+            "If uncertain, return null and low confidence. Do not invent positions, "
+            "dialogue, vocal delivery, or off-camera events. A filmmaker's instructions "
+            "are expected constraints, not proof of what the frame contains. "
+            "Return one JSON object with keys entities and unregistered_entities. "
+            "For each expected entity return entity_id, present (true/false/null), "
+            "confidence (0..1), observed_facial_expression (observable labels such as "
+            "smiling, laughing, frowning, mouth_open, neutral, eyes_closed, obscured, null), "
+            "identity_match (true/false/null), appearance_match (true/false/null), "
+            "blocking_match (true/false/null), gaze_match (true/false/null), "
+            "screen_position (far_left/left/center/right/far_right/off_screen/null), "
+            "body_orientation, head_orientation, and a short evidence_description. "
+            "Compare only the supplied blocking and visual references. "
+            "For unregistered people use a stable track_id within this shot, confidence, "
+            "screen_position and evidence_description. Do not assign known entity IDs "
+            "to unknown people. Do not return markdown or extra prose."
+        )
+        payload = {
+            "model": self.model,
+            "temperature": 0,
+            "response_format": {"type": "json_object"},
+            "messages": [
+                {"role": "system", "content": system},
+                {"role": "user", "content": [
+                    {"type": "text", "text": json.dumps({
+                        "timestamp_seconds": timestamp_seconds,
+                        "filmmaker_context": context,
+                    }, ensure_ascii=False)},
+                    {"type": "image_url", "image_url": {
+                        "url": f"data:image/jpeg;base64,{image}", "detail": "high"
+                    }},
+                ]},
+            ],
+        }
+        response = self._request(payload)
+        try:
+            result = json.loads(self._content_text(response))
+        except json.JSONDecodeError as exc:
+            raise ProjectDataError("Vision model did not return valid JSON") from exc
+        if not isinstance(result, dict):
+            raise ProjectDataError("Vision model output must be a JSON object")
+        expected = set(entity_ids)
+        entities = []
+        for item in result.get("entities", []):
+            if not isinstance(item, dict) or item.get("entity_id") not in expected:
+                continue
+            confidence = item.get("confidence", 0)
+            if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+                confidence = 0.0
+            attributes = {
+                "observed_facial_expression": item.get("observed_facial_expression"),
+                "identity_match": item.get("identity_match"),
+                "appearance_match": item.get("appearance_match"),
+                "blocking_match": item.get("blocking_match"),
+                "gaze_match": item.get("gaze_match"),
+                "screen_position": item.get("screen_position"),
+                "body_orientation": item.get("body_orientation"),
+                "head_orientation": item.get("head_orientation"),
+            }
+            entities.append({
+                "entity_id": item["entity_id"],
+                "present": item.get("present"),
+                "confidence": float(confidence),
+                "attributes": attributes,
+                "evidence_description": str(item.get("evidence_description") or "Frame inspected; no additional visual detail supplied."),
+            })
+        unregistered = []
+        for item in result.get("unregistered_entities", []):
+            if not isinstance(item, dict) or not item.get("track_id"):
+                continue
+            confidence = item.get("confidence", 0)
+            if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+                confidence = 0.0
+            unregistered.append({
+                "track_id": str(item["track_id"]),
+                "confidence": float(confidence),
+                "screen_position": item.get("screen_position"),
+                "evidence_description": str(item.get("evidence_description") or "Unregistered person detected."),
+            })
+        return {
+            "timestamp_seconds": float(timestamp_seconds),
+            "entities": entities,
+            "unregistered_entities": unregistered,
+        }
+
+
+def build_observed_state(
+    shot: dict[str, Any],
+    source_asset: dict[str, Any],
+    frame_results: list[dict[str, Any]],
+    evaluator_version: str,
+) -> dict[str, Any]:
+    """Aggregate frame detections into a canonical ObservedState without inventing 3D data."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    unregistered: dict[str, list[dict[str, Any]]] = {}
+    evidence: list[dict[str, Any]] = []
+    for frame in frame_results:
+        timestamp = float(frame.get("timestamp_seconds", 0))
+        for item in frame.get("entities", []):
+            if item.get("present") is False:
+                continue
+            grouped.setdefault(item["entity_id"], []).append({**item, "_timestamp": timestamp})
+            description = item.get("evidence_description")
+            if description:
+                evidence.append({
+                    "id": str(uuid.uuid4()), "dimension": "expression",
+                    "asset_id": source_asset["id"],
+                    "frame_timestamp_seconds": timestamp,
+                    "description": str(description),
+                    "confidence": float(item.get("confidence", 0)),
+                    "evaluator_version": evaluator_version,
+                })
+        for item in frame.get("unregistered_entities", []):
+            key = item["track_id"]
+            unregistered.setdefault(key, []).append({**item, "_timestamp": timestamp})
+            evidence.append({
+                "id": str(uuid.uuid4()), "dimension": "background",
+                "asset_id": source_asset["id"],
+                "frame_timestamp_seconds": timestamp,
+                "description": str(item.get("evidence_description") or "Unregistered person detected."),
+                "confidence": float(item.get("confidence", 0)),
+                "evaluator_version": evaluator_version,
+            })
+
+    observations = []
+    for entity_id, samples in grouped.items():
+        best = max(samples, key=lambda item: item.get("confidence", 0))
+        attributes = dict(best.get("attributes") or {})
+        expressions = [
+            item.get("attributes", {}).get("observed_facial_expression")
+            for item in samples
+            if item.get("attributes", {}).get("observed_facial_expression")
+        ]
+        if expressions:
+            attributes["observed_facial_expression"] = max(set(expressions), key=expressions.count)
+            attributes["expression_samples"] = [
+                {"timestamp_seconds": item["_timestamp"],
+                 "expression": item.get("attributes", {}).get("observed_facial_expression"),
+                 "confidence": item.get("confidence", 0)}
+                for item in samples
+                if item.get("attributes", {}).get("observed_facial_expression")
+            ]
+        performance = next(
+            (item for item in (shot.get("intent") or {}).get("entity_performance", [])
+             if item.get("entity_id") == entity_id), {}
+        )
+        emotion = str(performance.get("emotional_intent") or "").strip().lower()
+        if emotion == "angry" and any(value in {"smiling", "laughing", "grinning"} for value in expressions):
+            attributes["performance_consistency_match"] = False
+        else:
+            attributes["performance_consistency_match"] = None
+        attributes["blocking_match"] = (
+            False if any(item.get("attributes", {}).get("blocking_match") is False for item in samples)
+            else True if samples and all(item.get("attributes", {}).get("blocking_match") is True for item in samples)
+            else None
+        )
+        observations.append({
+            "entity_id": entity_id,
+            "attributes": attributes,
+            "confidence": sum(float(item.get("confidence", 0)) for item in samples) / len(samples),
+        })
+
+    # Stable shot-local IDs let the evaluator flag unregistered extras without facial recognition.
+    namespace = uuid.UUID(source_asset["id"])
+    for track_id, samples in unregistered.items():
+        best = max(samples, key=lambda item: item.get("confidence", 0))
+        observations.append({
+            "entity_id": str(uuid.uuid5(namespace, track_id)),
+            "attributes": {
+                "unregistered_track_id": track_id,
+                "screen_position": best.get("screen_position"),
+            },
+            "confidence": sum(float(item.get("confidence", 0)) for item in samples) / len(samples),
+        })
+
+    observed = {
+        "id": str(uuid.uuid4()),
+        "shot_id": shot["id"],
+        "observed_at": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "entity_observations": observations,
+        "source_asset": source_asset,
+        "evaluator_version": evaluator_version,
+    }
+    return {"observed_state": observed, "evidence": evidence}
+
+
+class OpenCVVisionProvider:
+    """Sample imported footage and run a configured model-backed frame analyzer.
+
+    OpenCV decodes/samples the source. The injected analyzer performs visual inference.
+    The default state builder aggregates frame observations and preserves timestamps.
     """
 
     def __init__(
@@ -38,7 +337,7 @@ class OpenCVVisionProvider:
         analyzer: FrameAnalyzer,
         state_builder: Callable[
             [dict[str, Any], dict[str, Any], list[dict[str, Any]]], dict[str, Any]
-        ],
+        ] | None = None,
         *,
         sample_interval_seconds: float = 1.0,
         max_frames: int = 300,
@@ -47,7 +346,11 @@ class OpenCVVisionProvider:
             raise ValueError("Invalid vision sampling configuration")
         self.asset_resolver = asset_resolver
         self.analyzer = analyzer
-        self.state_builder = state_builder
+        self.state_builder = state_builder or (
+            lambda shot, asset, frames: build_observed_state(
+                shot, asset, frames, analyzer.evaluator_version
+            )
+        )
         self.sample_interval_seconds = sample_interval_seconds
         self.max_frames = max_frames
         self.evaluator_version = analyzer.evaluator_version
@@ -61,7 +364,6 @@ class OpenCVVisionProvider:
             raise ProjectDataError(
                 "OpenCV is optional; install scenelock-sdk[vision] to inspect video frames"
             ) from exc
-
         path = Path(self.asset_resolver(source_asset))
         if not path.is_file():
             raise ProjectDataError(f"Resolved video asset does not exist: {path}")
@@ -73,7 +375,6 @@ class OpenCVVisionProvider:
         if fps <= 0 or frame_count <= 0:
             capture.release()
             raise ProjectDataError("Video has no usable frame-rate or frame-count metadata")
-
         interval = max(1, int(round(fps * self.sample_interval_seconds)))
         frame_results: list[dict[str, Any]] = []
         frame_index = 0
@@ -84,22 +385,18 @@ class OpenCVVisionProvider:
                 if not ok:
                     break
                 timestamp = frame_index / fps
-                result = self.analyzer.analyze(frame, timestamp, shot)
+                result = await asyncio.to_thread(self.analyzer.analyze, frame, timestamp, shot)
                 if not isinstance(result, dict):
                     raise ProjectDataError("FrameAnalyzer must return an object for every sampled frame")
                 frame_results.append(result)
                 frame_index += interval
         finally:
             capture.release()
-
         if not frame_results:
             raise ProjectDataError("No video frames could be sampled")
-        observed = self.state_builder(shot, source_asset, frame_results)
-        if not isinstance(observed, dict):
-            raise ProjectDataError("Vision state_builder must return an ObservedState object")
-        if observed.get("evaluator_version") != self.evaluator_version:
+        result = self.state_builder(shot, source_asset, frame_results)
+        if not isinstance(result, dict) or not isinstance(result.get("observed_state"), dict):
+            raise ProjectDataError("Vision state_builder must return observed_state and evidence")
+        if result["observed_state"].get("evaluator_version") != self.evaluator_version:
             raise ProjectDataError("Vision ObservedState evaluator_version must match analyzer")
-        evidence: list[dict[str, Any]] = []
-        for result in frame_results:
-            evidence.extend(result.get("evidence", []))
-        return {"observed_state": observed, "evidence": evidence}
+        return result
