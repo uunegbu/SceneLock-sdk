@@ -116,4 +116,5 @@ class ShotIntentModel(BaseModel):
     camera: dict[str, Any] = Field(default_factory=dict)
     gaze: list[dict[str, Any]] = Field(default_factory=list)
     intentional_changes: list[dict[str, Any]] = Field(default_factory=list)
+    entity_performance: list[dict[str, Any]] = Field(default_factory=list)
     notes: list[str] = Field(default_factory=list)
