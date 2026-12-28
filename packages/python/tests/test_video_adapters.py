@@ -1,0 +1,95 @@
+import pytest
+
+from scenelock import (
+    FalQueueVideoProvider, GenerationRequest, GenerationResult,
+    KlingVideoProvider, ProviderAPIError, SeedanceVideoProvider, WanVideoProvider,
+)
+
+
+class FakeFal(FalQueueVideoProvider):
+    def __init__(self, model_id="fal-ai/test/video"):
+        super().__init__("test-key", model_id=model_id)
+        self.calls = []
+        self.responses = [
+            {"request_id":"job-fal","status_url":"https://queue.fal.run/status/job-fal",
+             "response_url":"https://queue.fal.run/result/job-fal"},
+            {"status":"COMPLETED"},
+            {"video":{"url":"https://cdn.example/video.mp4","content_type":"video/mp4"}},
+        ]
+
+    async def _request_json(self, method, url, headers, payload=None):
+        self.calls.append((method,url,headers,payload))
+        return self.responses.pop(0)
+
+
+@pytest.mark.asyncio
+async def test_fal_queue_submission_and_polling_normalize_output():
+    adapter = FakeFal()
+    job = await adapter.generate(GenerationRequest("A cinematic market scene"))
+    assert job.job_id == "job-fal" and job.status == "queued"
+    assert adapter.calls[0][0] == "POST"
+    assert adapter.calls[0][3]["prompt"] == "A cinematic market scene"
+    completed = await adapter.poll(job)
+    assert completed.status == "succeeded"
+    assert completed.output_assets[0]["uri"] == "https://cdn.example/video.mp4"
+    assert adapter.calls[0][2]["Authorization"] == "Key test-key"
+
+
+def test_seedance_and_wan_have_distinct_model_adapters():
+    seedance = SeedanceVideoProvider("key")
+    wan = WanVideoProvider("key")
+    assert seedance.provider_id == "seedance"
+    assert seedance.model_id == "bytedance/seedance-2.6/text-to-video"
+    assert wan.provider_id == "wan"
+    assert wan.model_id == "fal-ai/wan/v2.7/text-to-video"
+
+
+@pytest.mark.asyncio
+async def test_fal_adapter_rejects_wrong_model_and_local_reference_uri():
+    adapter = FakeFal()
+    with pytest.raises(ValueError, match="configured for"):
+        await adapter.generate(GenerationRequest("prompt", model="other/model"))
+    with pytest.raises(ValueError, match="publicly accessible HTTPS"):
+        await adapter.generate(GenerationRequest(
+            "prompt", reference_assets=({"uri":"scenelock://assets/a.png"},)
+        ))
+
+
+class FakeKling(KlingVideoProvider):
+    def __init__(self):
+        super().__init__("kling-test-key")
+        self.calls = []
+        self.responses = [
+            {"code":0,"data":{"id":"kling-job","status":"submitted"}},
+            {"code":0,"data":[{"id":"kling-job","status":"succeeded",
+                               "task_result":{"videos":[{"url":"https://cdn.example/kling.mp4"}]}}]},
+        ]
+
+    async def _request_json(self, method, url, headers, payload=None):
+        self.calls.append((method,url,headers,payload))
+        return self.responses.pop(0)
+
+
+@pytest.mark.asyncio
+async def test_kling_native_submission_and_task_query():
+    adapter = FakeKling()
+    request = GenerationRequest("A market conversation", options={
+        "settings":{"duration":5,"resolution":"1080p"},
+        "watermark_info":{"enabled":False},
+    })
+    job = await adapter.generate(request)
+    assert job.job_id == "kling-job"
+    assert adapter.calls[0][1].endswith("/text-to-video/kling-3.0")
+    assert adapter.calls[0][3]["settings"]["duration"] == 5
+    assert adapter.calls[0][2]["Authorization"] == "Bearer kling-test-key"
+    result = await adapter.poll(job)
+    assert result.status == "succeeded"
+    assert result.output_assets[0]["uri"] == "https://cdn.example/kling.mp4"
+    assert "task_ids=kling-job" in adapter.calls[1][1]
+
+
+def test_provider_adapters_require_credentials():
+    with pytest.raises(ValueError, match="FAL_KEY"):
+        FalQueueVideoProvider(None, model_id="fal-ai/test/video")
+    with pytest.raises(ValueError, match="KLING_API_KEY"):
+        KlingVideoProvider(None)
