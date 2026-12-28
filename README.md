@@ -164,7 +164,7 @@ More documentation and project resources will be added as the SDK takes shape.
 
 - **M1: Shared Contract Foundation:** complete on `develop`. The v1 JSON Schemas, Python and TypeScript validators, shared valid/invalid fixtures, and CI checks are in place.
 - **M2: Core Project and Entity Management:** complete and merged to `develop`. Python and TypeScript local project/entity APIs, portable storage, validation, and package checks are in place.
-- **M3: Scenes, World State, and Shot Intent:** implementation complete on `feature/m3-scenes-world-state-shots`, pending final CI and merge to `develop`. Python and TypeScript now support scene CRUD, versioned WorldState snapshots, explicit transition decisions, and validated ShotRequest CRUD. See [M3 implementation notes](docs/development/m3-scenes-world-state-shots.md).
+- **M3: Scenes, World State, and Shot Intent:** complete and merged to `develop`. Python and TypeScript support scene CRUD, editable draft and immutable approved WorldState snapshots, explicit transition decisions, and validated ShotRequest CRUD. See [M3 implementation notes](docs/development/m3-scenes-world-state-shots.md).
 - The public SDK remains local-first and independent of SceneLock Cloud.
 - Hosted API, BYOK vault, GPU workers, billing, and Studio are out of scope for this repository.
 
