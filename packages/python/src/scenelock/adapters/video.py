@@ -12,7 +12,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any
-from uuid import uuid4
 
 from ..providers import GenerationRequest, GenerationResult, ProviderCapabilities
 
@@ -163,7 +162,7 @@ class FalQueueVideoProvider(_HTTPAdapter):
         status_url = job.metadata.get("status_url")
         response_url = job.metadata.get("response_url")
         if not isinstance(status_url, str) or not isinstance(response_url, str):
-            raise ValueError("fal job metadata is missing status_url or response_url")
+            raise TypeError("fal job metadata is missing status_url or response_url")
         status = await self._request_json("GET", status_url, self._headers())
         normalized = _normal_status(str(status.get("status", "running")))
         if normalized != "succeeded" and normalized != "failed":
