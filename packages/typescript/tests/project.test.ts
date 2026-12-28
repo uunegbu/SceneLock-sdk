@@ -243,4 +243,24 @@ describe("SceneLock local project and entity management", () => {
     await expect(project.createShot({ ...base, id, depends_on_shot_ids: [id] })).rejects.toBeInstanceOf(ProjectDataError);
   });
 
+
+  it("requires ShotRequest entities to exist in its referenced WorldState", async () => {
+    const project = await createProject(join(await root(), "shot-world-membership"), "Shot membership");
+    const entity = await project.createEntity(entityPayload(String((await project.getProject()).id)));
+    const scene = await project.createScene({ time_of_day: "night", environment: { interior: true } });
+    const base = {
+      scene_id: String(scene.scene_id),
+      world_state_id: String((await project.getProject()).current_world_state_id),
+      original_prompt: "Mara enters",
+      intent: { action: "Enter" },
+      entity_ids: [String(entity.id)]
+    };
+    await expect(project.createShot(base)).rejects.toThrow("present in the referenced WorldState");
+    const draft = await project.createWorldState({ entity_states: [{ entity_id: entity.id, state: {} }] });
+    const transition = await project.proposeStateTransition(String(draft.id), "Add Mara to scene state");
+    await project.approveStateTransition(String(transition.id), randomUUID());
+    const shot = await project.createShot({ ...base, world_state_id: String(draft.id) });
+    expect(shot.entity_ids).toEqual([entity.id]);
+  });
+
 });
