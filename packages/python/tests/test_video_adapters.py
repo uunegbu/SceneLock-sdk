@@ -96,3 +96,33 @@ def test_provider_adapters_require_credentials():
         FalQueueVideoProvider(None, model_id="fal-ai/test/video")
     with pytest.raises(ValueError, match="KLING_API_KEY"):
         KlingVideoProvider(None)
+
+
+@pytest.mark.asyncio
+async def test_fal_poll_rejects_cross_origin_queue_urls_before_sending_credentials():
+    adapter = FakeFal()
+    job = await adapter.generate(GenerationRequest("prompt"))
+    job.metadata["status_url"] = "https://attacker.example/steal"
+    with pytest.raises(ValueError, match="configured HTTPS queue origin"):
+        await adapter.poll(job)
+    assert len(adapter.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_fal_poll_rejects_jobs_from_another_provider():
+    adapter = FakeFal()
+    job = await adapter.generate(GenerationRequest("prompt"))
+    job.metadata["provider"] = "another-tenant-provider"
+    with pytest.raises(ValueError, match="different provider"):
+        await adapter.poll(job)
+    assert len(adapter.calls) == 1
+
+
+def test_fal_requires_explicit_nonblank_byok_key_and_secure_base_url():
+    with pytest.raises(ValueError, match="FAL_KEY"):
+        FalQueueVideoProvider("", model_id="fal-ai/test/video")
+    with pytest.raises(ValueError, match="HTTPS origin"):
+        FalQueueVideoProvider("key", model_id="fal-ai/test/video", base_url="http://queue.fal.run")
+
+    with pytest.raises(ValueError, match="HTTPS origin"):
+        FalQueueVideoProvider("key", model_id="fal-ai/test/video", base_url="https://queue.fal.run/proxy")

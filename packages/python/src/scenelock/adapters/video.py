@@ -74,6 +74,19 @@ def _output_assets(value: dict[str, Any]) -> tuple[dict[str, Any], ...]:
     return tuple(result)
 
 
+def _validate_fal_queue_url(value: str, base_url: str) -> str:
+    """Only send the BYOK credential to the configured fal queue origin."""
+    parsed = urllib.parse.urlsplit(value)
+    base = urllib.parse.urlsplit(base_url)
+    if (
+        parsed.scheme != "https" or not parsed.netloc
+        or parsed.username or parsed.password or parsed.fragment
+        or parsed.netloc.lower() != base.netloc.lower()
+    ):
+        raise ValueError("fal queue URLs must use the configured HTTPS queue origin")
+    return value
+
+
 def _normal_status(value: str) -> str:
     status = value.lower()
     if status in {"queued", "in_queue", "submitted", "pending"}:
@@ -105,15 +118,27 @@ class FalQueueVideoProvider(_HTTPAdapter):
         provider_id: str = "fal", display_name: str = "fal.ai",
         base_url: str = "https://queue.fal.run",
     ) -> None:
-        self.api_key = api_key or os.getenv("FAL_KEY")
-        if not self.api_key:
+        self.api_key = api_key if api_key is not None else os.getenv("FAL_KEY")
+        if not self.api_key or not self.api_key.strip():
             raise ValueError("FAL_KEY is required")
-        if not model_id or model_id.startswith("/") or ".." in model_id.split("/"):
+        if (
+            not model_id or model_id.startswith("/") or model_id.endswith("/")
+            or any(part in {"", ".", ".."} for part in model_id.split("/"))
+            or any(not (part.replace("-", "").replace("_", "").replace(".", "").isalnum())
+                   for part in model_id.split("/"))
+        ):
             raise ValueError("model_id must be a valid fal model path")
         self.model_id = model_id
         self.provider_id = provider_id
         self.display_name = display_name
         self.base_url = base_url.rstrip("/")
+        parsed_base = urllib.parse.urlsplit(self.base_url)
+        if (
+            parsed_base.scheme != "https" or not parsed_base.netloc
+            or parsed_base.username or parsed_base.password
+            or parsed_base.path not in {"", "/"} or parsed_base.query or parsed_base.fragment
+        ):
+            raise ValueError("fal base_url must be an HTTPS origin")
         self.capabilities = ProviderCapabilities(
             text_to_video="text-to-video" in model_id,
             image_to_video="image-to-video" in model_id,
@@ -137,11 +162,12 @@ class FalQueueVideoProvider(_HTTPAdapter):
             key in payload for key in ("image_url", "video_url", "image_urls", "reference_image_urls")
         ):
             urls = [item.get("url") or item.get("uri") for item in request.reference_assets]
-            urls = [url for url in urls if isinstance(url, str) and url.startswith("https://")]
-            if urls:
-                payload["image_url"] = urls[0]
-            else:
-                raise ValueError("Provider reference assets must include publicly accessible HTTPS URLs")
+            if len(urls) != 1 or not isinstance(urls[0], str) or not urls[0].startswith("https://"):
+                raise ValueError(
+                    "fal image_url accepts one publicly accessible HTTPS reference; "
+                    "map multiple references explicitly in model options"
+                )
+            payload["image_url"] = urls[0]
         response = await self._request_json(
             "POST", f"{self.base_url}/{model}", self._headers(), payload
         )
@@ -159,10 +185,14 @@ class FalQueueVideoProvider(_HTTPAdapter):
         )
 
     async def poll(self, job: GenerationResult) -> GenerationResult:
+        if job.metadata.get("provider") != self.provider_id:
+            raise ValueError("fal job belongs to a different provider adapter")
         status_url = job.metadata.get("status_url")
         response_url = job.metadata.get("response_url")
         if not isinstance(status_url, str) or not isinstance(response_url, str):
             raise TypeError("fal job metadata is missing status_url or response_url")
+        _validate_fal_queue_url(status_url, self.base_url)
+        _validate_fal_queue_url(response_url, self.base_url)
         status = await self._request_json("GET", status_url, self._headers())
         normalized = _normal_status(str(status.get("status", "running")))
         if normalized != "succeeded" and normalized != "failed":

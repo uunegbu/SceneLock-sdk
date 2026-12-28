@@ -6,6 +6,17 @@ export class ProviderAPIError extends Error {
 type Json = Record<string, any>;
 type Fetcher = typeof fetch;
 
+function validateFalQueueUrl(value: string, baseUrl: string): string {
+  let parsed: URL, base: URL;
+  try { parsed = new URL(value); base = new URL(baseUrl); }
+  catch { throw new Error("fal queue URL is invalid"); }
+  if (parsed.protocol !== "https:" || parsed.origin !== base.origin ||
+      parsed.username || parsed.password || parsed.hash) {
+    throw new Error("fal queue URLs must use the configured HTTPS queue origin");
+  }
+  return value;
+}
+
 function normalizeStatus(value: string): GenerationResult["status"] {
   const status = value.toLowerCase();
   if (["queued", "in_queue", "submitted", "pending"].includes(status)) return "queued";
@@ -60,11 +71,21 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
     options: { providerId?: string; displayName?: string; baseUrl?: string; fetcher?: Fetcher } = {}
   ) {
     super(options.fetcher);
-    if (!apiKey) throw new Error("FAL_KEY is required");
-    if (!modelId || modelId.startsWith("/") || modelId.split("/").includes("..")) throw new Error("Invalid fal model ID");
+    if (!apiKey || !apiKey.trim()) throw new Error("FAL_KEY is required");
+    if (!modelId || modelId.startsWith("/") || modelId.endsWith("/") ||
+        modelId.split("/").some(part => !part || part === "." || part === ".." || !/^[A-Za-z0-9._-]+$/.test(part))) {
+      throw new Error("Invalid fal model ID");
+    }
     this.providerId = options.providerId ?? "fal";
     this.displayName = options.displayName ?? "fal.ai";
     this.baseUrl = (options.baseUrl ?? "https://queue.fal.run").replace(/\/$/, "");
+    let parsedBase: URL;
+    try { parsedBase = new URL(this.baseUrl); }
+    catch { throw new Error("fal baseUrl must be an HTTPS origin"); }
+    if (parsedBase.protocol !== "https:" || parsedBase.username || parsedBase.password ||
+        parsedBase.pathname !== "/" || parsedBase.search || parsedBase.hash) {
+      throw new Error("fal baseUrl must be an HTTPS origin");
+    }
     this.capabilities = {
       textToVideo: modelId.includes("text-to-video"),
       imageToVideo: modelId.includes("image-to-video"),
@@ -83,9 +104,10 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
     if (request.model && request.model !== this.modelId) throw new Error(`Adapter is configured for ${this.modelId}`);
     const payload: Json = { ...(request.options ?? {}), prompt: request.prompt };
     if (request.referenceAssets?.length && !payload.image_url && !payload.video_url && !payload.image_urls) {
-      const urls = request.referenceAssets.map(item => item.url ?? item.uri)
-        .filter((url): url is string => typeof url === "string" && url.startsWith("https://"));
-      if (!urls.length) throw new Error("Provider reference assets must include publicly accessible HTTPS URLs");
+      const urls = request.referenceAssets.map(item => item.url ?? item.uri);
+      if (urls.length !== 1 || typeof urls[0] !== "string" || !urls[0].startsWith("https://")) {
+        throw new Error("fal image_url accepts one publicly accessible HTTPS reference; map multiple references explicitly in model options");
+      }
       payload.image_url = urls[0];
     }
     const response = await this.request("POST", `${this.baseUrl}/${this.modelId}`, this.headers(), payload);
@@ -100,8 +122,11 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
     };
   }
   async poll(job: GenerationResult): Promise<GenerationResult> {
+    if (job.metadata?.provider !== this.providerId) throw new Error("fal job belongs to a different provider adapter");
     const statusUrl = job.metadata?.statusUrl, responseUrl = job.metadata?.responseUrl;
     if (typeof statusUrl !== "string" || typeof responseUrl !== "string") throw new Error("fal job metadata is missing queue URLs");
+    validateFalQueueUrl(statusUrl, this.baseUrl);
+    validateFalQueueUrl(responseUrl, this.baseUrl);
     const status = await this.request("GET", statusUrl, this.headers());
     const normalized = normalizeStatus(String(status.status ?? "running"));
     if (normalized === "failed") return { ...job, status: "failed", metadata: { ...job.metadata, error: status.error } };

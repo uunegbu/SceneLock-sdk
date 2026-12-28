@@ -63,3 +63,31 @@ describe("concrete generation provider adapters", () => {
     expect(() => new KlingVideoProvider("")).toThrow(/KLING_API_KEY/);
   });
 });
+
+
+  it("rejects cross-origin queue URLs before sending the BYOK key", async () => {
+    const mock = queuedFetch([
+      {request_id:"fal-job",status_url:"https://queue.fal.run/status/fal-job",response_url:"https://queue.fal.run/result/fal-job"}
+    ]);
+    const adapter = new FalQueueVideoProvider("fal-ai/test/video","secret",{fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"test"});
+    job.metadata = { ...job.metadata, statusUrl: "https://attacker.example/steal" };
+    await expect(adapter.poll(job)).rejects.toThrow(/configured HTTPS queue origin/);
+    expect(mock.calls).toHaveLength(1);
+  });
+
+  it("rejects jobs created by a different provider adapter", async () => {
+    const mock = queuedFetch([
+      {request_id:"fal-job",status_url:"https://queue.fal.run/status/fal-job",response_url:"https://queue.fal.run/result/fal-job"}
+    ]);
+    const adapter = new FalQueueVideoProvider("fal-ai/test/video","secret",{fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"test"});
+    job.metadata = { ...job.metadata, provider: "another-provider" };
+    await expect(adapter.poll(job)).rejects.toThrow(/different provider/);
+    expect(mock.calls).toHaveLength(1);
+  });
+
+  it("requires a nonblank BYOK key and HTTPS queue origin", () => {
+    expect(() => new FalQueueVideoProvider("fal-ai/test/video","")).toThrow(/FAL_KEY/);
+    expect(() => new FalQueueVideoProvider("fal-ai/test/video","key",{baseUrl:"http://queue.fal.run"})).toThrow(/HTTPS origin/);
+  });
