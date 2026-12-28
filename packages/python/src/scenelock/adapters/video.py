@@ -268,31 +268,36 @@ class KlingVideoProvider(_HTTPAdapter):
         response = await self._request_json(
             "POST", f"{self.base_url}/text-to-video/{model}", self._headers(), payload
         )
-        data = response.get("data") or {}
         if response.get("code", 0) not in (0, "0"):
             raise ProviderAPIError(str(response.get("message") or "Kling task submission failed"))
-        task_id = data.get("id")
+        data = response.get("data")
+        if not isinstance(data, dict):
+            raise ProviderAPIError("Kling response did not include a task object")
+        task_id = data.get("id") or data.get("task_id")
         if not isinstance(task_id, str) or not task_id:
-            raise ProviderAPIError("Kling response did not include data.id")
+            raise ProviderAPIError("Kling response did not include a task ID")
         return GenerationResult(
             job_id=task_id, status=_normal_status(str(data.get("status", "submitted"))),
             metadata={"provider": "kling", "model_id": model},
         )
 
     async def poll(self, job: GenerationResult) -> GenerationResult:
-        url = f"{self.base_url}/tasks?{urllib.parse.urlencode({'task_ids': job.job_id})}"
+        if job.metadata.get("provider") != self.provider_id:
+            raise ValueError("Kling job belongs to a different provider adapter")
+        url = self.base_url + "/tasks?" + urllib.parse.urlencode({"task_ids": job.job_id})
         response = await self._request_json("GET", url, self._headers())
         if response.get("code", 0) not in (0, "0"):
             raise ProviderAPIError(str(response.get("message") or "Kling task query failed"))
-        tasks = response.get("data") or []
-        task = next((x for x in tasks if x.get("id") == job.job_id), None)
+        data = response.get("data")
+        tasks = [data] if isinstance(data, dict) else data if isinstance(data, list) else []
+        task = next((x for x in tasks if isinstance(x, dict) and (x.get("id") or x.get("task_id")) == job.job_id), None)
         if not isinstance(task, dict):
             raise ProviderAPIError("Kling task was not returned by status query")
-        status = _normal_status(str(task.get("status", "running")))
+        status = _normal_status(str(task.get("status") or task.get("task_status") or "running"))
+        message = task.get("message") or task.get("task_status_msg")
         if status != "succeeded":
-            return GenerationResult(job.job_id, status, metadata={**job.metadata, "message": task.get("message")})
+            return GenerationResult(job.job_id, status, metadata={**job.metadata, "message": message})
         result = task.get("task_result") or task.get("result") or {}
-        return GenerationResult(
-            job.job_id, "succeeded", _output_assets(result),
-            {**job.metadata, "result": result},
-        )
+        if not isinstance(result, dict):
+            raise ProviderAPIError("Kling task result must be an object")
+        return GenerationResult(job.job_id, "succeeded", _output_assets(result), {**job.metadata, "result": result})
