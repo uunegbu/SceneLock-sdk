@@ -307,6 +307,8 @@ describe("SceneLock local project and entity management", () => {
     });
 
     const compiled = await project.compilePrompt(String(shot.id), { providerId: "neutral", providerModel: "generic" });
+    const expected = (await readFile(new URL("../../fixtures/prompt-compilation/expected_compiled_prompt.txt", import.meta.url), "utf8")).replace(/\n$/, "");
+    expect(compiled.compiled_prompt).toBe(expected);
     expect(compiled.original_prompt).toBe(original);
     expect(String(compiled.compiled_prompt)).toContain(original);
     expect(String(compiled.compiled_prompt)).toContain("Mara turns toward the window");
