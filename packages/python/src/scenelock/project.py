@@ -633,6 +633,10 @@ class Project:
         if world_scene.get("scene_id") not in (None, scene["scene_id"]):
             raise ProjectDataError("WorldState scene context does not match the ShotRequest scene")
         scene_context = {**scene, **world_scene}
+        lines.extend(["", "## Canonical WorldState"])
+        add("world state", f"WorldState version: {world['version']} ({world['status']})", "world_state")
+        if world.get("summary"):
+            add("world state", f"WorldState summary: {world['summary']}", "world_state")
         lines.extend(["", "## Canonical scene context"])
         for key, label in (("time_of_day", "Time of day"), ("weather", "Weather"),
                            ("lighting", "Lighting"), ("environment", "Environment"),
