@@ -133,7 +133,11 @@ class FalQueueVideoProvider(_HTTPAdapter):
         self.display_name = display_name
         self.base_url = base_url.rstrip("/")
         parsed_base = urllib.parse.urlsplit(self.base_url)
-        if parsed_base.scheme != "https" or not parsed_base.netloc or parsed_base.username or parsed_base.password:
+        if (
+            parsed_base.scheme != "https" or not parsed_base.netloc
+            or parsed_base.username or parsed_base.password
+            or parsed_base.path not in {"", "/"} or parsed_base.query or parsed_base.fragment
+        ):
             raise ValueError("fal base_url must be an HTTPS origin")
         self.capabilities = ProviderCapabilities(
             text_to_video="text-to-video" in model_id,
