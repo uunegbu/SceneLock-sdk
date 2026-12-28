@@ -163,7 +163,7 @@ export class ContinuityPipeline {
     const positions=new Map<string,[number,number,number]|null>(
       spatialParticipants.map(x=>[String(x.entity_id),position(x.world_position)]));
     const violations:Json[]=[],penalties:Record<string,number[]>={scene_population:[],identity:[],spatial:[],outfit:[],confidence:[],props:[],gaze:[],dialogue:[],action:[],performance:[],blocking:[]};
-    const performanceIntent=new Map<string,Json>(((shot.intent as Json)?.entity_performance??[]).map((x:Json)=>[String(x.entity_id),x]));
+    const performanceIntent=new Map<string,Json>(((shot.intent as Json)?.entity_performance??[]).map((x:Json):[string,Json]=>[String(x.entity_id),x]));
     const policy=(shot.continuity_policy??{}) as Json;
     const gates=new Set<string>(policy.hard_gates??["missing_expected_entity","unregistered_scene_entity","duplicate_entity","duplicate_spatial_track","unexpected_entity","spatial_position_drift","identity_mismatch","outfit_mismatch","prop_state_mismatch","camera_axis_crossing","scene_environment_drift","facial_expression_mismatch","vocal_delivery_mismatch","blocking_mismatch"]);
     const weight:Record<string,number>={info:0,low:0.05,medium:0.10,high:0.20,critical:0.35};
