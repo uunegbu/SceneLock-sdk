@@ -114,6 +114,7 @@ class Project:
         self.path = Path(path).expanduser().resolve()
         self.metadata_path = self.path / _METADATA
         self.entities_path = self.metadata_path / "entities"
+        self.scenes_path = self.metadata_path / "scenes"
         self.world_states_path = self.metadata_path / "world-states"
         if not (self.metadata_path / "project.json").is_file():
             raise ProjectNotFoundError(f"No SceneLock project exists at {self.path}")
@@ -157,6 +158,112 @@ class Project:
                 raise ProjectDataError(f"Invalid project update: {exc}") from exc
             _atomic_write(self.metadata_path / "project.json", state)
             return state
+
+
+    def create_scene(self, scene_state: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            payload = dict(scene_state)
+            payload.setdefault("scene_id", str(uuid.uuid4()))
+            try:
+                validate_contract("SceneState", payload)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid SceneState: {exc}") from exc
+            scene_id = payload["scene_id"]
+            location_id = payload.get("location_entity_id")
+            if location_id is not None:
+                location = self.get_entity(location_id)
+                if location.get("entity_type") != "location":
+                    raise ProjectDataError("Scene location_entity_id must reference a location entity")
+            if scene_id in state["scene_ids"]:
+                raise EntityAlreadyExistsError(f"Scene already exists: {scene_id}")
+            scene_path = self.scenes_path / f"{scene_id}.json"
+            if scene_path.exists():
+                raise EntityAlreadyExistsError(f"Scene file already exists: {scene_id}")
+            next_state = dict(state)
+            next_state["scene_ids"] = [*state["scene_ids"], scene_id]
+            next_state["updated_at"] = _now()
+            _atomic_write(scene_path, payload)
+            try:
+                _atomic_write(self.metadata_path / "project.json", next_state)
+            except Exception:
+                scene_path.unlink(missing_ok=True)
+                raise
+            return payload
+
+    def get_scene(self, scene_id: str) -> dict[str, Any]:
+        state = self._read_project()
+        if scene_id not in state["scene_ids"]:
+            raise ProjectNotFoundError(f"Scene not found: {scene_id}")
+        scene = _json_read(self.scenes_path / f"{scene_id}.json")
+        try:
+            validate_contract("SceneState", scene)
+        except (TypeError, ValueError) as exc:
+            raise ProjectDataError(f"Invalid SceneState {scene_id}: {exc}") from exc
+        if scene.get("scene_id") != scene_id:
+            raise ProjectDataError(f"Scene file identity mismatch: {scene_id}")
+        location_id = scene.get("location_entity_id")
+        if location_id is not None:
+            location = self.get_entity(location_id)
+            if location.get("entity_type") != "location":
+                raise ProjectDataError("Scene location_entity_id must reference a location entity")
+        return scene
+
+    def list_scenes(self) -> list[dict[str, Any]]:
+        state = self._read_project()
+        return [self.get_scene(scene_id) for scene_id in state["scene_ids"]]
+
+    def update_scene(self, scene_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            if scene_id not in state["scene_ids"]:
+                raise ProjectNotFoundError(f"Scene not found: {scene_id}")
+            if "scene_id" in patch and patch["scene_id"] != scene_id:
+                raise ProjectDataError("Scene id cannot be changed")
+            current = self.get_scene(scene_id)
+            updated = {**current, **patch, "scene_id": scene_id}
+            try:
+                validate_contract("SceneState", updated)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid SceneState update: {exc}") from exc
+            location_id = updated.get("location_entity_id")
+            if location_id is not None:
+                location = self.get_entity(location_id)
+                if location.get("entity_type") != "location":
+                    raise ProjectDataError("Scene location_entity_id must reference a location entity")
+            scene_path = self.scenes_path / f"{scene_id}.json"
+            _atomic_write(scene_path, updated)
+            next_state = dict(state)
+            next_state["updated_at"] = _now()
+            try:
+                _atomic_write(self.metadata_path / "project.json", next_state)
+            except Exception:
+                _atomic_write(scene_path, current)
+                raise
+            return updated
+
+    def delete_scene(self, scene_id: str) -> None:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            if scene_id not in state["scene_ids"]:
+                raise ProjectNotFoundError(f"Scene not found: {scene_id}")
+            shots_path = self.metadata_path / "shots"
+            if shots_path.exists():
+                for shot_path in shots_path.glob("*.json"):
+                    shot = _json_read(shot_path)
+                    if shot.get("scene_id") == scene_id:
+                        raise EntityInUseError(f"Scene {scene_id} is referenced by shot {shot.get('id')}")
+            scene_path = self.scenes_path / f"{scene_id}.json"
+            _json_read(scene_path)
+            next_state = dict(state)
+            next_state["scene_ids"] = [value for value in state["scene_ids"] if value != scene_id]
+            next_state["updated_at"] = _now()
+            _atomic_write(self.metadata_path / "project.json", next_state)
+            try:
+                scene_path.unlink()
+            except OSError as exc:
+                _atomic_write(self.metadata_path / "project.json", state)
+                raise ProjectDataError(f"Could not delete scene {scene_id}") from exc
 
     def create_entity(self, entity: dict[str, Any]) -> dict[str, Any]:
         with _project_lock(self.metadata_path):
