@@ -58,5 +58,7 @@ jobs:
       - run: npm audit --audit-level=moderate
       - run: npm test
       - run: npm run typecheck
+      - run: npm run build
+      - run: node --input-type=module -e 'import("./dist/index.js").then((sdk) => { if (typeof sdk.createProject !== "function") process.exit(1); })'
       - run: npm pack --dry-run --json > /tmp/scenelock-pack.json
       - run: node -e 'const p = require("/tmp/scenelock-pack.json")[0]; if (!p.files.some((f) => f.path === "contracts/v1/shared.schema.json")) process.exit(1)'
