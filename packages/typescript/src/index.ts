@@ -104,9 +104,19 @@ const contractNames: ContractName[] = [
   "StateTransition", "ProjectState", "ProjectBundle"
 ];
 
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-addFormats(ajv);
-const contractValidators = new Map<ContractName, ReturnType<typeof ajv.compile>>();
+type SchemaValidator = {
+  (data: unknown): boolean;
+  errors?: Array<{ instancePath?: string; message?: string }>;
+};
+type AjvRuntime = {
+  addSchema(schema: unknown): void;
+  compile(schema: unknown): SchemaValidator;
+};
+const Ajv2020Constructor = Ajv2020 as unknown as new (options: { allErrors: boolean; strict: boolean }) => AjvRuntime;
+const addFormatsPlugin = addFormats as unknown as (ajv: AjvRuntime) => void;
+const ajv = new Ajv2020Constructor({ allErrors: true, strict: false });
+addFormatsPlugin(ajv);
+const contractValidators = new Map<ContractName, SchemaValidator>();
 
 function loadCanonicalValidators(): void {
   const directory = resolve(process.cwd(), "../../contracts/v1");
@@ -127,7 +137,7 @@ export function validateContract(name: ContractName, payload: unknown): unknown 
   if (!validate) throw new Error("No validator registered for " + name);
   if (!validate(root)) {
     const details = (validate.errors ?? [])
-      .map((error: { instancePath?: string; message?: string }) => (error.instancePath || "/") + ": " + (error.message ?? "invalid"))
+      .map((error) => (error.instancePath || "/") + ": " + (error.message ?? "invalid"))
       .join("; ");
     throw new Error("Invalid " + name + " payload: " + details);
   }
