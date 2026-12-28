@@ -88,7 +88,7 @@ The baseline contract is additive to the shared v1 schema bundle. Existing M1-M5
 - Market-scene tests cover the full crowd, off-camera retention, missing extras, duplicate entities, displaced extras, and immutable baselines.
 - Additional tests cover camera-axis crossing, scene environment drift, evidence source matching, observer adapters, and report persistence.
 - No provider credentials, network calls, external LLM calls, or hosted services are required.
-- The observer implementation is deliberately pluggable; model-backed identity, pose, expression, and audio analyzers remain optional integrations.
+- The observer implementation is deliberately pluggable. A model-backed visual analyzer is now available through the Python SDK; identity-reference, pose, expression, and blocking observations are confidence-scored and evidence-linked. Audio/vocal-delivery analysis and calibrated world-coordinate tracking remain separate observer integrations.
 
 
 ## M6 extension: performance continuity and local vision
@@ -114,3 +114,8 @@ The Python SDK includes an optional OpenCV-based video frame sampler (`scenelock
 ### Non-assumption rule
 
 Canonical intent, observed evidence, and continuity decisions remain separate. The evaluator only compares fields the filmmaker explicitly authored. It must not infer missing blocking, expressions, dialogue delivery, emotional intent, character movement, or scene changes. Missing evidence produces an unverified/review result, not an invented observation or a silent pass.
+
+
+## Live-action production use
+
+M6 is applicable to live-action footage as well as generated clips. A continuity supervisor can register the approved scene and blocking, import each take or dailies clip, run the configured visual observer, and review timestamped discrepancies before approving a take. The current workflow is post-take or DIT/dailies review, not a direct live camera feed. Human continuity personnel retain final authority.

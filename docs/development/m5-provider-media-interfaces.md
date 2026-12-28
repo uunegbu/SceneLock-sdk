@@ -18,15 +18,15 @@ Provide stable, provider-neutral boundaries for video generation, editorial appl
 
 ## Provider boundaries
 
-Generation adapters implement `GenerationProvider` and declare only capabilities they actually support. Initial adapter targets remain fal.ai, Kling, BytePlus Seedance, and Wan.
+Generation adapters implement `GenerationProvider` and declare only capabilities they actually support. Concrete adapters are now implemented in Python and TypeScript for fal.ai, Kling, Seedance through fal.ai, and Wan through fal.ai. See [M6 production integrations](m6-integrations-live-continuity.md) for credential setup, normalized job lifecycle, and current capability boundaries.
 
-M5 establishes the interface only. It does not claim live integrations, submit generation jobs, or require provider credentials. Each concrete adapter must be added and tested separately against the provider's current API and capability limits.
+M5 established the provider-neutral interface. The concrete M6 adapters now submit and poll asynchronous jobs using runtime credentials. Tests mock provider responses and do not consume credits. Live smoke tests remain opt-in and require user-owned credentials.
 
 ## Adobe Premiere Pro
 
 Premiere Pro is an **editorial integration target**, not a generation provider. Adobe exposes a UXP plugin platform and Premiere DOM APIs for projects, sequences, tracks, clips, markers, media import, and exports. SceneLock therefore defines a separate `EditorialAdapter` boundary.
 
-The editorial contract covers media import, sequence creation, clip placement, and timeline export. A future Premiere integration should be a Premiere UXP panel/plugin that maps these operations to Premiere DOM APIs and exchanges SceneLock project/media data with the SDK. M5 does not ship that plugin or claim direct timeline automation is already available. Version-specific UXP capabilities must be checked against Adobe's current API reference.
+The editorial contract covers media import, sequence creation, clip placement, and timeline export. A future Premiere integration should be a Premiere UXP panel/plugin that maps these operations to Premiere DOM APIs and exchanges SceneLock project/media data with the SDK. The first functional UXP panel now ships under integrations/premiere-uxp. It imports local media, creates a sequence from imported media, inserts a clip, and exports OpenTimelineIO. Full SceneLock edit-decision-list import and Premiere-host verification remain follow-up acceptance items. Version-specific UXP capabilities must be checked against Adobe's current API reference.
 
 Official references:
 - https://developer.adobe.com/premiere/uxp/

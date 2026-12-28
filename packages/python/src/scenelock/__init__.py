@@ -17,7 +17,8 @@ from .project import (
     list_projects,
     open_project,
 )
-from .vision import FrameAnalyzer, OpenCVVisionProvider
+from .vision import FrameAnalyzer, OpenAICompatibleFrameAnalyzer, OpenCVVisionProvider, build_observed_state
+from .adapters import FalQueueVideoProvider, KlingVideoProvider, ProviderAPIError, SeedanceVideoProvider, WanVideoProvider
 from .providers import (
     EditorCapabilities,
     EditorialAdapter,
@@ -36,23 +37,30 @@ __all__ = [
     "EntityAlreadyExistsError",
     "EntityInUseError",
     "EntityNotFoundError",
+    "FalQueueVideoProvider",
     "FrameAnalyzer",
+    "KlingVideoProvider",
     "GenerationProvider",
     "GenerationRequest",
     "GenerationResult",
     "MediaLibrary",
     "ObservationProvider",
+    "OpenAICompatibleFrameAnalyzer",
     "OpenCVVisionProvider",
+    "build_observed_state",
     "Project",
     "ProjectAlreadyExistsError",
     "ProjectDataError",
     "ProjectLockTimeoutError",
     "ProjectNotFoundError",
+    "ProviderAPIError",
     "ProviderCapabilities",
     "ProviderRegistry",
     "SceneLockError",
+    "SeedanceVideoProvider",
     "create_project",
     "list_projects",
     "open_project",
     "validate_contract",
+    "WanVideoProvider",
 ]

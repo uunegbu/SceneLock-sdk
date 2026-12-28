@@ -278,6 +278,7 @@ class ContinuityPipeline:
                     "facial_expression_mismatch",
                     "vocal_delivery_mismatch",
                     "blocking_mismatch",
+                    "emotional_expression_conflict",
                 ],
             )
         )
@@ -458,7 +459,16 @@ class ContinuityPipeline:
             observed_expression = attributes.get("observed_facial_expression")
             expected_expression = intent.get("facial_expression")
             forbidden_expressions = set(intent.get("forbidden_expressions") or [])
-            if (expected_expression or forbidden_expressions) and observed_expression is None:
+            emotional_intent = str(intent.get("emotional_intent") or "").strip().lower()
+            if attributes.get("performance_consistency_match") is False or (
+                emotional_intent == "angry"
+                and observed_expression in {"smiling", "laughing", "grinning"}
+            ):
+                add(
+                    "emotional_expression_conflict", "performance", "high",
+                    f"Observed expression for {expected['name']} conflicts with the filmmaker's explicit emotional direction.",
+                )
+            if (expected_expression or forbidden_expressions or emotional_intent == "angry") and observed_expression is None:
                 add(
                     "facial_expression_unverified", "performance", "medium",
                     f"Facial expression for {expected['name']} was not verified against the explicit shot direction.",

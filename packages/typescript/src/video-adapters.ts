@@ -1,0 +1,175 @@
+import type { GenerationProvider, GenerationRequest, GenerationResult, ProviderCapabilities } from "./providers.js";
+
+export class ProviderAPIError extends Error {
+  constructor(message: string) { super(message); this.name = "ProviderAPIError"; }
+}
+type Json = Record<string, any>;
+type Fetcher = typeof fetch;
+
+function normalizeStatus(value: string): GenerationResult["status"] {
+  const status = value.toLowerCase();
+  if (["queued", "in_queue", "submitted", "pending"].includes(status)) return "queued";
+  if (["in_progress", "processing", "running"].includes(status)) return "running";
+  if (["completed", "succeeded", "success"].includes(status)) return "succeeded";
+  if (["cancelled", "canceled"].includes(status)) return "cancelled";
+  if (["failed", "error"].includes(status)) return "failed";
+  return "running";
+}
+function outputAssets(value: Json): Record<string, unknown>[] {
+  const candidates: any[] = [];
+  if (value.video && typeof value.video === "object") candidates.push(value.video);
+  for (const key of ["videos", "output", "outputs", "assets"]) {
+    const item = value[key];
+    if (Array.isArray(item)) candidates.push(...item);
+    else if (item && typeof item === "object") candidates.push(item);
+  }
+  return candidates.flatMap(item => {
+    const uri = typeof item === "string" ? item : item?.url ?? item?.uri;
+    return typeof uri === "string" && /^https?:\/\//.test(uri)
+      ? [{ uri, kind: "video", mime_type: item?.content_type ?? item?.mime_type ?? "video/mp4" }]
+      : [];
+  });
+}
+
+abstract class HttpAdapter {
+  protected constructor(protected readonly fetcher: Fetcher = fetch) {}
+  protected async request(method: string, url: string, headers: Record<string, string>, payload?: Json): Promise<Json> {
+    const response = await this.fetcher(url, {
+      method, headers,
+      ...(payload ? { body: JSON.stringify(payload) } : {})
+    });
+    const raw = await response.text();
+    let value: Json;
+    try { value = JSON.parse(raw) as Json; }
+    catch { throw new ProviderAPIError("Provider returned invalid JSON"); }
+    if (!response.ok) throw new ProviderAPIError(`Provider HTTP ${response.status}: ${raw.slice(0, 1500)}`);
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new ProviderAPIError("Provider response must be a JSON object");
+    }
+    return value;
+  }
+}
+
+export class FalQueueVideoProvider extends HttpAdapter implements GenerationProvider {
+  readonly providerId: string;
+  readonly displayName: string;
+  readonly capabilities: ProviderCapabilities;
+  constructor(
+    readonly modelId: string,
+    private readonly apiKey: string = process.env.FAL_KEY ?? "",
+    options: { providerId?: string; displayName?: string; baseUrl?: string; fetcher?: Fetcher } = {}
+  ) {
+    super(options.fetcher);
+    if (!apiKey) throw new Error("FAL_KEY is required");
+    if (!modelId || modelId.startsWith("/") || modelId.split("/").includes("..")) throw new Error("Invalid fal model ID");
+    this.providerId = options.providerId ?? "fal";
+    this.displayName = options.displayName ?? "fal.ai";
+    this.baseUrl = (options.baseUrl ?? "https://queue.fal.run").replace(/\/$/, "");
+    this.capabilities = {
+      textToVideo: modelId.includes("text-to-video"),
+      imageToVideo: modelId.includes("image-to-video"),
+      videoToVideo: modelId.includes("video-to-video"),
+      referenceImages: modelId.includes("image-to-video") || modelId.includes("reference-to-video"),
+      referenceVideo: modelId.includes("reference-to-video"),
+      audioInput: false,
+      supportedModels: [modelId]
+    };
+  }
+  private readonly baseUrl: string;
+  private headers(): Record<string, string> {
+    return { Authorization: `Key ${this.apiKey || process.env.FAL_KEY}`, "Content-Type": "application/json" };
+  }
+  async generate(request: GenerationRequest): Promise<GenerationResult> {
+    if (request.model && request.model !== this.modelId) throw new Error(`Adapter is configured for ${this.modelId}`);
+    const payload: Json = { ...(request.options ?? {}), prompt: request.prompt };
+    if (request.referenceAssets?.length && !payload.image_url && !payload.video_url && !payload.image_urls) {
+      const urls = request.referenceAssets.map(item => item.url ?? item.uri)
+        .filter((url): url is string => typeof url === "string" && url.startsWith("https://"));
+      if (!urls.length) throw new Error("Provider reference assets must include publicly accessible HTTPS URLs");
+      payload.image_url = urls[0];
+    }
+    const response = await this.request("POST", `${this.baseUrl}/${this.modelId}`, this.headers(), payload);
+    if (typeof response.request_id !== "string") throw new ProviderAPIError("fal response did not include request_id");
+    return {
+      jobId: response.request_id, status: "queued",
+      metadata: {
+        provider: this.providerId, modelId: this.modelId,
+        statusUrl: response.status_url, responseUrl: response.response_url,
+        cancelUrl: response.cancel_url
+      }
+    };
+  }
+  async poll(job: GenerationResult): Promise<GenerationResult> {
+    const statusUrl = job.metadata?.statusUrl, responseUrl = job.metadata?.responseUrl;
+    if (typeof statusUrl !== "string" || typeof responseUrl !== "string") throw new Error("fal job metadata is missing queue URLs");
+    const status = await this.request("GET", statusUrl, this.headers());
+    const normalized = normalizeStatus(String(status.status ?? "running"));
+    if (normalized === "failed") return { ...job, status: "failed", metadata: { ...job.metadata, error: status.error } };
+    if (normalized !== "succeeded") return { ...job, status: normalized };
+    const result = await this.request("GET", responseUrl, this.headers());
+    if (result.error || result.detail) {
+      return { ...job, status: "failed", metadata: { ...job.metadata, error: result.error ?? result.detail } };
+    }
+    return { ...job, status: "succeeded", outputAssets: outputAssets(result), metadata: { ...job.metadata, result } };
+  }
+}
+
+export class SeedanceVideoProvider extends FalQueueVideoProvider {
+  constructor(apiKey?: string, modelId = "bytedance/seedance-2.6/text-to-video", fetcher?: Fetcher) {
+    super(modelId, apiKey ?? process.env.FAL_KEY ?? "", {
+      providerId: "seedance", displayName: "ByteDance Seedance via fal.ai", fetcher
+    });
+  }
+}
+export class WanVideoProvider extends FalQueueVideoProvider {
+  constructor(apiKey?: string, modelId = "fal-ai/wan/v2.7/text-to-video", fetcher?: Fetcher) {
+    super(modelId, apiKey ?? process.env.FAL_KEY ?? "", {
+      providerId: "wan", displayName: "Wan via fal.ai", fetcher
+    });
+  }
+}
+
+export class KlingVideoProvider extends HttpAdapter implements GenerationProvider {
+  readonly providerId = "kling";
+  readonly displayName = "Kling AI";
+  readonly capabilities: ProviderCapabilities = { textToVideo: true };
+  private readonly baseUrl: string;
+  constructor(
+    private readonly apiKey: string = process.env.KLING_API_KEY ?? "",
+    readonly modelId = "kling-3.0",
+    options: { baseUrl?: string; fetcher?: Fetcher } = {}
+  ) {
+    super(options.fetcher);
+    if (!apiKey) throw new Error("KLING_API_KEY is required");
+    this.baseUrl = (options.baseUrl ?? "https://api-singapore.klingai.com").replace(/\/$/, "");
+  }
+  private headers(): Record<string, string> {
+    return { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" };
+  }
+  async generate(request: GenerationRequest): Promise<GenerationResult> {
+    if (request.model && request.model !== this.modelId) throw new Error(`Kling adapter is configured for ${this.modelId}`);
+    const options: Json = { ...(request.options ?? {}) };
+    const settings = { ...(options.settings ?? {}) };
+    delete options.settings;
+    const payload: Json = { prompt: request.prompt, settings, options };
+    if (request.referenceAssets?.length) {
+      throw new Error("This Kling adapter endpoint is text-to-video; configure an image-to-video adapter endpoint to use reference images");
+    }
+    const response = await this.request("POST", `${this.baseUrl}/text-to-video/${this.modelId}`, this.headers(), payload);
+    if (response.code !== 0 && response.code !== "0") throw new ProviderAPIError(String(response.message ?? "Kling task submission failed"));
+    const id = response.data?.id;
+    if (typeof id !== "string") throw new ProviderAPIError("Kling response did not include data.id");
+    return { jobId: id, status: normalizeStatus(String(response.data.status ?? "submitted")), metadata: { provider: "kling", modelId: this.modelId } };
+  }
+  async poll(job: GenerationResult): Promise<GenerationResult> {
+    const url = `${this.baseUrl}/tasks?${new URLSearchParams({ task_ids: job.jobId }).toString()}`;
+    const response = await this.request("GET", url, this.headers());
+    if (response.code !== 0 && response.code !== "0") throw new ProviderAPIError(String(response.message ?? "Kling task query failed"));
+    const task = Array.isArray(response.data) ? response.data.find((item: Json) => item.id === job.jobId) : undefined;
+    if (!task) throw new ProviderAPIError("Kling task was not returned by status query");
+    const normalized = normalizeStatus(String(task.status ?? "running"));
+    if (normalized !== "succeeded") return { ...job, status: normalized, metadata: { ...job.metadata, message: task.message } };
+    const result = task.task_result ?? task.result ?? {};
+    return { ...job, status: "succeeded", outputAssets: outputAssets(result), metadata: { ...job.metadata, result } };
+  }
+}

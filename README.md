@@ -2,11 +2,11 @@
 
 **Stateful visual continuity for multi-shot AI video production.**
 
-SceneLock is an open-source SDK for building, managing, and validating visual continuity across AI-generated video shots. It helps developers preserve intended character identity, outfits, props, locations, spatial relationships, gaze, and scene state as a project moves from shot to shot.
+SceneLock is an open-source SDK for building, managing, and validating visual continuity across AI-generated and live-action video. It helps production teams preserve character identity, performance, wardrobe, props, blocking, locations, spatial relationships, gaze, and scene state across shots and takes.
 
 SceneLock is continuity infrastructure. It is not a video-generation model and does not replace providers such as Veo, Kling, Seedance, or Wan. Instead, it provides a consistent project model and orchestration layer around external generation tools, imported media, and continuity evaluation.
 
-> **Project status:** Early foundation. The public SDK repository is being established. APIs, package names, installation instructions, and supported provider integrations will be documented as they are implemented and tested. Do not assume planned capabilities are already available.
+> **Project status:** M6 implementation is being completed on `develop`. Concrete video-provider adapters, a model-backed visual observer, and the first Premiere Pro UXP panel are now in the integration test phase. Premiere-host and billable provider smoke tests require local production environments and credentials.
 
 ## Why SceneLock?
 
@@ -109,9 +109,9 @@ Do not create a package or import path based only on this proposed tree. Follow 
 
 ## Providers and media
 
-SceneLock is designed to integrate with external video-generation providers through adapters. Initial provider investigation includes fal.ai, BytePlus Seedance, Kling, and Wan. Provider support is not implied until an adapter is implemented, tested, and documented.
+Concrete Python and TypeScript adapters are available for fal.ai, native Kling, Seedance through fal.ai, and Wan through fal.ai. They normalize asynchronous job submission, status polling, and output assets. Seedance and Wan are separate SceneLock provider IDs and model routes, even though their current API transport is fal.ai.
 
-Media processing is expected to use established tools such as FFmpeg where appropriate. Provider capabilities, model versions, media limits, and API behavior can change; adapters must report supported capabilities rather than promising unsupported controls.
+Model capabilities are derived from the configured endpoint. Remote reference assets must be publicly accessible HTTPS URLs; local SceneLock URIs are not silently submitted. Provider credentials stay in environment variables or constructor arguments. Provider APIs, model versions, media limits, and pricing can change.
 
 ## Development status and roadmap
 
@@ -167,7 +167,7 @@ More documentation and project resources will be added as the SDK takes shape.
 - **M3: Scenes, World State, and Shot Intent:** complete and merged to `develop`. Python and TypeScript support scene CRUD, editable draft and immutable approved WorldState snapshots, explicit transition decisions, and validated ShotRequest CRUD. See [M3 implementation notes](docs/development/m3-scenes-world-state-shots.md).
 - **M4: Prompt Compilation:** complete and merged to `develop`. Python and TypeScript produce matching, traceable, intent-preserving, provider-neutral prompt artifacts from M3 project context. See [M4 implementation notes](docs/development/m4-prompt-compilation.md).
 - **M5: Provider and Media Interfaces:** complete and merged to `develop`. Python and TypeScript expose provider/editor adapter contracts, a provider registry, and local content-addressed media import. Premiere Pro is an editorial integration target through Adobe UXP, not a generation provider. See [M5 implementation notes](docs/development/m5-provider-media-interfaces.md).
-- **M6: Continuity Pipeline:** extended with explicit facial-expression, vocal-delivery, blocking, and performance checks; unverified evidence is reported rather than assumed. Both prompt compilers preserve authored performance constraints. An optional OpenCV frame sampler and pluggable vision analyzer are included. No emotion/sentiment model is bundled. See [M6 continuity pipeline](docs/development/m6-continuity-pipeline-requirements.md).
+- **M6: Continuity Pipeline:** includes immutable scene baselines, market-crowd retention, explicit performance and blocking checks, model-backed frame observation, frame evidence, and discrepancy reports. Emotion is never inferred from pixels; filmmaker direction remains canonical. See [M6 continuity pipeline](docs/development/m6-continuity-pipeline-requirements.md) and [M6 production integrations](docs/development/m6-integrations-live-continuity.md).
 - The public SDK remains local-first and independent of SceneLock Cloud.
 - Hosted API, BYOK vault, GPU workers, billing, and Studio are out of scope for this repository.
 

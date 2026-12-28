@@ -195,3 +195,22 @@ describe("blocking evidence completeness",()=>{
     } finally { await rm(x.root,{recursive:true,force:true}); }
   });
 });
+
+
+describe("emotional expression continuity",()=>{
+  it("flags a smile that contradicts an explicitly angry performance",async()=>{
+    const x=await setupMarket();
+    try {
+      const intent={...(x.shot.intent as Record<string,unknown>),entity_performance:[{
+        entity_id:x.people[0].id,emotional_intent:"angry"
+      }]};
+      await x.project.updateShot(String(x.shot.id),{intent});
+      const payload=observed(x.shot,x.asset,x.people,x.positions);
+      payload.entity_observations[0].attributes.observed_facial_expression="smiling";
+      const state=await x.pipeline.recordObservedState(payload);
+      const report=await x.pipeline.evaluate(String(x.shot.id),String(state.id));
+      expect(report.decision).toBe("fail");
+      expect(report.violations.some((v:any)=>v.code==="emotional_expression_conflict")).toBe(true);
+    } finally { await rm(x.root,{recursive:true,force:true}); }
+  });
+});

@@ -166,7 +166,7 @@ export class ContinuityPipeline {
     const performanceIntent=new Map<string,Json>(((shot.intent as Json)?.entity_performance??[]).map((x:Json):[string,Json]=>[String(x.entity_id),x]));
     const blockingIntent=new Set<string>(((shot.intent as Json)?.blocking??[]).map((x:Json)=>String(x.entity_id)));
     const policy=(shot.continuity_policy??{}) as Json;
-    const gates=new Set<string>(policy.hard_gates??["missing_expected_entity","unregistered_scene_entity","duplicate_entity","duplicate_spatial_track","unexpected_entity","spatial_position_drift","identity_mismatch","outfit_mismatch","prop_state_mismatch","camera_axis_crossing","scene_environment_drift","facial_expression_mismatch","vocal_delivery_mismatch","blocking_mismatch"]);
+    const gates=new Set<string>(policy.hard_gates??["missing_expected_entity","unregistered_scene_entity","duplicate_entity","duplicate_spatial_track","unexpected_entity","spatial_position_drift","identity_mismatch","outfit_mismatch","prop_state_mismatch","camera_axis_crossing","scene_environment_drift","facial_expression_mismatch","vocal_delivery_mismatch","blocking_mismatch","emotional_expression_conflict"]);
     const weight:Record<string,number>={info:0,low:0.05,medium:0.10,high:0.20,critical:0.35};
     const add=(code:string,dimension:string,severity:string,message:string)=>{
       const hard=gates.has(code),level=hard?"critical":severity;
@@ -214,7 +214,9 @@ export class ContinuityPipeline {
       const expression=item.attributes?.observed_facial_expression;
       const expectedExpression=intent.facial_expression;
       const forbidden=new Set<string>(intent.forbidden_expressions??[]);
-      if((expectedExpression||forbidden.size>0)&&!expression) add("facial_expression_unverified","performance","medium",`Facial expression for ${expected.name} was not verified against explicit shot direction.`);
+      const emotionalIntent=String(intent.emotional_intent??"").trim().toLowerCase();
+      if(item.attributes?.performance_consistency_match===false||(emotionalIntent==="angry"&&["smiling","laughing","grinning"].includes(String(expression)))) add("emotional_expression_conflict","performance","high",`Observed expression for ${expected.name} conflicts with the filmmaker's explicit emotional direction.`);
+      if((expectedExpression||forbidden.size>0||emotionalIntent==="angry")&&!expression) add("facial_expression_unverified","performance","medium",`Facial expression for ${expected.name} was not verified against explicit shot direction.`);
       else if((expectedExpression&&expression!==expectedExpression)||(expression&&forbidden.has(expression))) add("facial_expression_mismatch","performance","high",`Observed facial expression for ${expected.name} conflicts with an explicit filmmaker constraint.`);
       const expectedDelivery=intent.vocal_delivery,observedDelivery=item.attributes?.observed_vocal_delivery;
       if(expectedDelivery&&!observedDelivery) add("vocal_delivery_unverified","performance","medium",`Vocal delivery for ${expected.name} was not verified against explicit shot direction.`);

@@ -212,3 +212,11 @@ export {
 } from "./providers.js";
 export { MediaLibrary } from "./media.js";
 export { ContinuityPipeline, type ObservationProvider, type ContinuityEvaluationOptions } from "./continuity.js";
+
+export {
+  FalQueueVideoProvider,
+  KlingVideoProvider,
+  ProviderAPIError,
+  SeedanceVideoProvider,
+  WanVideoProvider
+} from "./video-adapters.js";
