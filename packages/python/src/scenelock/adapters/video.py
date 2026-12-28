@@ -243,6 +243,7 @@ class SeedanceVideoProvider(_HTTPAdapter):
         parsed = urllib.parse.urlsplit(base_url.rstrip("/"))
         if (
             parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password
+            or not parsed.hostname or not parsed.hostname.lower().endswith(".bytepluses.com")
             or parsed.path != "/api/v3" or parsed.query or parsed.fragment
         ):
             raise ValueError("Seedance base_url must be an HTTPS ModelArk /api/v3 endpoint")
@@ -275,6 +276,8 @@ class SeedanceVideoProvider(_HTTPAdapter):
         response = await self._request_json(
             "POST", f"{self.base_url}/contents/generations/tasks", self._headers(), payload
         )
+        if response.get("error"):
+            raise ProviderAPIError(f"Seedance task submission failed: {response.get('error')}")
         task_id = response.get("id")
         if not isinstance(task_id, str) or not task_id:
             raise ProviderAPIError("Seedance response did not include a task ID")
