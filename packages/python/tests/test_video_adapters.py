@@ -123,3 +123,6 @@ def test_fal_requires_explicit_nonblank_byok_key_and_secure_base_url():
         FalQueueVideoProvider("", model_id="fal-ai/test/video")
     with pytest.raises(ValueError, match="HTTPS origin"):
         FalQueueVideoProvider("key", model_id="fal-ai/test/video", base_url="http://queue.fal.run")
+
+    with pytest.raises(ValueError, match="HTTPS origin"):
+        FalQueueVideoProvider("key", model_id="fal-ai/test/video", base_url="https://queue.fal.run/proxy")
