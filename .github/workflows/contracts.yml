@@ -1,4 +1,4 @@
-name: Contract checks
+name: Contract checks # dependency security gate
 
 on:
   push:
