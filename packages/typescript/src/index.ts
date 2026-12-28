@@ -94,13 +94,13 @@ export type SceneInteractionState = z.infer<typeof SceneInteractionStateSchema>;
 
 export type ContractName =
   | "AssetReference" | "EntityBible" | "WorldState" | "SceneState"
-  | "SceneInteractionState" | "ShotIntent" | "ShotRequest"
+  | "SceneInteractionState" | "SceneContinuityBaseline" | "ShotIntent" | "ShotRequest"
   | "ObservedState" | "VisualEvidence" | "ContinuityReport"
   | "PromptCompilation" | "StateTransition" | "ProjectState" | "ProjectBundle";
 
 const contractNames: ContractName[] = [
   "AssetReference", "EntityBible", "WorldState", "SceneState",
-  "SceneInteractionState", "ShotIntent", "ShotRequest", "ObservedState",
+  "SceneInteractionState", "SceneContinuityBaseline", "ShotIntent", "ShotRequest", "ObservedState",
   "VisualEvidence", "ContinuityReport", "PromptCompilation",
   "StateTransition", "ProjectState", "ProjectBundle"
 ];
@@ -203,3 +203,4 @@ export {
   type EditorialAdapter
 } from "./providers.js";
 export { MediaLibrary } from "./media.js";
+export { ContinuityPipeline, type ObservationProvider, type ContinuityEvaluationOptions } from "./continuity.js";

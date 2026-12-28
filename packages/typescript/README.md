@@ -67,3 +67,17 @@ console.log(asset.uri, await media.resolveUri(asset.uri));
 ```
 
 See [M5 provider and media interfaces](../../docs/development/m5-provider-media-interfaces.md). Adobe Premiere Pro is planned as a separate UXP editorial integration.
+## Continuity pipeline (M6)
+
+Create an immutable scene baseline from an approved establishing shot, then record normalized observations and evaluate later shots:
+
+```ts
+import { ContinuityPipeline, openProject } from "@scenelock/contracts";
+const project = await openProject("./my-film");
+const pipeline = new ContinuityPipeline(project);
+const baseline = await pipeline.createBaseline(sceneId, establishingShotId, interactionState, "director");
+const observed = await pipeline.recordObservedState(observedState);
+const report = await pipeline.evaluate(shotId, observed.id);
+```
+
+A caller-supplied `ObservationProvider` can automate observation. M6 does not include a built-in video detector; the observer must supply normalized ObservedState and optional frame evidence. See [M6 implementation requirements and limitations](../../docs/development/m6-continuity-pipeline-requirements.md).

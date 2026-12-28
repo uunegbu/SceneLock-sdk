@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scenelock.dev/v1/SceneContinuityBaseline.schema.json",
+  "title": "SceneLock SceneContinuityBaseline v1",
+  "allOf": [
+    {
+      "$ref": "./shared.schema.json#/$defs/SceneContinuityBaseline"
+    }
+  ]
+}

@@ -1,5 +1,6 @@
 """Public SceneLock Python SDK."""
 
+from .continuity import ContinuityPipeline, ObservationProvider
 from .contracts import ContractPayload, validate_contract
 from .media import MediaLibrary
 from .project import (
@@ -27,6 +28,7 @@ from .providers import (
 )
 
 __all__ = [
+    "ContinuityPipeline",
     "ContractPayload",
     "EditorCapabilities",
     "EditorialAdapter",
@@ -37,6 +39,7 @@ __all__ = [
     "GenerationRequest",
     "GenerationResult",
     "MediaLibrary",
+    "ObservationProvider",
     "Project",
     "ProjectAlreadyExistsError",
     "ProjectDataError",

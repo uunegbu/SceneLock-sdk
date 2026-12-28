@@ -1211,6 +1211,123 @@
         "world_states",
         "asset_manifest"
       ]
+    },
+    "SceneContinuityBaseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "scene_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "establishing_shot_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "world_state_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approved_by": {
+          "type": "string",
+          "minLength": 1
+        },
+        "interaction_state": {
+          "$ref": "#/$defs/SceneInteractionState"
+        },
+        "entity_snapshots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "entity_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "entity_type": {
+                "enum": [
+                  "character",
+                  "location",
+                  "prop"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "visual_traits": {
+                "type": "object"
+              },
+              "outfit_id": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "uuid"
+              },
+              "state": {
+                "type": "object"
+              },
+              "world_position": {
+                "type": "object",
+                "properties": {
+                  "x": {
+                    "type": "number"
+                  },
+                  "y": {
+                    "type": "number"
+                  },
+                  "z": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "x",
+                  "y",
+                  "z"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "entity_id",
+              "entity_type",
+              "name",
+              "visual_traits",
+              "state",
+              "world_position"
+            ]
+          }
+        },
+        "scene_snapshot": {
+          "$ref": "#/$defs/SceneState"
+        }
+      },
+      "required": [
+        "id",
+        "project_id",
+        "scene_id",
+        "establishing_shot_id",
+        "world_state_id",
+        "created_at",
+        "approved_by",
+        "interaction_state",
+        "entity_snapshots",
+        "scene_snapshot"
+      ]
     }
   }
 }

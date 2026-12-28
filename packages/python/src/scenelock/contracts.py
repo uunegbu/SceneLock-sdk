@@ -25,7 +25,7 @@ class ContractPayload(RootModel[dict[str, Any]]):
 def _validator(contract: str) -> Draft202012Validator:
     allowed = {
         "AssetReference", "EntityBible", "WorldState", "SceneState",
-        "SceneInteractionState", "ShotIntent", "ShotRequest",
+        "SceneInteractionState", "SceneContinuityBaseline", "ShotIntent", "ShotRequest",
         "ObservedState", "VisualEvidence", "ContinuityReport",
         "PromptCompilation", "StateTransition", "ProjectState", "ProjectBundle",
     }

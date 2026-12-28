@@ -71,3 +71,17 @@ print(asset["uri"], media.resolve_uri(asset["uri"]))
 ```
 
 See [M5 provider and media interfaces](../../docs/development/m5-provider-media-interfaces.md). Adobe Premiere Pro is planned as a separate UXP editorial integration.
+## Continuity pipeline (M6)
+
+Create an immutable scene baseline from an approved establishing shot, then record normalized observations and evaluate later shots:
+
+```python
+from scenelock import ContinuityPipeline, open_project
+project = open_project("./my-film")
+pipeline = ContinuityPipeline(project)
+baseline = pipeline.create_baseline(scene_id, establishing_shot_id, interaction_state, approved_by="director")
+observed = pipeline.record_observed_state(observed_state)
+report = pipeline.evaluate(shot_id, observed["id"])
+```
+
+A caller-supplied `ObservationProvider` can automate observation. M6 does not include a built-in video detector; the observer must supply normalized ObservedState and optional frame evidence. See [M6 implementation requirements and limitations](../../docs/development/m6-continuity-pipeline-requirements.md).
