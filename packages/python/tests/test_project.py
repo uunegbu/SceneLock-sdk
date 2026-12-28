@@ -283,3 +283,66 @@ def test_shot_entities_must_belong_to_referenced_world_state(tmp_path: Path):
     project.approve_state_transition(transition["id"], str(uuid4()))
     base["world_state_id"] = draft["id"]
     assert project.create_shot(base)["entity_ids"] == [entity["id"]]
+
+
+def test_prompt_compilation_preserves_intent_and_records_traceable_context(tmp_path: Path):
+    project = create_project(tmp_path / "prompt-compile", "Prompt compile")
+    entity = entity_payload(project.state["id"])
+    outfit_id = str(uuid4())
+    entity["outfits"] = [{"id": outfit_id, "name": "Blue jacket", "description": "A deep blue jacket"}]
+    entity["default_outfit_id"] = outfit_id
+    entity = project.create_entity(entity)
+    scene = project.create_scene({"time_of_day": "night", "lighting": "soft moonlight", "environment": {"interior": False}})
+    draft = project.create_world_state(
+        entity_states=[{"entity_id": entity["id"], "state": {"position": "beside the window"}, "outfit_id": outfit_id}],
+        scene_state={"scene_id": scene["scene_id"], "time_of_day": "late night", "lighting": "single warm lamp",
+                     "continuity_notes": ["Keep the rain visible outside."]}
+    )
+    transition = project.propose_state_transition(draft["id"], "Approve scene continuity")
+    project.approve_state_transition(transition["id"], str(uuid4()))
+    original = "  Mara looks outside.\nDo not change her dialogue.  "
+    shot = project.create_shot({
+        "scene_id": scene["scene_id"], "world_state_id": draft["id"],
+        "original_prompt": original,
+        "intent": {
+            "action": "Mara turns toward the window",
+            "dialogue": [{"speaker_entity_id": entity["id"], "text": "I can hear the rain.", "delivery": "quietly"}],
+            "blocking": [{"entity_id": entity["id"], "action": "stands", "position": "beside the window"}],
+            "camera": {"shot_type": "medium close-up", "movement": "slow push-in"},
+            "gaze": [{"entity_id": entity["id"], "target_description": "the rain outside"}],
+            "intentional_changes": [{"target": "lighting", "change": "warm lamp replaces moonlight", "reason": "story beat"}],
+            "notes": ["Keep the frame intimate."]
+        },
+        "entity_ids": [entity["id"]]
+    })
+
+    compiled = project.compile_prompt(shot["id"], provider_id="neutral", provider_model="generic")
+    assert compiled["original_prompt"] == original
+    assert original in compiled["compiled_prompt"]
+    assert "Mara turns toward the window" in compiled["compiled_prompt"]
+    assert "Mara says \"I can hear the rain.\"" in compiled["compiled_prompt"]
+    assert "Blue jacket" in compiled["compiled_prompt"]
+    assert "beside the window" in compiled["compiled_prompt"]
+    assert "single warm lamp" in compiled["compiled_prompt"]
+    assert compiled["warnings"] == []
+    assert {item["source"] for item in compiled["provenance"]} == {"original_prompt", "explicit_intent", "world_state"}
+    assert compiled["provider_id"] == "neutral"
+    assert project.get_prompt_compilation(compiled["id"]) == compiled
+    assert project.list_prompt_compilations(shot["id"]) == [compiled]
+    second = project.compile_prompt(shot["id"], provider_id="neutral", provider_model="generic")
+    assert second["compiled_prompt"] == compiled["compiled_prompt"]
+    assert second["provenance"] == compiled["provenance"]
+
+
+def test_prompt_compilation_warns_when_world_state_is_not_approved(tmp_path: Path):
+    project = create_project(tmp_path / "prompt-warning", "Prompt warning")
+    scene = project.create_scene({"time_of_day": "day"})
+    shot = project.create_shot({
+        "scene_id": scene["scene_id"], "world_state_id": project.state["current_world_state_id"],
+        "original_prompt": "A quiet establishing shot.", "intent": {"action": "Hold on the empty street"},
+        "entity_ids": []
+    })
+    compiled = project.compile_prompt(shot["id"])
+    assert compiled["warnings"]
+    assert "draft" in compiled["warnings"][0]
+    assert "provider_id" not in compiled
