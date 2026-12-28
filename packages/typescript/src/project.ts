@@ -359,6 +359,7 @@ export class LocalProject {
       const approved: JsonObject = { ...target, status: "approved", approved_at: timestamp };
       const superseded: JsonObject = { ...old, status: "superseded" };
       const decided: JsonObject = { ...transition, status: "approved", approved_at: timestamp, approved_by: approvedBy };
+      validate("StateTransition", decided);
       const nextState: JsonObject = { ...state, current_world_state_id: target.id, updated_at: timestamp };
       const paths = [this.worldStatePath(String(old.id)), this.worldStatePath(String(target.id)), transitionPath, join(this.metadataPath, "project.json")];
       const originals = [old, target, transition, state];
