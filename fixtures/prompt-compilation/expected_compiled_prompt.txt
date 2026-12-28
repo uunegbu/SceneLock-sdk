@@ -1,0 +1,45 @@
+# SceneLock compiled shot
+
+## Creator prompt (verbatim)
+  Mara looks outside.
+Do not change her dialogue.  
+
+## Explicit shot intent
+
+Action: Mara turns toward the window
+
+Dialogue: Mara says "I can hear the rain." (delivery: quietly)
+
+Blocking: Mara stands (position: beside the window)
+
+Camera shot type: medium close-up
+
+Camera movement: slow push-in
+
+Gaze: Mara looks toward the rain outside
+
+Intentional change: lighting -> warm lamp replaces moonlight (reason: story beat)
+
+Creator note: Keep the frame intimate.
+
+## Canonical WorldState
+
+WorldState version: 2 (approved)
+
+## Canonical scene context
+
+Time of day: late night
+
+Lighting: single warm lamp
+
+Environment: {"interior": false}
+
+Continuity notes: ["Keep the rain visible outside."]
+
+## Canonical entity continuity
+
+Mara (character): A woman with short dark hair.
+
+Mara outfit: Blue jacket (A deep blue jacket)
+
+Mara current state: {"position": "beside the window"}
