@@ -185,3 +185,75 @@ def test_packaged_schema_bundle_validates_project_payload(monkeypatch):
         assert contracts.validate_contract("ProjectState", payload).root["name"] == "Fixture project"
     finally:
         contracts._validator.cache_clear()
+
+
+def test_world_state_versions_and_explicit_approval_lifecycle(tmp_path: Path):
+    project = create_project(tmp_path / "world-lifecycle", "World lifecycle")
+    initial = project.get_world_state(project.state["current_world_state_id"])
+    draft = project.create_world_state(summary="Continuity update")
+    assert draft["version"] == initial["version"] + 1
+    assert draft["status"] == "draft"
+    assert project.state["current_world_state_id"] == initial["id"]
+
+    transition = project.propose_state_transition(draft["id"], "Approve the continuity update")
+    assert transition["status"] == "proposed"
+    approved_by = str(uuid4())
+    decided = project.approve_state_transition(transition["id"], approved_by)
+    assert decided["status"] == "approved"
+    assert project.state["current_world_state_id"] == draft["id"]
+    history = project.list_world_states()
+    assert next(item for item in history if item["id"] == initial["id"])["status"] == "superseded"
+    assert project.get_world_state(draft["id"])["status"] == "approved"
+
+
+def test_rejected_transition_does_not_change_current_world_state(tmp_path: Path):
+    project = create_project(tmp_path / "world-reject", "World reject")
+    initial_id = project.state["current_world_state_id"]
+    draft = project.create_world_state(summary="Rejected draft")
+    transition = project.propose_state_transition(draft["id"], "Review pending")
+    rejected = project.reject_state_transition(transition["id"])
+    assert rejected["status"] == "rejected"
+    assert project.state["current_world_state_id"] == initial_id
+    assert project.get_world_state(draft["id"])["status"] == "draft"
+
+
+def test_shot_crud_preserves_original_prompt_and_validates_dependencies(tmp_path: Path):
+    project = create_project(tmp_path / "shot-crud", "Shot CRUD")
+    scene = project.create_scene({"time_of_day": "night", "environment": {"interior": True}})
+    world_id = project.state["current_world_state_id"]
+    first = project.create_shot({
+        "scene_id": scene["scene_id"], "world_state_id": world_id,
+        "original_prompt": "  Keep this prompt exactly.  ", "intent": {"action": "Mara enters"},
+        "entity_ids": []
+    })
+    second = project.create_shot({
+        "scene_id": scene["scene_id"], "world_state_id": world_id,
+        "original_prompt": "A second shot", "intent": {"action": "Cut to the window"},
+        "entity_ids": [], "depends_on_shot_ids": [first["id"]]
+    })
+    assert project.get_shot(first["id"])["original_prompt"] == "  Keep this prompt exactly.  "
+    assert len(project.list_shots()) == 2
+    with pytest.raises(ProjectDataError, match="original_prompt is immutable"):
+        project.update_shot(first["id"], {"original_prompt": "Changed"})
+    with pytest.raises(EntityInUseError):
+        project.delete_shot(first["id"])
+    updated = project.update_shot(second["id"], {"intent": {"action": "Cut to the door"}})
+    assert updated["intent"]["action"] == "Cut to the door"
+    project.delete_shot(second["id"])
+    project.delete_shot(first["id"])
+    assert project.list_shots() == []
+
+
+def test_shot_rejects_unknown_entities_and_dependency_cycles(tmp_path: Path):
+    project = create_project(tmp_path / "shot-invalid", "Shot invalid")
+    scene = project.create_scene({"time_of_day": "night", "environment": {"interior": True}})
+    world_id = project.state["current_world_state_id"]
+    base = {
+        "scene_id": scene["scene_id"], "world_state_id": world_id,
+        "original_prompt": "A shot", "intent": {"action": "Move"}, "entity_ids": []
+    }
+    with pytest.raises(ProjectDataError):
+        project.create_shot({**base, "intent": {"action": "Speak", "dialogue": [{"speaker_entity_id": str(uuid4()), "text": "Hello"}]}})
+    shot_id = str(uuid4())
+    with pytest.raises(ProjectDataError):
+        project.create_shot({**base, "id": shot_id, "depends_on_shot_ids": [shot_id]})
