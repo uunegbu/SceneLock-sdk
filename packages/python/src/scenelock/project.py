@@ -590,28 +590,28 @@ class Project:
         if world["status"] != "approved":
             warnings.append(f"Referenced WorldState version {world['version']} is {world['status']}; this compilation does not approve it.")
 
-        def add(section: str, instruction: str, source: str) -> None:
+        def add(instruction: str, source: str) -> None:
             lines.extend(["", instruction])
             provenance.append({"instruction": instruction, "source": source})
 
         lines.extend(["", "## Explicit shot intent"])
-        add("intent", f"Action: {intent['action']}", "explicit_intent")
+        add(f"Action: {intent['action']}", "explicit_intent")
         for dialogue in intent.get("dialogue", []):
             speaker = self.get_entity(dialogue["speaker_entity_id"])
             text = f'Dialogue: {speaker["name"]} says "{dialogue["text"]}"'
             if dialogue.get("delivery"):
                 text += f' (delivery: {dialogue["delivery"]})'
-            add("dialogue", text, "explicit_intent")
+            add(text, "explicit_intent")
         for blocking in intent.get("blocking", []):
             entity = self.get_entity(blocking["entity_id"])
             text = f"Blocking: {entity['name']} {blocking['action']}"
             if blocking.get("position"):
                 text += f" (position: {blocking['position']})"
-            add("blocking", text, "explicit_intent")
+            add(text, "explicit_intent")
         camera = intent.get("camera") or {}
         for key in ("shot_type", "movement", "angle", "axis"):
             if camera.get(key):
-                add("camera", f"Camera {key.replace('_', ' ')}: {camera[key]}", "explicit_intent")
+                add(f"Camera {key.replace('_', ' ')}: {camera[key]}", "explicit_intent")
         for gaze in intent.get("gaze", []):
             entity = self.get_entity(gaze["entity_id"])
             target = gaze.get("target_description")
@@ -619,25 +619,25 @@ class Project:
                 target_entity = self.get_entity(gaze["target_entity_id"])
                 target = target_entity["name"]
             if target:
-                add("gaze", f"Gaze: {entity['name']} looks toward {target}", "explicit_intent")
+                add(f"Gaze: {entity['name']} looks toward {target}", "explicit_intent")
             else:
-                add("gaze", f"Gaze subject: {entity['name']}", "explicit_intent")
+                add(f"Gaze subject: {entity['name']}", "explicit_intent")
         for change in intent.get("intentional_changes", []):
             text = f"Intentional change: {change['target']} -> {change['change']}"
             if change.get("reason"):
                 text += f" (reason: {change['reason']})"
-            add("intentional change", text, "explicit_intent")
+            add(text, "explicit_intent")
         for note in intent.get("notes", []):
-            add("note", f"Creator note: {note}", "explicit_intent")
+            add(f"Creator note: {note}", "explicit_intent")
 
         world_scene = world.get("scene_state") or {}
         if world_scene.get("scene_id") not in (None, scene["scene_id"]):
             raise ProjectDataError("WorldState scene context does not match the ShotRequest scene")
         scene_context = {**scene, **world_scene}
         lines.extend(["", "## Canonical WorldState"])
-        add("world state", f"WorldState version: {world['version']} ({world['status']})", "world_state")
+        add(f"WorldState version: {world['version']} ({world['status']})", "world_state")
         if world.get("summary"):
-            add("world state", f"WorldState summary: {world['summary']}", "world_state")
+            add(f"WorldState summary: {world['summary']}", "world_state")
         lines.extend(["", "## Canonical scene context"])
         for key, label in (("time_of_day", "Time of day"), ("weather", "Weather"),
                            ("lighting", "Lighting"), ("environment", "Environment"),
@@ -645,11 +645,11 @@ class Project:
             value = scene_context.get(key)
             if value not in (None, "", [], {}):
                 rendered = json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
-                add("scene context", f"{label}: {rendered}", "world_state")
+                add(f"{label}: {rendered}", "world_state")
         location_id = scene_context.get("location_entity_id")
         if location_id:
             location = self.get_entity(location_id)
-            add("location", f"Location: {location['name']} ({location['visual_traits']['description']})", "world_state")
+            add(f"Location: {location['name']} ({location['visual_traits']['description']})", "world_state")
 
         state_by_entity = {item["entity_id"]: item for item in world.get("entity_states", [])}
         lines.extend(["", "## Canonical entity continuity"])
@@ -658,11 +658,11 @@ class Project:
             state_item = state_by_entity.get(entity_id, {})
             state = state_item.get("state") or {}
             description = entity["visual_traits"]["description"]
-            add("entity identity", f"{entity['name']} ({entity['entity_type']}): {description}", "world_state")
+            add(f"{entity['name']} ({entity['entity_type']}): {description}", "world_state")
             attributes = entity["visual_traits"].get("attributes") or {}
             if attributes:
                 rendered = json.dumps(attributes, ensure_ascii=False, sort_keys=True)
-                add("entity traits", f"{entity['name']} visual attributes: {rendered}", "world_state")
+                add(f"{entity['name']} visual attributes: {rendered}", "world_state")
             outfits = entity.get("outfits", [])
             outfit_id = state_item.get("outfit_id") or entity.get("default_outfit_id")
             if outfit_id:
@@ -672,10 +672,10 @@ class Project:
                 outfit_text = f"{entity['name']} outfit: {outfit.get('name', 'unnamed outfit')}"
                 if outfit.get("description"):
                     outfit_text += f" ({outfit['description']})"
-                add("outfit", outfit_text, "world_state")
+                add(outfit_text, "world_state")
             if state:
                 rendered = json.dumps(state, ensure_ascii=False, sort_keys=True)
-                add("entity state", f"{entity['name']} current state: {rendered}", "world_state")
+                add(f"{entity['name']} current state: {rendered}", "world_state")
 
         payload: dict[str, Any] = {
             "id": str(uuid.uuid4()), "shot_id": shot_id,
