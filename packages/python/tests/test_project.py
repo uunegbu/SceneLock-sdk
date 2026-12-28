@@ -347,3 +347,17 @@ def test_prompt_compilation_warns_when_world_state_is_not_approved(tmp_path: Pat
     assert "draft" in compiled["warnings"][0]
     assert compiled["provider_id"] == "provider-neutral"
     assert compiled["provider_model"] == "unspecified"
+
+
+def test_prompt_compilation_rejects_world_state_for_another_scene(tmp_path: Path):
+    project = create_project(tmp_path / "prompt-scene-mismatch", "Prompt scene mismatch")
+    scene = project.create_scene({"time_of_day": "day"})
+    other_scene = project.create_scene({"time_of_day": "night"})
+    draft = project.create_world_state(scene_state={"scene_id": other_scene["scene_id"]})
+    shot = project.create_shot({
+        "scene_id": scene["scene_id"], "world_state_id": draft["id"],
+        "original_prompt": "A street scene.", "intent": {"action": "Hold"},
+        "entity_ids": []
+    })
+    with pytest.raises(ProjectDataError, match="does not match"):
+        project.compile_prompt(shot["id"])
