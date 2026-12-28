@@ -164,6 +164,7 @@ export class ContinuityPipeline {
       spatialParticipants.map(x=>[String(x.entity_id),position(x.world_position)]));
     const violations:Json[]=[],penalties:Record<string,number[]>={scene_population:[],identity:[],spatial:[],outfit:[],confidence:[],props:[],gaze:[],dialogue:[],action:[],performance:[],blocking:[]};
     const performanceIntent=new Map<string,Json>(((shot.intent as Json)?.entity_performance??[]).map((x:Json):[string,Json]=>[String(x.entity_id),x]));
+    const blockingIntent=new Set<string>(((shot.intent as Json)?.blocking??[]).map((x:Json)=>String(x.entity_id)));
     const policy=(shot.continuity_policy??{}) as Json;
     const gates=new Set<string>(policy.hard_gates??["missing_expected_entity","unregistered_scene_entity","duplicate_entity","duplicate_spatial_track","unexpected_entity","spatial_position_drift","identity_mismatch","outfit_mismatch","prop_state_mismatch","camera_axis_crossing","scene_environment_drift","facial_expression_mismatch","vocal_delivery_mismatch","blocking_mismatch"]);
     const weight:Record<string,number>={info:0,low:0.05,medium:0.10,high:0.20,critical:0.35};
@@ -213,13 +214,13 @@ export class ContinuityPipeline {
       const expression=item.attributes?.observed_facial_expression;
       const expectedExpression=intent.facial_expression;
       const forbidden=new Set<string>(intent.forbidden_expressions??[]);
-      if(expectedExpression&&!expression) add("facial_expression_unverified","performance","medium",`Facial expression for ${expected.name} was not verified against explicit shot direction.`);
-      else if(expectedExpression&&expression!==expectedExpression) add("facial_expression_mismatch","performance","high",`Observed facial expression for ${expected.name} differs from the filmmaker's explicit direction.`);
-      if(expression&&forbidden.has(expression)) add("facial_expression_mismatch","performance","high",`Observed facial expression for ${expected.name} is explicitly forbidden by the filmmaker.`);
+      if((expectedExpression||forbidden.size>0)&&!expression) add("facial_expression_unverified","performance","medium",`Facial expression for ${expected.name} was not verified against explicit shot direction.`);
+      else if((expectedExpression&&expression!==expectedExpression)||(expression&&forbidden.has(expression))) add("facial_expression_mismatch","performance","high",`Observed facial expression for ${expected.name} conflicts with an explicit filmmaker constraint.`);
       const expectedDelivery=intent.vocal_delivery,observedDelivery=item.attributes?.observed_vocal_delivery;
       if(expectedDelivery&&!observedDelivery) add("vocal_delivery_unverified","performance","medium",`Vocal delivery for ${expected.name} was not verified against explicit shot direction.`);
       else if(expectedDelivery&&observedDelivery!==expectedDelivery) add("vocal_delivery_mismatch","performance","high",`Observed vocal delivery for ${expected.name} differs from the filmmaker's explicit direction.`);
-      if(item.attributes?.blocking_match===false) add("blocking_mismatch","blocking","high",`Observed blocking for ${expected.name} differs from explicit shot blocking.`);
+      if(blockingIntent.has(id)&&item.attributes?.blocking_match===false) add("blocking_mismatch","blocking","high",`Observed blocking for ${expected.name} differs from explicit shot blocking.`);
+      else if(blockingIntent.has(id)&&item.attributes?.blocking_match!==true) add("blocking_unverified","blocking","medium",`Blocking for ${expected.name} was not verified against explicit shot blocking.`);
       if(Number(item.confidence)<confidence) add("low_observation_confidence","confidence","low",`Observation confidence for ${expected.name} is below ${confidence.toFixed(2)}.`);
       const state=current.get(id)?.state??{};
       const expectedPos=position(state.world_position)??position(expected.world_position),actualPos=positions.get(id);
