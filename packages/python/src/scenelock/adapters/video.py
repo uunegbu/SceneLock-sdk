@@ -312,13 +312,139 @@ class SeedanceVideoProvider(_HTTPAdapter):
         )
 
 
-class WanVideoProvider(FalQueueVideoProvider):
-    """Alibaba Wan adapter via the documented fal model endpoint."""
+class WanVideoProvider(_HTTPAdapter):
+    """Native Alibaba Cloud Model Studio Wan 3.0 asynchronous adapter.
 
-    def __init__(self, api_key: str | None = None, *, model_id: str = "fal-ai/wan/v2.7/text-to-video") -> None:
-        super().__init__(
-            api_key, model_id=model_id, provider_id="wan",
-            display_name="Wan via fal.ai",
+    The customer supplies a Model Studio API key and workspace ID. Region,
+    workspace, model and key must belong to the same Model Studio region.
+    """
+
+    provider_id = "wan"
+    display_name = "Alibaba Cloud Model Studio Wan"
+    capabilities = ProviderCapabilities(
+        text_to_video=True, image_to_video=True, reference_images=True,
+        reference_video=True, audio_input=True,
+    )
+    _REGIONS = frozenset({
+        "ap-southeast-1", "cn-beijing", "us-east-1",
+        "ap-northeast-1", "eu-central-1", "cn-hongkong",
+    })
+
+    def __init__(
+        self, api_key: str | None = None, *,
+        workspace_id: str | None = None,
+        region: str = "ap-southeast-1",
+        model_id: str = "wan3.0-video",
+        base_url: str | None = None,
+    ) -> None:
+        self.api_key = api_key if api_key is not None else os.getenv("DASHSCOPE_API_KEY")
+        if not self.api_key or not self.api_key.strip():
+            raise ValueError("DASHSCOPE_API_KEY is required")
+        self.workspace_id = workspace_id if workspace_id is not None else os.getenv("WAN_WORKSPACE_ID")
+        if not self.workspace_id or not self.workspace_id.strip() or not all(
+            ch.isalnum() or ch == "-" for ch in self.workspace_id
+        ):
+            raise ValueError("WAN_WORKSPACE_ID is required and must be a valid workspace ID")
+        if region not in self._REGIONS:
+            raise ValueError("Unsupported Model Studio region")
+        if model_id not in {"wan3.0-video", "wan3.0-video-prime"}:
+            raise ValueError("Wan model_id must be wan3.0-video or wan3.0-video-prime")
+        expected_host = f"{self.workspace_id}.{region}.maas.aliyuncs.com"
+        parsed = urllib.parse.urlsplit(base_url or f"https://{expected_host}")
+        if (
+            parsed.scheme != "https" or parsed.hostname != expected_host
+            or parsed.username or parsed.password or parsed.path not in {"", "/"}
+            or parsed.query or parsed.fragment
+        ):
+            raise ValueError("Wan base_url must match the configured workspace and region")
+        self.region = region
+        self.model_id = model_id
+        self.base_url = f"https://{expected_host}"
+        self.timeout_seconds = 90
+
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self.api_key}",
+            "Content-Type": "application/json",
+            "X-DashScope-Async": "enable",
+        }
+
+    async def generate(self, request: GenerationRequest) -> GenerationResult:
+        model = request.model or self.model_id
+        if model != self.model_id:
+            raise ValueError(f"Wan adapter is configured for {self.model_id}, not {model}")
+        media = []
+        for asset in request.reference_assets:
+            uri = asset.get("url") or asset.get("uri")
+            if not isinstance(uri, str):
+                raise TypeError("Wan reference assets must include a public URL")
+            parsed_uri = urllib.parse.urlsplit(uri)
+            if parsed_uri.scheme not in {"http", "https"} or not parsed_uri.netloc or parsed_uri.username or parsed_uri.password:
+                raise ValueError("Wan reference assets must use public HTTP(S) URLs")
+            kind = str(asset.get("kind") or asset.get("type") or asset.get("mime_type") or "").lower()
+            if kind in {"first_frame", "last_frame", "reference_image", "reference_video", "reference_audio"}:
+                media_type = kind
+            elif "image" in kind or kind in {"photo", "still"}:
+                media_type = "reference_image"
+            elif "video" in kind or kind in {"clip", "movie"}:
+                media_type = "reference_video"
+            elif "audio" in kind or kind in {"sound", "music"}:
+                media_type = "reference_audio"
+            else:
+                raise ValueError("Wan reference assets must identify an image, video, or audio type")
+            media.append({"type": media_type, "url": uri})
+        options = dict(request.options)
+        parameters = dict(options.pop("parameters", options))
+        payload = {
+            "model": model,
+            "input": {"prompt": request.prompt, **({"media": media} if media else {})},
+            "parameters": parameters,
+        }
+        response = await self._request_json(
+            "POST",
+            f"{self.base_url}/api/v1/services/aigc/video-generation/video-synthesis",
+            self._headers(),
+            payload,
+        )
+        output = response.get("output")
+        task_id = output.get("task_id") if isinstance(output, dict) else None
+        if not isinstance(task_id, str) or not task_id:
+            raise ProviderAPIError(str(response.get("message") or response.get("code") or "Wan response did not include output.task_id"))
+        return GenerationResult(
+            job_id=task_id,
+            status=_normal_status(str(output.get("task_status", "pending"))),
+            metadata={"provider": self.provider_id, "model_id": model, "region": self.region, "workspace_id": self.workspace_id},
+        )
+
+    async def poll(self, job: GenerationResult) -> GenerationResult:
+        if job.metadata.get("provider") != self.provider_id:
+            raise ValueError("Wan job belongs to a different provider adapter")
+        if job.metadata.get("workspace_id") != self.workspace_id or job.metadata.get("region") != self.region:
+            raise ValueError("Wan job belongs to a different workspace or region")
+        task_id = urllib.parse.quote(job.job_id, safe="")
+        response = await self._request_json(
+            "GET", f"{self.base_url}/api/v1/tasks/{task_id}", self._headers()
+        )
+        output = response.get("output")
+        if not isinstance(output, dict):
+            raise ProviderAPIError("Wan task response did not include output")
+        returned_id = output.get("task_id")
+        if returned_id is not None and returned_id != job.job_id:
+            raise ProviderAPIError("Wan task response ID did not match the requested job")
+        status = _normal_status(str(output.get("task_status", "running")))
+        if status == "failed" or str(output.get("task_status", "")).lower() in {"canceled", "unknown"}:
+            return GenerationResult(
+                job.job_id, "failed",
+                metadata={**job.metadata, "error": response.get("message") or response.get("code") or output.get("task_status")},
+            )
+        if status != "succeeded":
+            return GenerationResult(job.job_id, status, metadata=job.metadata)
+        video_url = output.get("video_url")
+        if not isinstance(video_url, str) or urllib.parse.urlsplit(video_url).scheme not in {"http", "https"}:
+            raise ProviderAPIError("Wan task succeeded but did not include a valid output.video_url")
+        asset = {"uri": video_url, "kind": "video", "mime_type": "video/mp4"}
+        return GenerationResult(
+            job.job_id, "succeeded", (asset,), {**job.metadata, "result": response},
         )
 
 
