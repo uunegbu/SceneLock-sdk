@@ -609,9 +609,15 @@ class Project:
                 text += f" (position: {blocking['position']})"
             add(text, "explicit_intent")
         camera = intent.get("camera") or {}
+        camera_fields = {"shot_type", "movement", "angle", "axis"}
         for key in ("shot_type", "movement", "angle", "axis"):
             if camera.get(key):
                 add(f"Camera {key.replace('_', ' ')}: {camera[key]}", "explicit_intent")
+        for key in sorted(set(camera) - camera_fields):
+            value = camera[key]
+            if value is not None:
+                rendered = json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
+                add(f"Camera {key.replace('_', ' ')}: {rendered}", "explicit_intent")
         for gaze in intent.get("gaze", []):
             entity = self.get_entity(gaze["entity_id"])
             target = gaze.get("target_description")
@@ -650,6 +656,10 @@ class Project:
         if location_id:
             location = self.get_entity(location_id)
             add(f"Location: {location['name']} ({location['visual_traits']['description']})", "world_state")
+            location_attributes = location["visual_traits"].get("attributes") or {}
+            if location_attributes:
+                rendered = json.dumps(location_attributes, ensure_ascii=False, sort_keys=True)
+                add(f"{location['name']} visual attributes: {rendered}", "world_state")
 
         state_by_entity = {item["entity_id"]: item for item in world.get("entity_states", [])}
         lines.extend(["", "## Canonical entity continuity"])
@@ -682,8 +692,8 @@ class Project:
             "original_prompt": shot["original_prompt"], "extracted_intent": intent,
             "compiled_prompt": "\n".join(lines), "provenance": provenance,
             "warnings": warnings, "compiler_version": "1.0.0", "created_at": _now(),
-            "provider_id": provider_id or "provider-neutral",
-            "provider_model": provider_model or "unspecified",
+            "provider_id": provider_id if provider_id is not None else "provider-neutral",
+            "provider_model": provider_model if provider_model is not None else "unspecified",
         }
         try:
             validate_contract("PromptCompilation", payload)
