@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scenelock.dev/v1/ShotIntent.schema.json",
+  "title": "SceneLock ShotIntent v1",
+  "allOf": [
+    {
+      "$ref": "./shared.schema.json#/$defs/ShotIntent"
+    }
+  ]
+}
