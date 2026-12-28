@@ -40,11 +40,11 @@ async def test_fal_queue_submission_and_polling_normalize_output():
 
 def test_seedance_and_wan_have_distinct_model_adapters():
     seedance = SeedanceVideoProvider("key")
-    wan = WanVideoProvider("key")
+    wan = WanVideoProvider("key", workspace_id="workspace123")
     assert seedance.provider_id == "seedance"
     assert seedance.model_id == "dreamina-seedance-2-6-261215"
     assert wan.provider_id == "wan"
-    assert wan.model_id == "fal-ai/wan/v2.7/text-to-video"
+    assert wan.model_id == "wan3.0-video"
 
 
 @pytest.mark.asyncio
