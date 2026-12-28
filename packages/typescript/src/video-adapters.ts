@@ -107,6 +107,9 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
     if (normalized === "failed") return { ...job, status: "failed", metadata: { ...job.metadata, error: status.error } };
     if (normalized !== "succeeded") return { ...job, status: normalized };
     const result = await this.request("GET", responseUrl, this.headers());
+    if (result.error || result.detail) {
+      return { ...job, status: "failed", metadata: { ...job.metadata, error: result.error ?? result.detail } };
+    }
     return { ...job, status: "succeeded", outputAssets: outputAssets(result), metadata: { ...job.metadata, result } };
   }
 }
