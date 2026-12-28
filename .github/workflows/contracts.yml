@@ -50,7 +50,7 @@ jobs:
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "chore(deps): update TypeScript package lock"
-            git push
+            git push origin HEAD:refs/heads/${GITHUB_HEAD_REF}
           fi
       - run: npm ci
       - run: npm audit --audit-level=moderate
