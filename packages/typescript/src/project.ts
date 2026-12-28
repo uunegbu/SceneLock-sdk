@@ -648,10 +648,10 @@ export class LocalProject {
     const payload: JsonObject = {
       id: randomUUID(), shot_id: shotId, original_prompt: shot.original_prompt,
       extracted_intent: intent, compiled_prompt: lines.join("\n"),
-      provenance, warnings, compiler_version: "1.0.0", created_at: now()
+      provenance, warnings, compiler_version: "1.0.0", created_at: now(),
+      provider_id: options.providerId ?? "provider-neutral",
+      provider_model: options.providerModel ?? "unspecified"
     };
-    if (options.providerId !== undefined) payload.provider_id = options.providerId;
-    if (options.providerModel !== undefined) payload.provider_model = options.providerModel;
     validate("PromptCompilation", payload);
     await atomicWrite(join(this.metadataPath, "prompt-compilations", `${String(payload.id)}.json`), payload);
     return payload;
