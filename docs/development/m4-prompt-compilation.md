@@ -20,7 +20,7 @@ Compile an existing M3 ShotRequest and its referenced project context into a det
 - Persist compilation artifacts locally and expose get/list operations.
 - Keep output deterministic apart from generated artifact ID and timestamp.
 - Warn when the referenced WorldState is draft or superseded; do not silently promote it or block local preview compilation.
-- Support optional provider identifiers as metadata only. Do not add provider-specific syntax or make network calls.
+- Store optional provider identifiers as metadata only. When omitted, use the neutral defaults `provider-neutral` and `unspecified`; do not add provider-specific syntax or make network calls.
 
 ## Public API
 
