@@ -126,3 +126,32 @@ def test_fal_requires_explicit_nonblank_byok_key_and_secure_base_url():
 
     with pytest.raises(ValueError, match="HTTPS origin"):
         FalQueueVideoProvider("key", model_id="fal-ai/test/video", base_url="https://queue.fal.run/proxy")
+
+@pytest.mark.asyncio
+async def test_kling_poll_rejects_jobs_from_another_provider():
+    adapter = FakeKling()
+    job = await adapter.generate(GenerationRequest("prompt"))
+    job.metadata["provider"] = "other-provider"
+    with pytest.raises(ValueError, match="different provider"):
+        await adapter.poll(job)
+    assert len(adapter.calls) == 1
+
+
+@pytest.mark.asyncio
+async def test_kling_poll_supports_succeed_status_and_task_id_response_shape():
+    adapter = FakeKling()
+    job = await adapter.generate(GenerationRequest("prompt"))
+    adapter.responses = [{"code": 0, "data": {"task_id": "kling-job", "task_status": "succeed",
+        "task_result": {"videos": [{"url": "https://cdn.example/legacy.mp4"}]}}}]
+    result = await adapter.poll(job)
+    assert result.status == "succeeded"
+    assert result.output_assets[0]["uri"] == "https://cdn.example/legacy.mp4"
+
+
+def test_kling_rejects_blank_byok_key_and_unsafe_base_urls():
+    with pytest.raises(ValueError, match="KLING_API_KEY"):
+        KlingVideoProvider("")
+    with pytest.raises(ValueError, match="HTTPS origin"):
+        KlingVideoProvider("key", base_url="http://api-singapore.klingai.com")
+    with pytest.raises(ValueError, match="HTTPS origin"):
+        KlingVideoProvider("key", base_url="https://api-singapore.klingai.com/proxy")
