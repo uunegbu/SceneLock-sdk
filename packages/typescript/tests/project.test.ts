@@ -342,4 +342,17 @@ describe("SceneLock local project and entity management", () => {
     expect(compiled.provider_model).toBe("unspecified");
   });
 
+
+  it("rejects WorldState scene context that belongs to another scene", async () => {
+    const project = await createProject(join(await root(), "prompt-scene-mismatch"), "Prompt scene mismatch");
+    const scene = await project.createScene({ time_of_day: "day" });
+    const otherScene = await project.createScene({ time_of_day: "night" });
+    const draft = await project.createWorldState({ scene_state: { scene_id: otherScene.scene_id } });
+    const shot = await project.createShot({
+      scene_id: scene.scene_id, world_state_id: draft.id,
+      original_prompt: "A street scene.", intent: { action: "Hold" }, entity_ids: []
+    });
+    await expect(project.compilePrompt(String(shot.id))).rejects.toThrow("does not match");
+  });
+
 });
