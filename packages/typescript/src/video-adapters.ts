@@ -55,8 +55,8 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
   readonly displayName: string;
   readonly capabilities: ProviderCapabilities;
   constructor(
-    private readonly apiKey: string = process.env.FAL_KEY ?? "",
     readonly modelId: string,
+    private readonly apiKey: string = process.env.FAL_KEY ?? "",
     options: { providerId?: string; displayName?: string; baseUrl?: string; fetcher?: Fetcher } = {}
   ) {
     super(options.fetcher);
@@ -109,14 +109,14 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
 
 export class SeedanceVideoProvider extends FalQueueVideoProvider {
   constructor(apiKey?: string, modelId = "bytedance/seedance-2.6/text-to-video", fetcher?: Fetcher) {
-    super(apiKey ?? process.env.FAL_KEY ?? "", modelId, {
+    super(modelId, apiKey ?? process.env.FAL_KEY ?? "", {
       providerId: "seedance", displayName: "ByteDance Seedance via fal.ai", fetcher
     });
   }
 }
 export class WanVideoProvider extends FalQueueVideoProvider {
   constructor(apiKey?: string, modelId = "fal-ai/wan/v2.7/text-to-video", fetcher?: Fetcher) {
-    super(apiKey ?? process.env.FAL_KEY ?? "", modelId, {
+    super(modelId, apiKey ?? process.env.FAL_KEY ?? "", {
       providerId: "wan", displayName: "Wan via fal.ai", fetcher
     });
   }
