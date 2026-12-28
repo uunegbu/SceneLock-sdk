@@ -191,3 +191,15 @@ export {
   openProject,
   listProjects
 } from "./project.js";
+
+export {
+  ProviderRegistry,
+  validateGenerationRequest,
+  type ProviderCapabilities,
+  type GenerationRequest,
+  type GenerationResult,
+  type GenerationProvider,
+  type EditorCapabilities,
+  type EditorialAdapter
+} from "./providers.js";
+export { MediaLibrary } from "./media.js";
