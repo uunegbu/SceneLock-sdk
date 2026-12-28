@@ -21,7 +21,7 @@ function normalizeStatus(value: string): GenerationResult["status"] {
   const status = value.toLowerCase();
   if (["queued", "in_queue", "submitted", "pending"].includes(status)) return "queued";
   if (["in_progress", "processing", "running"].includes(status)) return "running";
-  if (["completed", "succeeded", "success"].includes(status)) return "succeeded";
+  if (["completed", "succeeded", "succeed", "success"].includes(status)) return "succeeded";
   if (["cancelled", "canceled"].includes(status)) return "cancelled";
   if (["failed", "error"].includes(status)) return "failed";
   return "running";
@@ -165,8 +165,12 @@ export class KlingVideoProvider extends HttpAdapter implements GenerationProvide
     options: { baseUrl?: string; fetcher?: Fetcher } = {}
   ) {
     super(options.fetcher);
-    if (!apiKey) throw new Error("KLING_API_KEY is required");
+    if (!apiKey || !apiKey.trim()) throw new Error("KLING_API_KEY is required");
+    if (!modelId || modelId.startsWith("/") || modelId.endsWith("/") || modelId.split("/").some(part => !part || part === "." || part === ".." || !/^[A-Za-z0-9._-]+$/.test(part))) throw new Error("Invalid Kling model ID");
     this.baseUrl = (options.baseUrl ?? "https://api-singapore.klingai.com").replace(/\/$/, "");
+    let parsedBase: URL;
+    try { parsedBase = new URL(this.baseUrl); } catch { throw new Error("Kling baseUrl must be an HTTPS origin"); }
+    if (parsedBase.protocol !== "https:" || parsedBase.username || parsedBase.password || parsedBase.pathname !== "/" || parsedBase.search || parsedBase.hash) throw new Error("Kling baseUrl must be an HTTPS origin");
   }
   private headers(): Record<string, string> {
     return { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" };
@@ -182,19 +186,23 @@ export class KlingVideoProvider extends HttpAdapter implements GenerationProvide
     }
     const response = await this.request("POST", `${this.baseUrl}/text-to-video/${this.modelId}`, this.headers(), payload);
     if (response.code !== 0 && response.code !== "0") throw new ProviderAPIError(String(response.message ?? "Kling task submission failed"));
-    const id = response.data?.id;
-    if (typeof id !== "string") throw new ProviderAPIError("Kling response did not include data.id");
+    const id = response.data?.id ?? response.data?.task_id;
+    if (typeof id !== "string" || !id) throw new ProviderAPIError("Kling response did not include a task ID");
     return { jobId: id, status: normalizeStatus(String(response.data.status ?? "submitted")), metadata: { provider: "kling", modelId: this.modelId } };
   }
   async poll(job: GenerationResult): Promise<GenerationResult> {
-    const url = `${this.baseUrl}/tasks?${new URLSearchParams({ task_ids: job.jobId }).toString()}`;
+    if (job.metadata?.provider !== this.providerId) throw new Error("Kling job belongs to a different provider adapter");
+    const url = this.baseUrl + "/tasks?" + new URLSearchParams({ task_ids: job.jobId }).toString();
     const response = await this.request("GET", url, this.headers());
     if (response.code !== 0 && response.code !== "0") throw new ProviderAPIError(String(response.message ?? "Kling task query failed"));
-    const task = Array.isArray(response.data) ? response.data.find((item: Json) => item.id === job.jobId) : undefined;
+    const tasks = Array.isArray(response.data) ? response.data : response.data && typeof response.data === "object" ? [response.data] : [];
+    const task = tasks.find((item: Json) => (item.id ?? item.task_id) === job.jobId);
     if (!task) throw new ProviderAPIError("Kling task was not returned by status query");
-    const normalized = normalizeStatus(String(task.status ?? "running"));
-    if (normalized !== "succeeded") return { ...job, status: normalized, metadata: { ...job.metadata, message: task.message } };
+    const normalized = normalizeStatus(String(task.status ?? task.task_status ?? "running"));
+    const message = task.message ?? task.task_status_msg;
+    if (normalized !== "succeeded") return { ...job, status: normalized, metadata: { ...job.metadata, message } };
     const result = task.task_result ?? task.result ?? {};
+    if (!result || typeof result !== "object" || Array.isArray(result)) throw new ProviderAPIError("Kling task result must be an object");
     return { ...job, status: "succeeded", outputAssets: outputAssets(result), metadata: { ...job.metadata, result } };
   }
 }

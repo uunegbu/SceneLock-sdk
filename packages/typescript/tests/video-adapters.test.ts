@@ -91,3 +91,30 @@ describe("concrete generation provider adapters", () => {
     expect(() => new FalQueueVideoProvider("fal-ai/test/video","")).toThrow(/FAL_KEY/);
     expect(() => new FalQueueVideoProvider("fal-ai/test/video","key",{baseUrl:"http://queue.fal.run"})).toThrow(/HTTPS origin/);
   });
+
+describe("Kling BYOK and task boundary validation", () => {
+  it("rejects a job created by another provider before polling", async () => {
+    const mock = queuedFetch([{code:0,data:{id:"kling-job",status:"submitted"}}]);
+    const adapter = new KlingVideoProvider("secret","kling-3.0",{fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"test"});
+    job.metadata = { ...job.metadata, provider: "another-provider" };
+    await expect(adapter.poll(job)).rejects.toThrow(/different provider/);
+    expect(mock.calls).toHaveLength(1);
+  });
+  it("supports succeed status and task_id response shape", async () => {
+    const mock = queuedFetch([
+      {code:0,data:{id:"kling-job",status:"submitted"}},
+      {code:0,data:{task_id:"kling-job",task_status:"succeed",task_result:{videos:[{url:"https://cdn.example/kling-legacy.mp4"}]}}}
+    ]);
+    const adapter = new KlingVideoProvider("secret","kling-3.0",{fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"test"});
+    const done = await adapter.poll(job);
+    expect(done.status).toBe("succeeded");
+    expect(done.outputAssets?.[0].uri).toBe("https://cdn.example/kling-legacy.mp4");
+  });
+  it("rejects blank BYOK credentials and unsafe base URLs", () => {
+    expect(() => new KlingVideoProvider("")).toThrow(/KLING_API_KEY/);
+    expect(() => new KlingVideoProvider("key","kling-3.0",{baseUrl:"http://api-singapore.klingai.com"})).toThrow(/HTTPS origin/);
+    expect(() => new KlingVideoProvider("key","kling-3.0",{baseUrl:"https://api-singapore.klingai.com/proxy"})).toThrow(/HTTPS origin/);
+  });
+});
