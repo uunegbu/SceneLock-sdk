@@ -231,6 +231,266 @@ export class LocalProject {
     });
   }
 
+  private worldStatePath(id: string): string {
+    return join(this.worldStatesPath, `${id}.json`);
+  }
+
+  async listWorldStates(): Promise<JsonObject[]> {
+    const state = await this.readProject();
+    let entries: string[];
+    try { entries = await (await import("node:fs/promises")).readdir(this.worldStatesPath); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+    const result: JsonObject[] = [];
+    for (const name of entries.filter((item) => item.endsWith(".json")).sort()) {
+      const item = await readJson(join(this.worldStatesPath, name));
+      validate("WorldState", item);
+      if (item.project_id !== state.id || item.id !== name.slice(0, -5)) {
+        throw new ProjectDataError(`WorldState identity mismatch: ${name}`);
+      }
+      result.push(item);
+    }
+    return result.sort((a, b) => Number(a.version) - Number(b.version));
+  }
+
+  async getWorldState(id: string): Promise<JsonObject> {
+    const state = await this.readProject();
+    const item = await readJson(this.worldStatePath(id));
+    validate("WorldState", item);
+    if (item.id !== id || item.project_id !== state.id) throw new ProjectDataError("WorldState belongs to another project or has an invalid identity");
+    for (const ref of (item.entity_states as JsonObject[] ?? [])) {
+      const entity = await this.getEntity(String(ref.entity_id));
+      if (ref.outfit_id !== undefined && ref.outfit_id !== null) {
+        const outfits = Array.isArray(entity.outfits) ? entity.outfits as JsonObject[] : [];
+        if (!outfits.some((outfit) => outfit.id === ref.outfit_id)) throw new ProjectDataError(`Unknown outfit ${String(ref.outfit_id)}`);
+      }
+    }
+    const scene = item.scene_state as JsonObject | undefined;
+    if (scene?.location_entity_id) {
+      const location = await this.getEntity(String(scene.location_entity_id));
+      if (location.entity_type !== "location") throw new ProjectDataError("WorldState scene location must reference a location entity");
+    }
+    return item;
+  }
+
+  async createWorldState(input: { summary?: string; entity_states?: JsonObject[]; scene_state?: JsonObject }): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      const current = await this.getWorldState(String(state.current_world_state_id));
+      const history = await this.listWorldStates();
+      const payload: JsonObject = {
+        id: randomUUID(), project_id: state.id,
+        version: Math.max(...history.map((item) => Number(item.version))) + 1,
+        status: "draft", summary: input.summary ?? "",
+        entity_states: input.entity_states ?? current.entity_states ?? [],
+        supersedes_id: current.id
+      };
+      if (input.scene_state !== undefined) payload.scene_state = input.scene_state;
+      else if (current.scene_state !== undefined) payload.scene_state = current.scene_state;
+      validate("WorldState", payload);
+      for (const ref of payload.entity_states as JsonObject[]) {
+        const entity = await this.getEntity(String(ref.entity_id));
+        if (ref.outfit_id !== undefined && ref.outfit_id !== null) {
+          const outfits = Array.isArray(entity.outfits) ? entity.outfits as JsonObject[] : [];
+          if (!outfits.some((outfit) => outfit.id === ref.outfit_id)) throw new ProjectDataError(`Unknown outfit ${String(ref.outfit_id)}`);
+        }
+      }
+      const scene = payload.scene_state as JsonObject | undefined;
+      if (scene?.location_entity_id) {
+        const location = await this.getEntity(String(scene.location_entity_id));
+        if (location.entity_type !== "location") throw new ProjectDataError("WorldState scene location must reference a location entity");
+      }
+      await atomicWrite(this.worldStatePath(String(payload.id)), payload);
+      return payload;
+    });
+  }
+
+  async listStateTransitions(): Promise<JsonObject[]> {
+    const directory = join(this.metadataPath, "state-transitions");
+    let entries: string[];
+    try { entries = await (await import("node:fs/promises")).readdir(directory); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+    const result: JsonObject[] = [];
+    for (const name of entries.filter((item) => item.endsWith(".json")).sort()) {
+      const item = await readJson(join(directory, name));
+      validate("StateTransition", item);
+      result.push(item);
+    }
+    return result;
+  }
+
+  async proposeStateTransition(worldStateId: string, reason: string): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      const current = await this.getWorldState(String(state.current_world_state_id));
+      const target = await this.getWorldState(worldStateId);
+      if (target.status !== "draft" || target.id === current.id) throw new ProjectDataError("Only a non-current draft WorldState can be proposed");
+      if (target.supersedes_id !== current.id) throw new ProjectDataError("Draft WorldState must supersede the current WorldState");
+      if ((await this.listStateTransitions()).some((item) => item.status === "proposed")) {
+        throw new ProjectDataError("A state transition is already awaiting a decision");
+      }
+      const transition: JsonObject = {
+        id: randomUUID(), project_id: state.id, from_world_state_id: current.id,
+        to_world_state_id: target.id, reason, status: "proposed", proposed_at: now()
+      };
+      validate("StateTransition", transition);
+      await atomicWrite(join(this.metadataPath, "state-transitions", `${String(transition.id)}.json`), transition);
+      return transition;
+    });
+  }
+
+  async approveStateTransition(transitionId: string, approvedBy: string): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      const transitionPath = join(this.metadataPath, "state-transitions", `${transitionId}.json`);
+      const transition = await readJson(transitionPath);
+      validate("StateTransition", transition);
+      if (transition.status !== "proposed" || transition.project_id !== state.id) throw new ProjectDataError("Transition is not pending for this project");
+      if (transition.from_world_state_id !== state.current_world_state_id) throw new ProjectDataError("Transition source is no longer current");
+      const old = await this.getWorldState(String(transition.from_world_state_id));
+      const target = await this.getWorldState(String(transition.to_world_state_id));
+      if (target.status !== "draft") throw new ProjectDataError("Only a draft WorldState can be approved");
+      const timestamp = now();
+      const approved: JsonObject = { ...target, status: "approved", approved_at: timestamp };
+      const superseded: JsonObject = { ...old, status: "superseded" };
+      const decided: JsonObject = { ...transition, status: "approved", approved_at: timestamp, approved_by: approvedBy };
+      const nextState: JsonObject = { ...state, current_world_state_id: target.id, updated_at: timestamp };
+      const paths = [this.worldStatePath(String(old.id)), this.worldStatePath(String(target.id)), transitionPath, join(this.metadataPath, "project.json")];
+      const originals = [old, target, transition, state];
+      const replacements = [superseded, approved, decided, nextState];
+      let written = 0;
+      try {
+        for (let i = 0; i < paths.length; i++) { await atomicWrite(paths[i], replacements[i]); written++; }
+      } catch (error) {
+        for (let i = 0; i < written; i++) await atomicWrite(paths[i], originals[i]);
+        throw error;
+      }
+      return decided;
+    });
+  }
+
+  async rejectStateTransition(transitionId: string, rejectedBy?: string): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      const path = join(this.metadataPath, "state-transitions", `${transitionId}.json`);
+      const transition = await readJson(path);
+      validate("StateTransition", transition);
+      if (transition.status !== "proposed" || transition.project_id !== state.id) throw new ProjectDataError("Transition is not pending for this project");
+      const decided: JsonObject = { ...transition, status: "rejected", approved_at: now(), approved_by: rejectedBy ?? null };
+      validate("StateTransition", decided);
+      await atomicWrite(path, decided);
+      return decided;
+    });
+  }
+
+  private async validateShot(shot: JsonObject, replacingId?: string): Promise<void> {
+    const state = await this.readProject();
+    validate("ShotRequest", shot);
+    if (shot.project_id !== state.id) throw new ProjectDataError("Shot belongs to another project");
+    await this.getScene(String(shot.scene_id));
+    await this.getWorldState(String(shot.world_state_id));
+    const entityIds = new Set(shot.entity_ids as string[]);
+    for (const id of entityIds) await this.getEntity(id);
+    const intent = shot.intent as JsonObject;
+    const referenced: string[] = [];
+    for (const item of (intent.dialogue as JsonObject[] ?? [])) referenced.push(String(item.speaker_entity_id));
+    for (const item of (intent.blocking as JsonObject[] ?? [])) referenced.push(String(item.entity_id));
+    for (const item of (intent.gaze as JsonObject[] ?? [])) {
+      referenced.push(String(item.entity_id));
+      if (item.target_entity_id) referenced.push(String(item.target_entity_id));
+    }
+    if (referenced.some((id) => !entityIds.has(id))) throw new ProjectDataError("ShotIntent references an entity not listed in entity_ids");
+    const directory = join(this.metadataPath, "shots");
+    let names: string[] = [];
+    try { names = await (await import("node:fs/promises")).readdir(directory); }
+    catch (error) { if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error; }
+    const all = new Map<string, JsonObject>();
+    for (const name of names.filter((item) => item.endsWith(".json"))) {
+      const item = await readJson(join(directory, name));
+      if (item.id !== replacingId) all.set(String(item.id), item);
+    }
+    const deps = shot.depends_on_shot_ids as string[] ?? [];
+    if (deps.includes(String(shot.id)) || new Set(deps).size !== deps.length) throw new ProjectDataError("Shot dependencies cannot contain self or duplicates");
+    for (const dep of deps) if (!all.has(dep)) throw new ProjectDataError(`Unknown dependent shot: ${dep}`);
+    const graph = new Map<string, string[]>();
+    for (const [id, item] of all) graph.set(id, item.depends_on_shot_ids as string[] ?? []);
+    graph.set(String(shot.id), deps);
+    const active = new Set<string>(), done = new Set<string>();
+    const visit = (id: string): void => {
+      if (active.has(id)) throw new ProjectDataError("Shot dependency cycle detected");
+      if (done.has(id)) return;
+      active.add(id);
+      for (const child of graph.get(id) ?? []) visit(child);
+      active.delete(id); done.add(id);
+    };
+    visit(String(shot.id));
+  }
+
+  async createShot(input: JsonObject): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const state = await this.readProject();
+      const payload: JsonObject = { ...input, id: input.id ?? randomUUID(), project_id: input.project_id ?? state.id };
+      await this.validateShot(payload);
+      const path = join(this.metadataPath, "shots", `${String(payload.id)}.json`);
+      try { await stat(path); throw new EntityAlreadyExistsError(`Shot already exists: ${String(payload.id)}`); }
+      catch (error) {
+        if (error instanceof EntityAlreadyExistsError) throw error;
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+      await atomicWrite(path, payload);
+      return payload;
+    });
+  }
+
+  async getShot(shotId: string): Promise<JsonObject> {
+    const item = await readJson(join(this.metadataPath, "shots", `${shotId}.json`));
+    if (item.id !== shotId) throw new ProjectDataError("Shot identity mismatch");
+    await this.validateShot(item, shotId);
+    return item;
+  }
+
+  async listShots(): Promise<JsonObject[]> {
+    const directory = join(this.metadataPath, "shots");
+    let names: string[];
+    try { names = await (await import("node:fs/promises")).readdir(directory); }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+      throw error;
+    }
+    const result: JsonObject[] = [];
+    for (const name of names.filter((item) => item.endsWith(".json")).sort()) result.push(await this.getShot(name.slice(0, -5)));
+    return result;
+  }
+
+  async updateShot(shotId: string, patch: JsonObject): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const current = await this.getShot(shotId);
+      if ((patch.id !== undefined && patch.id !== shotId) || (patch.project_id !== undefined && patch.project_id !== current.project_id)) {
+        throw new ProjectDataError("Shot identity and project cannot be changed");
+      }
+      if (patch.original_prompt !== undefined && patch.original_prompt !== current.original_prompt) throw new ProjectDataError("original_prompt is immutable");
+      const updated: JsonObject = { ...current, ...patch, id: shotId, project_id: current.project_id, original_prompt: current.original_prompt };
+      await this.validateShot(updated, shotId);
+      await atomicWrite(join(this.metadataPath, "shots", `${shotId}.json`), updated);
+      return updated;
+    });
+  }
+
+  async deleteShot(shotId: string): Promise<void> {
+    return withProjectLock(this.metadataPath, async () => {
+      await this.getShot(shotId);
+      for (const item of await this.listShots()) {
+        if ((item.depends_on_shot_ids as string[] ?? []).includes(shotId)) throw new EntityInUseError(`Shot ${shotId} is referenced by another shot`);
+      }
+      await rm(join(this.metadataPath, "shots", `${shotId}.json`));
+    });
+  }
+
   async createEntity(entity: JsonObject): Promise<JsonObject> {
     return withProjectLock(this.metadataPath, async () => {
       const state = await this.readProject();
