@@ -186,7 +186,7 @@ export class LocalProject {
       if (!(state.scene_ids as string[]).includes(sceneId)) throw new ProjectNotFoundError(`Scene not found: ${sceneId}`);
       if (patch.scene_id !== undefined && patch.scene_id !== sceneId) throw new ProjectDataError("Scene id cannot be changed");
       const current = await this.getScene(sceneId);
-      const updated = { ...current, ...patch, scene_id: sceneId };
+      const updated: JsonObject = { ...current, ...patch, scene_id: sceneId };
       validate("SceneState", updated);
       if (updated.location_entity_id !== undefined && updated.location_entity_id !== null) {
         const location = await this.getEntity(String(updated.location_entity_id));
