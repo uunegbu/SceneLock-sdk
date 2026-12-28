@@ -187,8 +187,15 @@ class OpenAICompatibleFrameAnalyzer:
             confidence = item.get("confidence", 0)
             if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
                 confidence = 0.0
+            expression = item.get("observed_facial_expression")
+            if isinstance(expression, str):
+                normalized = expression.strip().lower().replace("-", "_").replace(" ", "_")
+                expression = {
+                    "smile": "smiling", "grin": "smiling", "grinning": "smiling",
+                    "laugh": "laughing", "frown": "frowning", "open_mouth": "mouth_open",
+                }.get(normalized, normalized)
             attributes = {
-                "observed_facial_expression": item.get("observed_facial_expression"),
+                "observed_facial_expression": expression,
                 "identity_match": item.get("identity_match"),
                 "appearance_match": item.get("appearance_match"),
                 "blocking_match": item.get("blocking_match"),
