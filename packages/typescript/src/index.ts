@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { z } from "zod";
@@ -119,7 +120,7 @@ addFormatsPlugin(ajv);
 const contractValidators = new Map<ContractName, SchemaValidator>();
 
 function loadCanonicalValidators(): void {
-  const directory = resolve(process.cwd(), "../../contracts/v1");
+  const directory = resolve(dirname(fileURLToPath(import.meta.url)), "../contracts/v1");
   const shared = JSON.parse(readFileSync(resolve(directory, "shared.schema.json"), "utf8"));
   ajv.addSchema(shared);
   for (const name of contractNames) {
@@ -141,5 +142,52 @@ export function validateContract(name: ContractName, payload: unknown): unknown 
       .join("; ");
     throw new Error("Invalid " + name + " payload: " + details);
   }
+
+  const invariantErrors: string[] = [];
+  if (name === "EntityBible") {
+    const traits = root.visual_traits as Record<string, unknown>;
+    if (traits?.kind !== root.entity_type) {
+      invariantErrors.push("visual_traits.kind must match entity_type");
+    }
+    const outfits = Array.isArray(root.outfits) ? root.outfits as Array<Record<string, unknown>> : [];
+    const outfitIds = new Set(outfits.map((outfit) => outfit.id));
+    if (root.default_outfit_id !== undefined && root.default_outfit_id !== null && !outfitIds.has(root.default_outfit_id)) {
+      invariantErrors.push("default_outfit_id must reference an outfit in outfits");
+    }
+  } else if (name === "ShotRequest") {
+    const dependencies = Array.isArray(root.depends_on_shot_ids) ? root.depends_on_shot_ids as unknown[] : [];
+    const entities = Array.isArray(root.entity_ids) ? root.entity_ids as unknown[] : [];
+    if (dependencies.includes(root.id)) invariantErrors.push("a shot cannot depend on itself");
+    if (new Set(entities).size !== entities.length) invariantErrors.push("entity_ids must not contain duplicates");
+    if (new Set(dependencies).size !== dependencies.length) invariantErrors.push("depends_on_shot_ids must not contain duplicates");
+  } else if (name === "ContinuityReport") {
+    const violations = Array.isArray(root.violations) ? root.violations as Array<Record<string, unknown>> : [];
+    const hardFailure = violations.some((item) => item.hard_gate === true && item.severity === "critical");
+    if (hardFailure && root.decision === "pass") {
+      invariantErrors.push("a critical hard-gate violation cannot have decision=pass");
+    }
+  } else if (name === "StateTransition") {
+    if (root.status === "approved" && (!root.approved_at || !root.approved_by)) {
+      invariantErrors.push("an approved transition requires approved_at and approved_by");
+    }
+  }
+  if (invariantErrors.length > 0) {
+    throw new Error("Invalid " + name + " payload: " + invariantErrors.join("; "));
+  }
   return root;
 }
+
+export {
+  LocalProject,
+  SceneLockError,
+  ProjectNotFoundError,
+  ProjectAlreadyExistsError,
+  ProjectDataError,
+  ProjectLockTimeoutError,
+  EntityNotFoundError,
+  EntityAlreadyExistsError,
+  EntityInUseError,
+  createProject,
+  openProject,
+  listProjects
+} from "./project.js";

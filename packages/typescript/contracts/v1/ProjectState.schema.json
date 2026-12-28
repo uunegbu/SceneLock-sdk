@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scenelock.dev/v1/ProjectState.schema.json",
+  "title": "SceneLock ProjectState v1",
+  "allOf": [
+    {
+      "$ref": "./shared.schema.json#/$defs/ProjectState"
+    }
+  ]
+}

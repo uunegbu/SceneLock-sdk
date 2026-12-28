@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scenelock.dev/v1/AssetReference.schema.json",
+  "title": "SceneLock AssetReference v1",
+  "allOf": [
+    {
+      "$ref": "./shared.schema.json#/$defs/AssetReference"
+    }
+  ]
+}
