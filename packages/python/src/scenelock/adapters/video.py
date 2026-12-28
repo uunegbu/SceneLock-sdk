@@ -137,6 +137,8 @@ class FalQueueVideoProvider(_HTTPAdapter):
             urls = [url for url in urls if isinstance(url, str) and url.startswith("https://")]
             if urls:
                 payload["image_url"] = urls[0]
+            else:
+                raise ValueError("Provider reference assets must include publicly accessible HTTPS URLs")
         response = await self._request_json(
             "POST", f"{self.base_url}/{model}", self._headers(), payload
         )
@@ -216,14 +218,16 @@ class KlingVideoProvider(_HTTPAdapter):
         model = request.model or self.model_id
         if model != self.model_id:
             raise ValueError(f"Kling adapter is configured for {self.model_id}, not {model}")
-        settings = dict(request.options.pop("settings", {}) if isinstance(request.options, dict) else {})
         options = dict(request.options)
+        settings = dict(options.pop("settings", {}))
         payload: dict[str, Any] = {"prompt": request.prompt, "settings": settings, "options": options}
         if request.reference_assets:
             urls = [x.get("url") or x.get("uri") for x in request.reference_assets]
             image_url = next((x for x in urls if isinstance(x, str) and x.startswith("https://")), None)
             if image_url:
                 payload["image_url"] = image_url
+            else:
+                raise ValueError("Kling reference assets must include publicly accessible HTTPS URLs")
         response = await self._request_json(
             "POST", f"{self.base_url}/text-to-video/{model}", self._headers(), payload
         )
