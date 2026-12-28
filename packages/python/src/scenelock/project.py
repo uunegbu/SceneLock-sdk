@@ -430,8 +430,11 @@ class Project:
         if shot["project_id"] != state["id"]:
             raise ProjectDataError("Shot belongs to a different project")
         self.get_scene(shot["scene_id"])
-        self.get_world_state(shot["world_state_id"])
+        world_state = self.get_world_state(shot["world_state_id"])
         entity_ids = set(shot["entity_ids"])
+        world_entity_ids = {item["entity_id"] for item in world_state.get("entity_states", [])}
+        if not entity_ids.issubset(world_entity_ids):
+            raise ProjectDataError("Shot entities must be present in the referenced WorldState")
         for entity_id in entity_ids:
             self.get_entity(entity_id)
         intent = shot["intent"]
