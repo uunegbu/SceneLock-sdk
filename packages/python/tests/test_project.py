@@ -326,6 +326,7 @@ def test_prompt_compilation_preserves_intent_and_records_traceable_context(tmp_p
     assert "Blue jacket" in compiled["compiled_prompt"]
     assert "beside the window" in compiled["compiled_prompt"]
     assert "single warm lamp" in compiled["compiled_prompt"]
+    assert "Camera lens: 50mm" in compiled["compiled_prompt"]
     assert compiled["warnings"] == []
     assert {item["source"] for item in compiled["provenance"]} == {"original_prompt", "explicit_intent", "world_state"}
     assert compiled["provider_id"] == "neutral"
