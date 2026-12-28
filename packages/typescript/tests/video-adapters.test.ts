@@ -35,12 +35,12 @@ describe("concrete generation provider adapters", () => {
 
   it("uses distinct Seedance and Wan model routes", () => {
     const seedance = new SeedanceVideoProvider("key");
-    const wan = new WanVideoProvider("key");
+    const wan = new WanVideoProvider("key","wan3.0-video",{workspaceId:"workspace123"});
     expect(seedance.providerId).toBe("seedance");
     expect(seedance.modelId).toBe("dreamina-seedance-2-6-261215");
     expect(seedance.displayName).toContain("ModelArk");
     expect(wan.providerId).toBe("wan");
-    expect(wan.modelId).toContain("fal-ai/wan");
+    expect(wan.modelId).toBe("wan3.0-video");
   });
 
   it("submits and queries native Kling jobs", async () => {
