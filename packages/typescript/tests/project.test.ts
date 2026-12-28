@@ -338,7 +338,8 @@ describe("SceneLock local project and entity management", () => {
     const compiled = await project.compilePrompt(String(shot.id));
     expect(compiled.warnings).toHaveLength(1);
     expect(String((compiled.warnings as string[])[0])).toContain("draft");
-    expect(compiled.provider_id).toBeUndefined();
+    expect(compiled.provider_id).toBe("provider-neutral");
+    expect(compiled.provider_model).toBe("unspecified");
   });
 
 });
