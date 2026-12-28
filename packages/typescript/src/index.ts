@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
 import { z } from "zod";
 
 /** Canonical wire version for the initial public SceneLock contracts. */
@@ -93,17 +97,39 @@ export type ContractName =
   | "ObservedState" | "VisualEvidence" | "ContinuityReport"
   | "PromptCompilation" | "StateTransition" | "ProjectState" | "ProjectBundle";
 
-/**
- * Validate the high-traffic local contracts with Zod.
- * Other v1 contracts are currently validated by the canonical JSON Schema package.
- */
-export function validateContract(name: ContractName, payload: unknown): unknown {
-  switch (name) {
-    case "AssetReference": return AssetReferenceSchema.parse(payload);
-    case "ProjectState": return ProjectStateSchema.parse(payload);
-    case "ShotIntent": return ShotIntentSchema.parse(payload);
-    case "SceneInteractionState": return SceneInteractionStateSchema.parse(payload);
-    default:
-      throw new Error(`No Zod validator is registered for ${name} yet.`);
+const contractNames: ContractName[] = [
+  "AssetReference", "EntityBible", "WorldState", "SceneState",
+  "SceneInteractionState", "ShotIntent", "ShotRequest", "ObservedState",
+  "VisualEvidence", "ContinuityReport", "PromptCompilation",
+  "StateTransition", "ProjectState", "ProjectBundle"
+];
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+addFormats(ajv);
+const contractValidators = new Map<ContractName, ReturnType<typeof ajv.compile>>();
+
+function loadCanonicalValidators(): void {
+  const directory = resolve(process.cwd(), "../../contracts/v1");
+  const shared = JSON.parse(readFileSync(resolve(directory, "shared.schema.json"), "utf8"));
+  ajv.addSchema(shared);
+  for (const name of contractNames) {
+    const schema = JSON.parse(readFileSync(resolve(directory, name + ".schema.json"), "utf8"));
+    contractValidators.set(name, ajv.compile(schema));
   }
+}
+
+loadCanonicalValidators();
+
+/** Zod checks the payload boundary; Draft 2020-12 enforces the complete nested contract. */
+export function validateContract(name: ContractName, payload: unknown): unknown {
+  const root = z.record(z.unknown()).parse(payload);
+  const validate = contractValidators.get(name);
+  if (!validate) throw new Error("No validator registered for " + name);
+  if (!validate(root)) {
+    const details = (validate.errors ?? [])
+      .map((error) => (error.instancePath || "/") + ": " + (error.message ?? "invalid"))
+      .join("; ");
+    throw new Error("Invalid " + name + " payload: " + details);
+  }
+  return root;
 }
