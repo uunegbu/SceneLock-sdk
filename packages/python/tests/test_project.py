@@ -148,3 +148,16 @@ def test_project_writes_leave_no_temporary_files(tmp_path: Path):
     project = create_project(tmp_path / "atomic", "Atomic")
     project.update_project(name="Atomic updated")
     assert list(project.metadata_path.rglob("*.tmp")) == []
+
+
+def test_packaged_schema_bundle_validates_project_payload(monkeypatch):
+    import scenelock.contracts as contracts
+
+    packaged = Path(__file__).parents[1] / "src" / "scenelock" / "contracts" / "v1"
+    monkeypatch.setattr(contracts, "_CONTRACTS", packaged)
+    contracts._validator.cache_clear()
+    payload = json.loads((Path(__file__).parents[3] / "fixtures" / "contracts" / "v1" / "project-state.valid.json").read_text(encoding="utf-8"))
+    try:
+        assert contracts.validate_contract("ProjectState", payload).root["name"] == "Demo project"
+    finally:
+        contracts._validator.cache_clear()
