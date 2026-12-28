@@ -2,7 +2,7 @@
 
 **Milestone:** M1  
 **Contract version:** 1.0.0  
-**Status:** Implemented on `develop`; CI verification in progress
+**Status:** Complete on `develop`; Python and TypeScript CI checks passed
 
 ## Deliverables
 
