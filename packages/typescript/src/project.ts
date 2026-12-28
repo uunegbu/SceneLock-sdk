@@ -22,6 +22,15 @@ function now(): string {
   return new Date().toISOString();
 }
 
+function stableJson(value: unknown): string {
+  if (Array.isArray(value)) return "[" + value.map(stableJson).join(",") + "]";
+  if (value !== null && typeof value === "object") {
+    const object = value as Record<string, unknown>;
+    return "{" + Object.keys(object).sort().map((key) => JSON.stringify(key) + ":" + stableJson(object[key])).join(",") + "}";
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
 async function readJson(path: string): Promise<JsonObject> {
   try {
     const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
@@ -599,7 +608,7 @@ export class LocalProject {
       if (value !== undefined && value !== null && value !== "" &&
           !(Array.isArray(value) && value.length === 0) &&
           !(typeof value === "object" && !Array.isArray(value) && Object.keys(value as object).length === 0)) {
-        const rendered = typeof value === "object" ? JSON.stringify(value, Object.keys(value as object).sort()) : String(value);
+        const rendered = typeof value === "object" ? stableJson(value) : String(value);
         add(`${label}: ${rendered}`, "world_state");
       }
     }
@@ -620,7 +629,7 @@ export class LocalProject {
       add(`${String(entity.name)} (${String(entity.entity_type)}): ${String(traits.description)}`, "world_state");
       const attributes = traits.attributes as JsonObject | undefined;
       if (attributes && Object.keys(attributes).length > 0) {
-        add(`${String(entity.name)} visual attributes: ${JSON.stringify(attributes, Object.keys(attributes).sort())}`, "world_state");
+        add(`${String(entity.name)} visual attributes: ${stableJson(attributes)}`, "world_state");
       }
       const outfits = entity.outfits as JsonObject[] ?? [];
       const outfitId = stateItem.outfit_id ?? entity.default_outfit_id;
@@ -632,7 +641,7 @@ export class LocalProject {
         add(instruction, "world_state");
       }
       if (state && Object.keys(state).length > 0) {
-        add(`${String(entity.name)} current state: ${JSON.stringify(state, Object.keys(state).sort())}`, "world_state");
+        add(`${String(entity.name)} current state: ${stableJson(state)}`, "world_state");
       }
     }
 
