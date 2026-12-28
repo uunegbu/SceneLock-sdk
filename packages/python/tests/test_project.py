@@ -158,6 +158,6 @@ def test_packaged_schema_bundle_validates_project_payload(monkeypatch):
     contracts._validator.cache_clear()
     payload = json.loads((Path(__file__).parents[3] / "fixtures" / "contracts" / "v1" / "project-state.valid.json").read_text(encoding="utf-8"))
     try:
-        assert contracts.validate_contract("ProjectState", payload).root["name"] == "Demo project"
+        assert contracts.validate_contract("ProjectState", payload).root["name"] == "Fixture project"
     finally:
         contracts._validator.cache_clear()
