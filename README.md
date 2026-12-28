@@ -163,7 +163,7 @@ More documentation and project resources will be added as the SDK takes shape.
 ## Implementation status
 
 - **M1: Shared Contract Foundation:** complete on `develop`. The v1 JSON Schemas, Python and TypeScript validators, shared valid/invalid fixtures, and CI checks are in place.
-- **M2: Core Project and Entity Management:** implementation underway on `feature/m2-core-project-entity`. Local project/entity APIs, portable storage, and package checks are being validated before merging to `develop`.
+- **M2: Core Project and Entity Management:** complete and merged to `develop`. Python and TypeScript local project/entity APIs, portable storage, validation, and package checks are in place.
 - The public SDK remains local-first and independent of SceneLock Cloud.
 - Hosted API, BYOK vault, GPU workers, billing, and Studio are out of scope for this repository.
 
