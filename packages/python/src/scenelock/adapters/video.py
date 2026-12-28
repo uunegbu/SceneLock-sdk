@@ -325,10 +325,10 @@ class WanVideoProvider(_HTTPAdapter):
         text_to_video=True, image_to_video=True, reference_images=True,
         reference_video=True, audio_input=True,
     )
-    _REGIONS = {
+    _REGIONS = frozenset({
         "ap-southeast-1", "cn-beijing", "us-east-1",
         "ap-northeast-1", "eu-central-1", "cn-hongkong",
-    }
+    })
 
     def __init__(
         self, api_key: str | None = None, *,
