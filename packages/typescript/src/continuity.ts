@@ -1,36 +1,180 @@
-²×hº×.¶Ø^•«-ãM4¡þ<ÓFòµëš™XÝšÙ^\Ê˜[YJKœÛÜ
-
-K›X\
-ÏO’”ÓÓ‹œÝš[™ÚYžJÊJÈŽˆŠÜÝX›J˜[YVÚ×JJKš›Ú[Š‹ŠJÈŸHŽÂˆ™]\›ˆ”ÓÓ‹œÝš[™ÚYžJ˜[YJNÂŸB™[˜Ý[ÛˆÜÚ][ÛŠŽ˜[žJN–Û[X™\‹[X™\‹[X™\—_[ÂˆYŠ]ŸVÈž‹žH‹žˆ—K™]™\žJÏO\[Ùˆ–Ú×OOOH›[X™\ˆŠJH™]\›ˆ[Âˆ™]\›ˆÝ‹ž‹žK‹ž—NÂŸB˜\Þ[˜È[˜Ý[Ûˆ™XYØš™XÝ
-]œÝš[™ÊN”›ÛZ\ÙOœÛÛˆÂˆÛÛœÝŽ[šÛ›ÝÛR”ÓÓ‹œ\œÙJ]ØZ]™XYš[J]]ŽŠJNÂˆYŠ]Ÿ\[ÙˆˆOOH›Øš™XÝŸ\œ˜^Kš\Ð\œ˜^JŠJH›ÝÈ™]È›Ú™XÝ]Q\œ›ÜŠ‘^XÝY”ÓÓˆØš™XÝˆŠÜ]
-NÂˆ™]\›ˆˆ\ÈœÛÛŽÂŸB˜\Þ[˜È[˜Ý[ÛˆÜš]SØš™XÝ
-]œÝš[™Ë˜[YN’œÛÛŠN”›ÛZ\ÙO›ÚYˆÂˆ]ØZ]ZÙ\Š\›˜[YJ]
-KÜ™XÝ\œÚ]™NY_JNÂˆÛÛœÝ[\Z›Ú[Š\›˜[YJ]
-K‰Ü˜[™ÛUURQ
-
-_K\
-NÂˆžHÈ]ØZ]Üš]Qš[J[\”ÓÓ‹œÝš[™ÚYžJ˜[YK[ŠJÈ—ˆ‹Ù[˜ÛÙ[™Îˆ]Ž‹›YÎˆÞŸJNÈ]ØZ]™[˜[YJ[\]
-NÈBˆØ]ÚÈ]ØZ]›J[\Ù›Ü˜ÙNY_JNÈ›ÝÈ™]È›Ú™XÝ]Q\œ›ÜŠÛÝ[›Ý\œÚ\ÝÛÛ[Z]H]NˆŠÜ]
-NÈBŸB˜\Þ[˜È[˜Ý[ÛˆØÚÙYŠ›ÛÝœÝš[™Ë\ÚÎŠ
-OO”›ÛZ\ÙOŠN”›ÛZ\ÙOˆÂˆ]ØZ]ZÙ\Š›ÛÝÜ™XÝ\œÚ]™NY_JNÂˆÛÛœÝ]Z›Ú[Š›ÛÝ‹Üš]K›ØÚÈŠKXY[™OQ]K››ÝÊ
-JÌÌÂˆ][™N]ØZ]Y™]\›•\O\[ÙˆÜ[Ÿ[™Yš[™YÂˆÚ[JZ[™JHÂˆžHÈ[™OX]ØZ]Ü[Š]Þ‹ÍŒ
-NÈ]ØZ][™KÜš]Qš[JÝš[™Ê›ØÙ\ÜËœY
-JNÈBˆØ]Ú
-JHÂˆYŠ
-H\È›ÙR”Ë‘\œ››Ñ^Ù\[ÛŠK˜ÛÙHOOH‘QVTÕŠH›ÝÈNÂˆYŠ]K››ÝÊ
-OYXY[™JH›ÝÈ™]È›Ú™XÝ]Q\œ›ÜŠ•[YYÝ]ØZ][™È›Üˆ›Ú™XÝØÚÈŠNÂˆ]ØZ]™]È›ÛZ\ÙJOœÙ][Y[Ý]
-‹L
-JNÂˆBˆBˆžHÈ™]\›ˆ]ØZ]\ÚÊ
-NÈHš[˜[HÈ]ØZ][™K˜ÛÜÙJ
-NÈ]ØZ]›J]Ù›Ü˜ÙNY_JNÈBŸB™^Ü[\™˜XÙHØœÙ\˜][Û”›ÝšY\ˆÂˆ™XYÛ›H]˜[X]Ü•™\œÚ[ÛŽœÝš[™ÎÂˆØœÙ\™JÚÝ’œÛÛ‹ÛÝ\˜ÙP\ÜÙ]’œÛÛŠN”›ÛZ\ÙOÛØœÙ\™YÜÝ]N’œÛÛŽÙ]šY[˜ÙOÎ’œÛÛ–×_OŽÂŸB™^Ü[\™˜XÙHÛÛ[Z]Q]˜[X][Û“Ü[ÛœÈÂˆÜÚ][Û•Û\˜[˜ÙOÎ›[X™\ŽÈZ[š[][PÛÛ™šY[˜ÙOÎ›[X™\ŽÈ]šY[˜ÙOÎ’œÛÛ–×NÂŸB™^ÜÛ\ÜÈÛÛ[Z]T\[[™HÂˆš]˜]H™XYÛ›H›ÛÝœÝš[™ÎÂˆš]˜]H™XYÛ›H˜\Ù[[™\ÎœÝš[™ÎÂˆš]˜]H™XYÛ›HØœÙ\˜][ÛœÎœÝš[™ÎÂˆš]˜]H™XYÛ›H™\ÜÎœÝš[™ÎÂˆÛÛœÝXÝÜŠ™XYÛ›H›Ú™XÝ“ØØ[›Ú™XÝ
-HÂˆ\Ëœ›ÛÝ\›Ú™XÝ›Y]Y]T]Âˆ\Ë˜˜\Ù[[™\ÏZ›Ú[Š\Ëœ›ÛÝ˜ÛÛ[Z]H‹˜˜\Ù[[™\ÈŠNÂˆ\Ë›ØœÙ\˜][ÛœÏZ›Ú[Š\Ëœ›ÛÝ›ØœÙ\™Y\Ý]\ÈŠNÂˆ\Ëœ™\ÜÏZ›Ú[Š\Ëœ›ÛÝ˜ÛÛ[Z]H‹œ™\ÜÈŠNÂˆBˆ\Þ[˜ÈÜ™X]P˜\Ù[[™JØÙ[™RYœÝš[™ËÚÝYœÝš[™Ë[\˜XÝ[ÛŽ’œÛÛ‹\›Ý™YžNœÝš[™ÊN”›ÛZ\ÙOœÛÛˆÂˆ]ØZ]\Ëœ›Ú™XÝ™Ù]ØÙ[™JØÙ[™RY
-NÂˆÛÛœÝÚÝX]ØZ]\Ëœ›Ú™XÝ™Ù]ÚÝ
-ÚÝY
-NÂˆYŠÚÝœØÙ[™WÚYOO\ØÙ[™RY
-H›ÝÈ™]È›Ú™XÝ]Q\œ›ÜŠ‘\ÝX›\Ú[™ÈÚÝ™[Û™ÜÈÈ[›Ý\ˆØÙ[™HŠNÂˆÛÛœÝÛÜ›X]ØZ]\Ëœ›Ú™XÝ™Ù]ÛÜ›Ý]JÝš[™ÊÚÝÛÜ›ÜÝ]WÚY
-JNÂˆYŠÛÜ›œÝ]\ÈOOH˜\›Ý™YŠH›ÝÈ™]È›Ú™XÝ]Q\œ›ÜŠ˜\Ù[[™H™\]Z\™\È[ˆ\›Ý™YÛÜ›Ý]HŠNÂˆYŠX\›Ý™YžKš[J
-JH›ÝÈ™]È›Ú™XÝ]Q\œ›ÜŠ˜\›Ý™YžH\È™\]Z\™YŠNÂˆ˜[Y]PÛÛ˜XÝ
-”ØÙ[™R[\˜XÝ[Û”Ý]H‹[\˜XÝ[ÛŠNÂˆÛÛœÝ[ÜOZ[\˜XÝ[Û‹œ\XÚ\[È\ÈœÛÛ–×KlµÚ.µË­¶¥jËxÓM(4Ñ¼­zÇ2'6VçBg&öÒv÷&ÆE7FFV“°¢6öç7B÷3×÷6—F–öâ‡W'6öâçv÷&ÆE÷÷6—F–öâ“°¢–b‚÷2’F‡&÷ræWr&ö¦V7DFFW'&÷"†&6VÆ–æR'F–6—çBG¶–GÒ&WV—&W2v÷&ÆE÷÷6—F–öæ“°¢6öç7BVçF—G“Öv—BF†—2ç&ö¦V7BævWDVçF—G’†–B“°¢6æ6†÷G2çW6‚‡¶VçF—G•ö–C¦–BÆVçF—G•÷G—S¦VçF—G’æVçF—G•÷G—RÆæÖS¦VçF—G’ææÖRÇf—7VÅ÷G&—G3¦VçF—G’çf—7VÅ÷G&—G2À¢÷WFf—Eö–C§7FFRæ÷WFf—Eö–CóöVçF—G’æFVfVÇEö÷WFf—Eö–CóöçVÆÂÇ7FFS§7FFRç7FFSó÷·ÒÀ¢v÷&ÆE÷÷6—F–öã§·ƒ§÷5³ÒÇ“§÷5³ÒÇ£§÷5³%××Ò“°¢Ð¢6öç7B&6VÆ–æS¤§6öã×¶–C§&æFöÕUT”B‚’Ç&ö¦V7Eö–C¢†v—BF†—2ç&ö¦V7BævWE&ö¦V7B‚’’æ–BÀ¢66VæUö–C§66VæT–BÆW7F&Æ—6†–æu÷6†÷Eö–C§6†÷D–BÇv÷&ÆE÷7FFUö–C§v÷&ÆBæ–BÆ7&VFVEöC¦æ÷r‚’À¢&÷fVEö'“¦&÷fVD'’çG&–Ò‚’Æ–çFW&7F–öå÷7FFS¦–çFW&7F–öâÆVçF—G•÷6æ6†÷G3§6æ6†÷G2À¢66VæU÷6æ6†÷C¦v—BF†—2ç&ö¦V7BævWE66VæR‡66VæT–B—Ó°¢fÆ–FFT6öçG&7B‚%66VæT6öçF–çV—G”&6VÆ–æR"Æ&6VÆ–æR“°¢6öç7BFƒÖ¦ö–â‡F†—2æ&6VÆ–æW2Ç66VæT–B²"æ§6öâ"“°¢v—BÆö6¶VB‡F†—2ç&ö÷BÆ7–æ2‚“Óç°¢G'’²v—B7FB‡F‚“²F‡&÷ræWr&ö¦V7DFFW'&÷"‚%66VæR&6VÆ–æR—2–Ö×WF&ÆRöæ6R7&VFVB"“²Ð¢6F6‚†R’²–b†R–ç7Fæ6Vöb&ö¦V7DFFW'&÷"’F‡&÷rS²–b‚†R2æöFT¥2äW'&æôW†6WF–öâ’æ6öFRÓÒ$TäôTåB"’F‡&÷rS²Ð¢v—Bw&—FTö&¦V7B‡F‚Æ&6VÆ–æR“°¢Ò“°¢&WGW&â&6VÆ–æS°¢Ð¢7–æ2vWD&6VÆ–æR‡66VæT–C§7G&–ær“¥&öÖ—6SÄ§6öãâ°¢6öç7B—FVÓÖv—B&VDö&¦V7B†¦ö–â‡F†—2æ&6VÆ–æW2Ç66VæT–B²"æ§6öâ"’“°¢fÆ–FFT6öçG&7B‚%66VæT6öçF–çV—G”&6VÆ–æR"Æ—FVÒ“°¢–b†—FVÒç66VæUö–BÓ×66VæT–GÇÆ—FVÒç&ö¦V7Eö–BÓÒ†v—BF†—2ç&ö¦V7BævWE&ö¦V7B‚’’æ–B’F‡&÷ræWr&ö¦V7DFFW'&÷"‚$&6VÆ–æR–FVçF—G’Ö—6ÖF6‚"“°¢&WGW&â—FVÓ°¢Ð¢7–æ2Æ—7D&6VÆ–æW2‚“¥&öÖ—6SÄ§6öåµÓâ°¢ÆWBæÖW3§7G&–æuµÓ°¢G'’²æÖW3Öv—B†v—B–×÷'B‚&æöFS¦g2÷&öÖ—6W2"’’ç&VFF—"‡F†—2æ&6VÆ–æW2“²Ð¢6F6‚†R’²–b‚†R2æöFT¥2äW'&æôW†6WF–öâ’æ6öFSÓÓÒ$TäôTåB"’&WGW&âµÓ²F‡&÷rS²Ð¢&WGW&â&öÖ—6RæÆÂ†æÖW2æf–ÇFW"‡ƒÓç‚æVæG5v—F‚‚"æ§6öâ"’’ç6÷'B‚’æÖ‡ƒÓçF†—2ævWD&6VÆ–æR‡‚ç6Æ–6RƒÂÓR’’’“°¢Ð¢7–æ2&V6÷&Dö'6W'fVE7FFR†ö'6W'fVC¤§6öâ“¥&öÖ—6SÄ§6öãâ°¢fÆ–FFT6öçG&7B‚$ö'6W'fVE7FFR"Æö'6W'fVB“°¢6öç7B6†÷CÖv—BF†—2ç&ö¦V7BævWE6†÷B…7G&–ær†ö'6W'fVBç6†÷Eö–B’“°¢–b‚6†÷Bæ–×÷'FVEö76WGÇÂ‡6†÷Bæ–×÷'FVEö76WB2§6öâ’æ–BÓÒ†ö'6W'fVBç6÷W&6Uö76WB2§6öâ’æ–B’°¢F‡&÷ræWr&ö¦V7DFFW'&÷"‚$ö'6W'fVE7FFR6÷W&6Uö76WB×W7BÖF6‚6†÷Bæ–×÷'FVEö76WB"“°¢Ð¢–b†ö'6W'fVBæ–çFW&7F–öå÷7FFR’fÆ–FFT6öçG&7B‚%66VæT–çFW&7F–öå7FFR"Æö'6W'fVBæ–çFW&7F–öå÷7FFR“°¢6öç7BFƒÖ¦ö–â‡F†—2æö'6W'fF–öç2Å7G&–ær†ö'6W'fVBæ–B’²"æ§6öâ"“°¢v—BÆö6¶VB‡F†—2ç&ö÷BÆ7–æ2‚“Óç°¢G'’²v—B7FB‡F‚“²F‡&÷ræWr&ö¦V7DFFW'&÷"‚$ö'6W'fVE7FFR”G2&R–Ö×WF&ÆR"“²Ð¢6F6‚†R’²–b†R–ç7Fæ6Vöb&ö¦V7DFFW'&÷"’F‡&÷rS²–b‚†R2æöFT¥2äW'&æôW†6WF–öâ’æ6öFRÓÒ$TäôTåB"’F‡&÷rS²Ð¢v—Bw&—FTö&¦V7B‡F‚Æö'6W'fVB“°¢Ò“°¢&WGW&âö'6W'fVC°¢Ð¢7–æ2vWDö'6W'fVE7FFR†–C§7G&–ær“¥&öÖ—6SÄ§6öãâ°¢6öç7B—FVÓÖv—B&VDö&¦V7B†¦ö–â‡F†—2æö'6W'fF–öç2Æ–B²"æ§6öâ"’“°¢fÆ–FFT6öçG&7B‚$ö'6W'f[-v‹­rëm…éZ²Þ4ÓJãÍ4o+^±É¥¹œ±ÁÉ½Ù¥‘•Èé=‰Í•ÉÙ…Ñ¥½¹AÉ½Ù¥‘•È¤éAÉ½µ¥Í”ñ)Í½¸øì(€€€½¹ÍÐÍ¡½Ðõ…Ý…¥ÐÑ¡¥Ì¹ÁÉ½©•Ð¹•ÑM¡½Ð¡Í¡½Ñ%¤±…ÍÍ•ÐõÍ¡½Ð¹¥µÁ½ÉÑ•‘}…ÍÍ•Ð…Ì)Í½¹ñÕ¹‘•™¥¹•ì(€€€¥˜ ……ÍÍ•Ð¤Ñ¡É½Ü¹•ÜAÉ½©•Ñ…Ñ…ÉÉ½È ‰M¡½Ð¡…Ì¹¼¥µÁ½ÉÑ•‘}…ÍÍ•ÐÑ¼¥¹ÍÁ•Ðˆ¤ì(€€€½¹ÍÐÉ•ÍÕ±Ðõ…Ý…¥ÐÁÉ½Ù¥‘•È¹½‰Í•ÉÙ”¡Í¡½Ð±…ÍÍ•Ð¤ì(€€€¥˜ …É•ÍÕ±ÑññÑåÁ•½˜É•ÍÕ±Ð„ôô‰½‰©•Ðˆ¤Ñ¡É½Ü¹•ÜAÉ½©•Ñ…Ñ…ÉÉ½È ‰=‰Í•ÉÙ…Ñ¥½¹AÉ½Ù¥‘•ÈµÕÍÐÉ•ÑÕÉ¸…¸½‰©•Ðˆ¤ì(€€€½¹ÍÐ½‰Í•ÉÙ•õÉ•ÍÕ±Ð¹½‰Í•ÉÙ•‘}ÍÑ…Ñ”…Ì)Í½¹ñÕ¹‘•™¥¹•ì(€€€¥˜ …½‰Í•ÉÙ•‘ññ½‰Í•ÉÙ•¹•Ù…±Õ…Ñ½É}Ù•ÉÍ¥½¸„ôõÁÉ½Ù¥‘•È¹•Ù…±Õ…Ñ½ÉY•ÉÍ¥½¸¤Ñ¡É½Ü¹•ÜAÉ½©•Ñ…Ñ…ÉÉ½È ‰=‰Í•ÉÙ•ÈµÕÍÐÉ•ÑÕÉ¸½‰Í•ÉÙ•‘}ÍÑ…Ñ”Ý¥Ñ ¥ÑÌ‘•±…É••Ù…±Õ…Ñ½ÉY•ÉÍ¥½¸ˆ¤ì(€€€½¹ÍÐÍ…Ù•õ…Ý…¥ÐÑ¡¥Ì¹É•½É‘=‰Í•ÉÙ•‘MÑ…Ñ”¡½‰Í•ÉÙ•¤ì(€€€É•ÑÕÉ¸Ñ¡¥Ì¹•Ù…±Õ…Ñ”¡Í¡½Ñ%±MÑÉ¥¹œ¡Í…Ù•¹¥¤±í•Ù¥‘•¹”éÉ•ÍÕ±Ð¹•Ù¥‘•¹”üýmuô¤ì(€ô(€…Íå¹Œ•Ù…±Õ…Ñ”¡Í¡½Ñ%éÍÑÉ¥¹œ±½‰Í•ÉÙ•‘%éÍÑÉ¥¹œ±½ÁÑ¥½¹Ìé½¹Ñ¥¹Õ¥ÑåÙ…±Õ…Ñ¥½¹=ÁÑ¥½¹Ìõíô¤éAÉ½µ¥Í”ñ)Í½¸øì(€€€½¹ÍÐÑ½±•É…¹”õ½ÁÑ¥½¹Ì¹Á½Í¥Ñ¥½¹Q½±•É…¹”üüÀ¸ÈÔ±½¹™¥‘•¹”õ½ÁÑ¥½¹Ì¹µ¥¹¥µÕµ½¹™¥‘•¹”üüÀ¸ØÀì(€€€¥˜¡Ñ½±•É…¹”ðÁññ½¹™¥‘•¹”ðÁññ½¹™¥‘•¹”øÄ¤Ñ¡É½Ü¹•ÜÉÉ½È ‰%¹Ù…±¥½¹Ñ¥¹Õ¥Ñä•Ù…±Õ…Ñ¥½¸Ñ¡É•Í¡½±‘Ìˆ¤ì(€€€½¹ÍÐÍ¡½Ðõ…Ý…¥ÐÑ¡¥Ì¹ÁÉ½©•Ð¹•ÑM¡½Ð¡Í¡½Ñ%¤±½‰Í•ÉÙ•õ…Ý…¥ÐÑ¡¥Ì¹•Ñ=‰Í•ÉÙ•‘MÑ…Ñ”¡½‰Í•ÉÙ•‘%¤ì(€€€¥˜¡½‰Í•ÉÙ•¹Í¡½Ñ}¥„ôõÍ¡½Ñ%¤Ñ¡É½Ü¹•ÜAÉ½©•Ñ…Ñ…ÉÉ½È ‰=‰Í•ÉÙ•‘MÑ…Ñ”‰•±½¹ÌÑ¼…¹½Ñ¡•ÈÍ¡½Ðˆ¤ì(€€€½¹ÍÐ‰…Í•±¥¹”õ…Ý…¥ÐÑ¡¥Ì¹•Ñ	…Í•±¥¹”¡MÑÉ¥¹œ¡Í¡½Ð¹Í•¹•}¥¤¤ì(€€€½¹ÍÐÝ½É±õ…Ý…¥ÐÑ¡¥Ì¹ÁÉ½©•Ð¹•Ñ]½É±‘MÑ…Ñ”¡MÑÉ¥¹œ¡Í¡½Ð¹Ý½É±‘}ÍÑ…Ñ•}¥¤¤ì(€€€¥˜¡Ý½É±¹ÍÑ…ÑÕÌ„ôô‰…ÁÁÉ½Ù•ˆ¤Ñ¡É½Ü¹•ÜAÉ½©•Ñ…Ñ…ÉÉ½È ‰Ù…±Õ…Ñ¥½¸É•ÅÕ¥É•Ì…¸…ÁÁÉ½Ù•]½É±‘MÑ…Ñ”ˆ¤ì(€€€½¹ÍÐ‰…Í”õ¹•Ü5…À ¡‰…Í•±¥¹”¹•¹Ñ¥Ñå}Í¹…ÁÍ¡½ÑÌ…Ì)Í½¹mt¤¹µ…À¡àôùmMÑÉ¥¹œ¡à¹•¹Ñ¥Ñå}¥¤±át¤¤ì(€€€½¹ÍÐÕÉÉ•¹Ðõ¹•Ü5…ÀñÍÑÉ¥¹œ±)Í½¸ø ¡Ý½É±¹•¹Ñ¥Ñå}ÍÑ…Ñ•Ì…Ì)Í½¹mt¤¹µ…À¡àôùmMÑÉ¥¹œ¡à¹•¹Ñ¥Ñå}¥¤±át¤¤ì(€€€½¹ÍÐ¥Ñ•µÌõ½‰Í•ÉÙ•¹•¹Ñ¥Ñå}½‰Í•ÉÙ…Ñ¥½¹Ì…Ì)Í½¹mtüýmt±½Õ¹ÑÌõ¹•Ü5…ÀñÍÑÉ¥¹œ±¹Õµ‰•Èø ¤ì(€€€™½È¡½¹ÍÐ¥Ñ•´½˜¥Ñ•µÌ¤½Õ¹ÑÌ¹Í•Ð¡MÑÉ¥¹œ¡¥Ñ•´¹•¹Ñ¥Ñå}¥¤°¡½Õ¹ÑÌ¹•Ð¡MÑÉ¥¹œ¡¥Ñ•´¹•¹Ñ¥Ñå}¥¤¤üüÀ¤¬Ä¤ì(€€€½¹ÍÐ…ÑÕ…°õ¹•Ü5…À¡¥Ñ•µÌ¹µ…À¡àôùmMÑÉ¥¹œ¡à¹•¹Ñ¥Ñå}¥¤±át¤¤ì(€€€½¹ÍÐ¥¹Ñ•É…Ñ¥½¸õ½‰Í•ÉÙ•¹¥¹Ñ•É…Ñ¥½¹}ÍÑ…Ñ”üýíôì(€€€½¹ÍÐÍÁ…Ñ¥…±A…ÉÑ¥¥Á…¹ÑÌô¡¥¹Ñ•É…Ñ¥½¸¹Á…ÉÑ¥¥Á…¹ÑÌüýmt¤…Ì)Í½¹mtì(€€€½¹ÍÐÍÁ…Ñ¥…±%‘ÌõÍÁ…Ñ¥…±A…ÉÑ¥¥Á…¹ÑÌ¹µ…À¡àôùMÑÉ¥¹œ¡à¹•¹Ñ¥Ñå}¥¤¤ì(€€€½¹ÍÐÁ½Í¥Ñ¥½¹Ìõ¹•Ü5…ÀñÍÑÉ¥¹œ±m¹Õµ‰•È±¹Õµ‰•È±¹Õµ‰•Éuñ¹Õ±°ø (€€€€€ÍÁ…Ñ¥…±A…ÉÑ¥¥Á…¹ÑÌ¹µ…À¡àôùmMÑÉ¥¹œ¡à¹•¹Ñ¥Ñå}¥¤±Á½Í¥Ñ¥½¸¡à¹Ý½É±‘}Á½Í¥Ñ¥½¸¥t¤¤ì(€€€½¹ÍÐÙ¥½±…Ñ¥½¹Ìé)Í½¹mtõmt±Á•¹…±Ñ¥•ÌéI•½ÉñÍÑÉ¥¹œ±¹Õµ‰•ÉmtøõíÍ•¹•}Á½ÁÕ±…Ñ¥½¸émt±¥‘•¹Ñ¥Ñäémt±ÍÁ…Ñ¥…°émt±½ÕÑ™¥Ðémt±½¹™¥‘•¹”émt±ÁÉ½ÁÌémt±…é”émt±‘¥…±½Õ”émt±…Ñ¥½¸émuôì(€€€½¹ÍÐÁ½±¥äô¡Í¡½Ð¹½¹Ñ¥¹Õ¥Ñå}Á½±¥äüýíô¤…Ì)Í½¸ì(€€€½¹ÍÐ…Ñ•Ìõ¹•ÜM•ÐñÍÑÉ¥¹œø¡Á½±¥ä¹¡…É‘}…Ñ•Ìüýl‰µ¥ÍÍ¥¹}•áÁ•Ñ•‘}•¹Ñ¥Ñäˆ°‰‘ÕÁ±¥…Ñ•}•¹Ñ¥Ñäˆ°‰‘ÕÁ±¥…Ñ•}ÍÁ…Ñ¥…±}ÑÉ…¬ˆ°‰Õ¹•áÁ•Ñ•‘}•¹Ñ¥Ñäˆ°‰ÍÁ…Ñ¥…±}Á½Í¥Ñ¥½¹}‘É¥™Ðˆ°‰¥‘•¹Ñ¥Ñå}µ¥Íµ…Ñ ˆ°‰½ÕÑ™¥Ñ}µ¥Íµ…Ñ ˆ°‰ÁÉ½Á}ÍÑ…Ñ•}µ¥Íµ…Ñ ˆ°‰…µ•É…}…á¥Í}É½ÍÍ¥¹œˆ°‰Í•¹•}•¹Ù¥É½¹µ•¹Ñ}‘É¥™Ð‰t¤ì(€€€½¹ÍÐÝ•¥¡ÐéI•½ÉñÍÑÉ¥¹œ±¹Õµ‰•Èøõí¥¹™¼èÀ±±½ÜèÀ¸ÀÔ±µ•‘¥Õ´èÀ¸ÄÀ±¡¥ èÀ¸ÈÀ±É¥Ñ¥…°èÀ¸ÌÕôì(€€€½¹ÍÐ…‘ô¡½‘”éÍÑÉ¥¹œ±‘¥µ•¹Í¥½¸éÍÑÉ¥¹žË]¢ë\ºÛazV¬·4Ò‡øóMÊ×¬{(base.get(id)?.name??id)} is missing from the observed shot.`);
+/** Local-first scene population baselines and observed continuity evaluation. */
+import { randomUUID } from "node:crypto";
+import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join } from "node:path";
+import { validateContract } from "./index.js";
+import { LocalProject, ProjectDataError } from "./project.js";
+type Json = Record<string, any>;
+const now=():string=>new Date().toISOString();
+function stable(value:any):string {
+  if(Array.isArray(value)) return "["+value.map(stable).join(",")+"]";
+  if(value&&typeof value==="object") return "{"+Object.keys(value).sort().map(k=>JSON.stringify(k)+":"+stable(value[k])).join(",")+"}";
+  return JSON.stringify(value);
+}
+function position(v:any):[number,number,number]|null {
+  if(!v||!["x","y","z"].every(k=>typeof v[k]==="number")) return null;
+  return [v.x,v.y,v.z];
+}
+async function readObject(path:string):Promise<Json> {
+  const v:unknown=JSON.parse(await readFile(path,"utf8"));
+  if(!v||typeof v!=="object"||Array.isArray(v)) throw new ProjectDataError("Expected JSON object: "+path);
+  return v as Json;
+}
+async function writeObject(path:string,value:Json):Promise<void> {
+  await mkdir(dirname(path),{recursive:true});
+  const temp=join(dirname(path),`.${randomUUID()}.tmp`);
+  try { await writeFile(temp,JSON.stringify(value,null,2)+"\n",{encoding:"utf8",flag:"wx"}); await rename(temp,path); }
+  catch { await rm(temp,{force:true}); throw new ProjectDataError("Could not persist continuity data: "+path); }
+}
+async function locked<T>(root:string,task:()=>Promise<T>):Promise<T> {
+  await mkdir(root,{recursive:true});
+  const path=join(root,".write.lock"),deadline=Date.now()+3000;
+  let handle:Awaited<ReturnType<typeof open>>|undefined;
+  while(!handle) {
+    try { handle=await open(path,"wx",0o600); await handle.writeFile(String(process.pid)); }
+    catch(e) {
+      if((e as NodeJS.ErrnoException).code!=="EEXIST") throw e;
+      if(Date.now()>=deadline) throw new ProjectDataError("Timed out waiting for project lock");
+      await new Promise(r=>setTimeout(r,50));
+    }
+  }
+  try { return await task(); } finally { await handle.close(); await rm(path,{force:true}); }
+}
+export interface ObservationProvider {
+  readonly evaluatorVersion:string;
+  observe(shot:Json,sourceAsset:Json):Promise<{observed_state:Json;evidence?:Json[]}>;
+}
+export interface ContinuityEvaluationOptions {
+  positionTolerance?:number; minimumConfidence?:number; evidence?:Json[];
+}
+export class ContinuityPipeline {
+  private readonly root:string;
+  private readonly baselines:string;
+  private readonly observations:string;
+  private readonly reports:string;
+  constructor(readonly project:LocalProject) {
+    this.root=project.metadataPath;
+    this.baselines=join(this.root,"continuity","baselines");
+    this.observations=join(this.root,"observed-states");
+    this.reports=join(this.root,"continuity","reports");
+  }
+  async createBaseline(sceneId:string,shotId:string,interaction:Json,approvedBy:string):Promise<Json> {
+    await this.project.getScene(sceneId);
+    const shot=await this.project.getShot(shotId);
+    if(shot.scene_id!==sceneId) throw new ProjectDataError("Establishing shot belongs to another scene");
+    const world=await this.project.getWorldState(String(shot.world_state_id));
+    if(world.status!=="approved") throw new ProjectDataError("Baseline requires an approved WorldState");
+    if(!approvedBy.trim()) throw new ProjectDataError("approvedBy is required");
+    validateContract("SceneInteractionState",interaction);
+    const people=interaction.participants as Json[],ids=people.map(x=>String(x.entity_id));
+    if(new Set(ids).size!==ids.length) throw new ProjectDataError("Baseline participants must be unique");
+    if(ids.some(id=>!(shot.entity_ids as string[]).includes(id))) throw new ProjectDataError("All baseline participants must be in establishing shot entity_ids");
+    const states=new Map((world.entity_states as Json[]).map(x=>[String(x.entity_id),x]));
+    const snapshots:Json[]=[];
+    for(const person of people) {
+      const id=String(person.entity_id),state=states.get(id);
+      if(!state) throw new ProjectDataError(`Baseline participant ${id} is absent from WorldState`);
+      const pos=position(person.world_position);
+      if(!pos) throw new ProjectDataError(`Baseline participant ${id} requires world_position`);
+      const entity=await this.project.getEntity(id);
+      snapshots.push({entity_id:id,entity_type:entity.entity_type,name:entity.name,visual_traits:entity.visual_traits,
+        outfit_id:state.outfit_id??entity.default_outfit_id??null,state:state.state??{},
+        world_position:{x:pos[0],y:pos[1],z:pos[2]}});
+    }
+    const baseline:Json={id:randomUUID(),project_id:(await this.project.getProject()).id,
+      scene_id:sceneId,establishing_shot_id:shotId,world_state_id:world.id,created_at:now(),
+      approved_by:approvedBy.trim(),interaction_state:interaction,entity_snapshots:snapshots,
+      scene_snapshot:await this.project.getScene(sceneId)};
+    validateContract("SceneContinuityBaseline",baseline);
+    const path=join(this.baselines,sceneId+".json");
+    await locked(this.root,async()=>{
+      try { await stat(path); throw new ProjectDataError("Scene baseline is immutable once created"); }
+      catch(e) { if(e instanceof ProjectDataError) throw e; if((e as NodeJS.ErrnoException).code!=="ENOENT") throw e; }
+      await writeObject(path,baseline);
+    });
+    return baseline;
+  }
+  async getBaseline(sceneId:string):Promise<Json> {
+    const item=await readObject(join(this.baselines,sceneId+".json"));
+    validateContract("SceneContinuityBaseline",item);
+    if(item.scene_id!==sceneId||item.project_id!==(await this.project.getProject()).id) throw new ProjectDataError("Baseline identity mismatch");
+    return item;
+  }
+  async listBaselines():Promise<Json[]> {
+    let names:string[];
+    try { names=await (await import("node:fs/promises")).readdir(this.baselines); }
+    catch(e) { if((e as NodeJS.ErrnoException).code==="ENOENT") return []; throw e; }
+    return Promise.all(names.filter(x=>x.endsWith(".json")).sort().map(x=>this.getBaseline(x.slice(0,-5))));
+  }
+  async recordObservedState(observed:Json):Promise<Json> {
+    validateContract("ObservedState",observed);
+    const shot=await this.project.getShot(String(observed.shot_id));
+    if(!shot.imported_asset||(shot.imported_asset as Json).id!==(observed.source_asset as Json).id) {
+      throw new ProjectDataError("ObservedState source_asset must match shot.imported_asset");
+    }
+    if(observed.interaction_state) validateContract("SceneInteractionState",observed.interaction_state);
+    const path=join(this.observations,String(observed.id)+".json");
+    await locked(this.root,async()=>{
+      try { await stat(path); throw new ProjectDataError("ObservedState IDs are immutable"); }
+      catch(e) { if(e instanceof ProjectDataError) throw e; if((e as NodeJS.ErrnoException).code!=="ENOENT") throw e; }
+      await writeObject(path,observed);
+    });
+    return observed;
+  }
+  async getObservedState(id:string):Promise<Json> {
+    const item=await readObject(join(this.observations,id+".json"));
+    validateContract("ObservedState",item);
+    if(item.id!==id) throw new ProjectDataError("ObservedState identity mismatch");
+    return item;
+  }
+  async listObservedStates(shotId?:string):Promise<Json[]> {
+    let names:string[];
+    try { names=await (await import("node:fs/promises")).readdir(this.observations); }
+    catch(e) { if((e as NodeJS.ErrnoException).code==="ENOENT") return []; throw e; }
+    const items=await Promise.all(names.filter(x=>x.endsWith(".json")).sort().map(x=>this.getObservedState(x.slice(0,-5))));
+    return items.filter(x=>shotId===undefined||x.shot_id===shotId);
+  }
+  async inspect(shotId:string,provider:ObservationProvider):Promise<Json> {
+    const shot=await this.project.getShot(shotId),asset=shot.imported_asset as Json|undefined;
+    if(!asset) throw new ProjectDataError("Shot has no imported_asset to inspect");
+    const result=await provider.observe(shot,asset);
+    if(!result||typeof result!=="object") throw new ProjectDataError("ObservationProvider must return an object");
+    const observed=result.observed_state as Json|undefined;
+    if(!observed||observed.evaluator_version!==provider.evaluatorVersion) throw new ProjectDataError("Observer must return observed_state with its declared evaluatorVersion");
+    const saved=await this.recordObservedState(observed);
+    return this.evaluate(shotId,String(saved.id),{evidence:result.evidence??[]});
+  }
+  async evaluate(shotId:string,observedId:string,options:ContinuityEvaluationOptions={}):Promise<Json> {
+    const tolerance=options.positionTolerance??0.25,confidence=options.minimumConfidence??0.60;
+    if(tolerance<0||confidence<0||confidence>1) throw new Error("Invalid continuity evaluation thresholds");
+    const shot=await this.project.getShot(shotId),observed=await this.getObservedState(observedId);
+    if(observed.shot_id!==shotId) throw new ProjectDataError("ObservedState belongs to another shot");
+    const baseline=await this.getBaseline(String(shot.scene_id));
+    const world=await this.project.getWorldState(String(shot.world_state_id));
+    if(world.status!=="approved") throw new ProjectDataError("Evaluation requires an approved WorldState");
+    const base=new Map((baseline.entity_snapshots as Json[]).map(x=>[String(x.entity_id),x]));
+    const current=new Map<string,Json>((world.entity_states as Json[]).map(x=>[String(x.entity_id),x]));
+    const items=observed.entity_observations as Json[]??[],counts=new Map<string,number>();
+    for(const item of items) counts.set(String(item.entity_id),(counts.get(String(item.entity_id))??0)+1);
+    const actual=new Map(items.map(x=>[String(x.entity_id),x]));
+    const interaction=observed.interaction_state??{};
+    const spatialParticipants=(interaction.participants??[]) as Json[];
+    const spatialIds=spatialParticipants.map(x=>String(x.entity_id));
+    const positions=new Map<string,[number,number,number]|null>(
+      spatialParticipants.map(x=>[String(x.entity_id),position(x.world_position)]));
+    const violations:Json[]=[],penalties:Record<string,number[]>={scene_population:[],identity:[],spatial:[],outfit:[],confidence:[],props:[],gaze:[],dialogue:[],action:[]};
+    const policy=(shot.continuity_policy??{}) as Json;
+    const gates=new Set<string>(policy.hard_gates??["missing_expected_entity","duplicate_entity","duplicate_spatial_track","unexpected_entity","spatial_position_drift","identity_mismatch","outfit_mismatch","prop_state_mismatch","camera_axis_crossing","scene_environment_drift"]);
+    const weight:Record<string,number>={info:0,low:0.05,medium:0.10,high:0.20,critical:0.35};
+    const add=(code:string,dimension:string,severity:string,message:string)=>{
+      const hard=gates.has(code),level=hard?"critical":severity;
+      violations.push({code,dimension,severity:level,message,hard_gate:hard});
+      (penalties[dimension]??(penalties[dimension]=[])).push(weight[level]);
+    };
+    const required=new Set<string>(shot.entity_ids as string[]);
+    for(const id of required) {
+      if(!base.has(id)) add("unregistered_scene_entity","scene_population","high",`Shot entity ${id} is not in the scene baseline.`);
+      else if(!actual.has(id)) add("missing_expected_entity","scene_population","high",`Expected entity ${(base.get(id)?.name??id)} is missing from the observed shot.`);
     }
     for(const [id,count] of counts) {
       if(count>1) add("duplicate_entity","identity","high",`Entity ${id} was detected ${count} times.`);

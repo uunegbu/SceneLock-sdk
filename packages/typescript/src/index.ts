@@ -1,151 +1,206 @@
-²×hº×.¶Ø^•«-ãM4¡ş<ÓFòµë[[JÈš[XYÙH‹šY[È‹˜]Y[È‹™Øİ[Y[—JKˆ\šNˆ›Û‘[\Tİš[™ÔØÚ[XKˆZ[YWİ\Nˆ›Û‘[\Tİš[™ÔØÚ[XK›Ü[Û˜[
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import Ajv2020 from "ajv/dist/2020.js";
+import addFormats from "ajv-formats";
+import { z } from "zod";
 
-KˆÚLMˆ‹œİš[™Ê
-Kœ™YÙ^
-×–ØKYŒNW^ÍIÊK›Ü[Û˜[
+/** Canonical wire version for the initial public SceneLock contracts. */
+export const SCHEMA_VERSION = "1.0.0" as const;
 
-KˆÚYˆ‹›[X™\Š
-Kš[
+export const UUIDSchema = z.string().uuid();
+export const DateTimeSchema = z.string().datetime({ offset: true });
+export const NonEmptyStringSchema = z.string().min(1);
 
-KœÜÚ]]™J
-K›Ü[Û˜[
+export const AssetReferenceSchema = z.object({
+  id: UUIDSchema,
+  kind: z.enum(["image", "video", "audio", "document"]),
+  uri: NonEmptyStringSchema,
+  mime_type: NonEmptyStringSchema.optional(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  width: z.number().int().positive().optional(),
+  height: z.number().int().positive().optional(),
+  duration_seconds: z.number().nonnegative().optional(),
+  metadata: z.record(z.string(), z.unknown()).optional()
+}).strict();
 
-KˆZYÚˆ‹›[X™\Š
-Kš[
+export const ProjectStateSchema = z.object({
+  id: UUIDSchema,
+  name: NonEmptyStringSchema,
+  description: z.string().nullable().optional(),
+  schema_version: z.literal(SCHEMA_VERSION),
+  created_at: DateTimeSchema,
+  updated_at: DateTimeSchema,
+  entity_ids: z.array(UUIDSchema),
+  scene_ids: z.array(UUIDSchema),
+  current_world_state_id: UUIDSchema
+}).strict();
 
-KœÜÚ]]™J
-K›Ü[Û˜[
+export const ShotIntentSchema = z.object({
+  action: NonEmptyStringSchema,
+  dialogue: z.array(z.object({
+    speaker_entity_id: UUIDSchema,
+    text: z.string(),
+    delivery: z.string().nullable().optional()
+  }).strict()).optional(),
+  blocking: z.array(z.object({
+    entity_id: UUIDSchema,
+    action: NonEmptyStringSchema,
+    position: z.string().nullable().optional()
+  }).strict()).optional(),
+  camera: z.object({
+    shot_type: z.string().nullable().optional(),
+    movement: z.string().nullable().optional(),
+    angle: z.string().nullable().optional(),
+    axis: z.string().nullable().optional()
+  }).passthrough().optional(),
+  gaze: z.array(z.object({
+    entity_id: UUIDSchema,
+    target_entity_id: UUIDSchema.nullable().optional(),
+    target_description: z.string().nullable().optional()
+  }).strict()).optional(),
+  intentional_changes: z.array(z.object({
+    target: NonEmptyStringSchema,
+    change: NonEmptyStringSchema,
+    reason: z.string().nullable().optional()
+  }).strict()).optional(),
+  notes: z.array(NonEmptyStringSchema).optional()
+}).strict();
 
-Kˆ\˜][Û—ÜÙXÛÛ™Îˆ‹›[X™\Š
-K››Û›™YØ]]™J
-K›Ü[Û˜[
+export const InteractionParticipantSchema = z.object({
+  entity_id: UUIDSchema,
+  role: z.enum(["speaker", "listener", "observer", "participant"]),
+  screen_position: z.enum(["far_left", "left", "center", "right", "far_right", "off_screen"]).optional(),
+  world_position: z.object({ x: z.number(), y: z.number(), z: z.number() }).strict().nullable().optional(),
+  body_orientation: z.string().nullable().optional(),
+  head_orientation: z.string().nullable().optional(),
+  gaze_target: z.string().nullable().optional(),
+  movement: z.string().nullable().optional()
+}).strict();
 
-KˆY]Y]Nˆ‹œ™XÛÜ™
-‹œİš[™Ê
-K‹[šÛ›İÛŠ
-JK›Ü[Û˜[
+export const SceneInteractionStateSchema = z.object({
+  participants: z.array(InteractionParticipantSchema),
+  camera_axis: z.string().nullable().optional(),
+  camera_side: z.enum(["A", "B", "crossing", "unknown"]).nullable().optional(),
+  screen_direction: z.enum(["left_to_right", "right_to_left", "static", "unknown"]).nullable().optional(),
+  intentional_axis_crossing: z.boolean().default(false),
+  notes: z.array(NonEmptyStringSchema).optional()
+}).strict();
 
-BŸJKœİšXİ
+export type AssetReference = z.infer<typeof AssetReferenceSchema>;
+export type ProjectState = z.infer<typeof ProjectStateSchema>;
+export type ShotIntent = z.infer<typeof ShotIntentSchema>;
+export type SceneInteractionState = z.infer<typeof SceneInteractionStateSchema>;
 
-NÂ‚™^ÜÛÛœİ›Ú™Xİİ]TØÚ[XHH‹›Øš™Xİ
-ÂˆYˆURQØÚ[XKˆ˜[YNˆ›Û‘[\Tİš[™ÔØÚ[XKˆ\ØÜš\[Ûˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
+export type ContractName =
+  | "AssetReference" | "EntityBible" | "WorldState" | "SceneState"
+  | "SceneInteractionState" | "SceneContinuityBaseline" | "ShotIntent" | "ShotRequest"
+  | "ObservedState" | "VisualEvidence" | "ContinuityReport"
+  | "PromptCompilation" | "StateTransition" | "ProjectState" | "ProjectBundle";
 
-KˆØÚ[XWİ™\œÚ[Ûˆ‹›]\˜[
-ĞÒSPWÕ‘T”ÒSÓŠKˆÜ™X]YØ]ˆ]U[YTØÚ[XKˆ\]YØ]ˆ]U[YTØÚ[XKˆ[]WÚYÎˆ‹˜\œ˜^JURQØÚ[XJKˆØÙ[™WÚYÎˆ‹˜\œ˜^JURQØÚ[XJKˆİ\œ™[İÛÜ›Üİ]WÚYˆURQØÚ[XBŸJKœİšXİ
+const contractNames: ContractName[] = [
+  "AssetReference", "EntityBible", "WorldState", "SceneState",
+  "SceneInteractionState", "SceneContinuityBaseline", "ShotIntent", "ShotRequest", "ObservedState",
+  "VisualEvidence", "ContinuityReport", "PromptCompilation",
+  "StateTransition", "ProjectState", "ProjectBundle"
+];
 
-NÂ‚™^ÜÛÛœİÚİ[[ØÚ[XHH‹›Øš™Xİ
-ÂˆXİ[Ûˆ›Û‘[\Tİš[™ÔØÚ[XKˆX[ÙİYNˆ‹˜\œ˜^J‹›Øš™Xİ
-ÂˆÜXZÙ\—Ù[]WÚYˆURQØÚ[XKˆ^ˆ‹œİš[™Ê
-Kˆ[]™\Nˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
+type SchemaValidator = {
+  (data: unknown): boolean;
+  errors?: Array<{ instancePath?: string; message?: string }>;
+};
+type AjvRuntime = {
+  addSchema(schema: unknown): void;
+  compile(schema: unknown): SchemaValidator;
+};
+const Ajv2020Constructor = Ajv2020 as unknown as new (options: { allErrors: boolean; strict: boolean }) => AjvRuntime;
+const addFormatsPlugin = addFormats as unknown as (ajv: AjvRuntime) => void;
+const ajv = new Ajv2020Constructor({ allErrors: true, strict: false });
+addFormatsPlugin(ajv);
+const contractValidators = new Map<ContractName, SchemaValidator>();
 
-BˆJKœİšXİ
+function loadCanonicalValidators(): void {
+  const directory = resolve(dirname(fileURLToPath(import.meta.url)), "../contracts/v1");
+  const shared = JSON.parse(readFileSync(resolve(directory, "shared.schema.json"), "utf8"));
+  ajv.addSchema(shared);
+  for (const name of contractNames) {
+    const schema = JSON.parse(readFileSync(resolve(directory, name + ".schema.json"), "utf8"));
+    contractValidators.set(name, ajv.compile(schema));
+  }
+}
 
-JK›Ü[Û˜[
+loadCanonicalValidators();
 
-Kˆ›ØÚÚ[™Îˆ‹˜\œ˜^J‹›Øš™Xİ
-Âˆ[]WÚYˆURQØÚ[XKˆXİ[Ûˆ›Û‘[\Tİš[™ÔØÚ[XKˆÜÚ][Ûˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
+/** Zod checks the payload boundary; Draft 2020-12 enforces the complete nested contract. */
+export function validateContract(name: ContractName, payload: unknown): unknown {
+  const root = z.record(z.string(), z.unknown()).parse(payload);
+  const validate = contractValidators.get(name);
+  if (!validate) throw new Error("No validator registered for " + name);
+  if (!validate(root)) {
+    const details = (validate.errors ?? [])
+      .map((error) => (error.instancePath || "/") + ": " + (error.message ?? "invalid"))
+      .join("; ");
+    throw new Error("Invalid " + name + " payload: " + details);
+  }
 
-BˆJKœİšXİ
+  const invariantErrors: string[] = [];
+  if (name === "EntityBible") {
+    const traits = root.visual_traits as Record<string, unknown>;
+    if (traits?.kind !== root.entity_type) {
+      invariantErrors.push("visual_traits.kind must match entity_type");
+    }
+    const outfits = Array.isArray(root.outfits) ? root.outfits as Array<Record<string, unknown>> : [];
+    const outfitIds = new Set(outfits.map((outfit) => outfit.id));
+    if (root.default_outfit_id !== undefined && root.default_outfit_id !== null && !outfitIds.has(root.default_outfit_id)) {
+      invariantErrors.push("default_outfit_id must reference an outfit in outfits");
+    }
+  } else if (name === "ShotRequest") {
+    const dependencies = Array.isArray(root.depends_on_shot_ids) ? root.depends_on_shot_ids as unknown[] : [];
+    const entities = Array.isArray(root.entity_ids) ? root.entity_ids as unknown[] : [];
+    if (dependencies.includes(root.id)) invariantErrors.push("a shot cannot depend on itself");
+    if (new Set(entities).size !== entities.length) invariantErrors.push("entity_ids must not contain duplicates");
+    if (new Set(dependencies).size !== dependencies.length) invariantErrors.push("depends_on_shot_ids must not contain duplicates");
+  } else if (name === "ContinuityReport") {
+    const violations = Array.isArray(root.violations) ? root.violations as Array<Record<string, unknown>> : [];
+    const hardFailure = violations.some((item) => item.hard_gate === true && item.severity === "critical");
+    if (hardFailure && root.decision === "pass") {
+      invariantErrors.push("a critical hard-gate violation cannot have decision=pass");
+    }
+  } else if (name === "StateTransition") {
+    if (root.status === "approved" && (!root.approved_at || !root.approved_by)) {
+      invariantErrors.push("an approved transition requires approved_at and approved_by");
+    }
+  }
+  if (invariantErrors.length > 0) {
+    throw new Error("Invalid " + name + " payload: " + invariantErrors.join("; "));
+  }
+  return root;
+}
 
-JK›Ü[Û˜[
+export {
+  LocalProject,
+  SceneLockError,
+  ProjectNotFoundError,
+  ProjectAlreadyExistsError,
+  ProjectDataError,
+  ProjectLockTimeoutError,
+  EntityNotFoundError,
+  EntityAlreadyExistsError,
+  EntityInUseError,
+  createProject,
+  openProject,
+  listProjects
+} from "./project.js";
 
-KˆØ[Y\˜Nˆ‹›Øš™Xİ
-ÂˆÚİİ\Nˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-Kˆ[İ™[Y[ˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-Kˆ[™ÛNˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-Kˆ^\Îˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-BˆJKœ\Üİ›İYÚ
-
-K›Ü[Û˜[
-
-KˆØ^™Nˆ‹˜\œ˜^J‹›Øš™Xİ
-Âˆ[]WÚYˆURQØÚ[XKˆ\™Ù]Ù[]WÚYˆURQØÚ[XK›[X›J
-K›Ü[Û˜[
-
-Kˆ\™Ù]Ù\ØÜš\[Ûˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-BˆJKœİšXİ
-
-JK›Ü[Û˜[
-
-Kˆ[[[Û˜[ØÚ[™Ù\Îˆ‹˜\œ˜^J‹›Øš™Xİ
-Âˆ\™Ù]ˆ›Û‘[\Tİš[™ÔØÚ[XKˆÚ[™ÙNˆ›Û‘[\Tİš[™ÔØÚ[XKˆ™X\ÛÛˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-BˆJKœİšXİ
-
-JK›Ü[Û˜[
-
-Kˆ›İ\Îˆ‹˜\œ˜^J›Û‘[\Tİš[™ÔØÚ[XJK›Ü[Û˜[
-
-BŸJKœİšXİ
-
-NÂ‚™^ÜÛÛœİ[\˜Xİ[Û”\XÚ\[ØÚ[XHH‹›Øš™Xİ
-Âˆ[]WÚYˆURQØÚ[XKˆ›ÛNˆ‹™[[JÈœÜXZÙ\ˆ‹›\İ[™\ˆ‹›ØœÙ\™\ˆ‹œ\XÚ\[—JKˆØÜ™Y[—ÜÜÚ][Ûˆ‹™[[JÈ™˜\—ÛY‹›Y‹˜Ù[\ˆ‹œšYÚ‹™˜\—ÜšYÚ‹›Ù™—ÜØÜ™Y[ˆ—JK›Ü[Û˜[
-
-KˆÛÜ›ÜÜÚ][Ûˆ‹›Øš™Xİ
-Èˆ‹›[X™\Š
-KNˆ‹›[X™\Š
-Kˆ‹›[X™\Š
-HJKœİšXİ
-
-K›[X›J
-K›Ü[Û˜[
-
-Kˆ›ÙWÛÜšY[][Ûˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-KˆXYÛÜšY[][Ûˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-KˆØ^™Wİ\™Ù]ˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-Kˆ[İ™[Y[ˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-BŸJKœİšXİ
-
-NÂ‚™^ÜÛÛœİØÙ[™R[\˜Xİ[Û”İ]TØÚ[XHH‹›Øš™Xİ
-Âˆ\XÚ\[Îˆ‹˜\œ˜^J[\˜Xİ[Û”\XÚ\[ØÚ[XJKˆØ[Y\˜WØ^\Îˆ‹œİš[™Ê
-K›[X›J
-K›Ü[Û˜[
-
-KˆØ[Y\˜WÜÚYNˆ‹™[[JÈH‹ˆ‹˜Ü›ÜÜÚ[™È‹[šÛ›İÛˆ—JK›[X›J
-K›Ü[Û˜[
-
-KˆØÜ™Y[—Ù\™Xİ[Ûˆ‹™[[JÈ›Yİ×ÜšYÚ‹œšYÚİ×ÛY‹œİ]XÈ‹[šÛ›İÛˆ—JK›[X›J
-K›Ü[Û˜[
-
-Kˆ[[[Û˜[Ø^\×ØÜ›ÜÜÚ[™Îˆ‹˜›ÛÛX[Š
-K™Y˜][
-˜[ÙJKˆ›İ\Îˆ‹˜\œ˜^J›Û‘[\Tİš[™ÔØÚ[XJK›Ü[Û˜[
-
-BŸJKœİšXİ
-
-NÂ‚™^Ü\H\ÜÙ]™Y™\™[˜ÙHH‹š[™™\\[Ùˆ\ÜÙ]™Y™\™[˜ÙTØÚ[XOÂ™^Ü\H›Ú™Xİİ]HH‹š[™™\,µÚ.µË­¶¥jËxÓM(4Ñ¼­zÆT–çFW&7F–öå7FFR"Â%66VæT6öçF–çV—G”&6VÆ–æR"Â%6†÷D–çFVçB"Â%6†÷E&WVW7B"Â$ö'6W'fVE7FFR"À¢%f—7VÄWf–FVæ6R"Â$6öçF–çV—G•&W÷'B"Â%&ö×D6ö×–ÆF–öâ"À¢%7FFUG&ç6—F–öâ"Â%&ö¦V7E7FFR"Â%&ö¦V7D'VæFÆR ¥Ó° §G—R66†VÖfÆ–FF÷"Ò°¢†FF¢Væ¶æ÷vâ“¢&ööÆVã°¢W'&÷'3ó¢'&“Ç²–ç7Fæ6UFƒó¢7G&–æs²ÖW76vSó¢7G&–ærÓã°§Ó°§G—R§e'VçF–ÖRÒ°¢FE66†VÖ‡66†VÖ¢Væ¶æ÷vâ“¢fö–C°¢6ö×–ÆR‡66†VÖ¢Væ¶æ÷vâ“¢66†VÖfÆ–FF÷#°§Ó°¦6öç7B§c##6öç7G'V7F÷"Ò§c##2Væ¶æ÷vâ2æWr†÷F–öç3¢²ÆÄW'&÷'3¢&ööÆVã²7G&–7C¢&ööÆVâÒ’Óâ§e'VçF–ÖS°¦6öç7BFDf÷&ÖG5ÇVv–âÒFDf÷&ÖG22Væ¶æ÷vâ2†§c¢§e'VçF–ÖR’Óâfö–C°¦6öç7B§bÒæWr§c##6öç7G'V7F÷"‡²ÆÄW'&÷'3¢G'VRÂ7G&–7C¢fÇ6RÒ“°¦FDf÷&ÖG5ÇVv–â†§b“°¦6öç7B6öçG&7EfÆ–FF÷'2ÒæWrÖÄ6öçG&7DæÖRÂ66†VÖfÆ–FF÷#â‚“° ¦gVæ7F–öâÆöD6æöæ–6ÅfÆ–FF÷'2‚“¢fö–B°¢6öç7BF—&V7F÷'’Ò&W6öÇfR†F—&æÖR†f–ÆUU$ÅFõF‚†–×÷'BæÖWFçW&Â’’Â"ââö6öçG&7G2÷c"“°¢6öç7B6†&VBÒ¥4ôâç'6R‡&VDf–ÆU7–æ2‡&W6öÇfR†F—&V7F÷'’Â'6†&VBç66†VÖæ§6öâ"’Â'WFc‚"’“°¢§bæFE66†VÖ‡6†&VB“°¢f÷"†6öç7BæÖRöb6öçG&7DæÖW2’°¢6öç7B66†VÖÒ¥4ôâç'6R‡&VDf–ÆU7–æ2‡&W6öÇfR†F—&V7F÷'’ÂæÖR²"ç66†VÖæ§6öâ"’Â'WFc‚"’“°¢6öçG&7EfÆ–FF÷'2ç6WB†æÖRÂ§bæ6ö×–ÆR‡66†VÖ’“°¢Ğ§Ğ ¦ÆöD6æöæ–6ÅfÆ–FF÷'2‚“° ¢ò¢¢¦öB6†V6·2F†R–ÆöB&÷VæF'“²G&gB##Ó"Væf÷&6W2F†R6ö×ÆWFRæW7FVB6öçG&7Bâ¢ğ¦W‡÷'BgVæ7F–öâfÆ–FFT6öçG&7B†æÖS¢6öçG&7DæÖRÂ–ÆöC¢Væ¶æ÷vâ“¢Væ¶æ÷vâ°¢6öç7B&ö÷BÒ¢ç&V6÷&B‡¢ç7G&–ær‚’Â¢çVæ¶æ÷vâ‚’’ç'6R‡–ÆöB“°¢6öç7BfÆ–FFRÒ6öçG&7EfÆ–FF÷'2ævWB†æÖR“°¢–b‚fÆ–FFR’F‡&÷ræWrW'&÷"‚$æòfÆ–FF÷"&Vv—7FW&VBf÷""²æÖR“°¢–b‚fÆ–FFR‡&ö÷B’’°¢6öç7BFWF–Ç2Ò‡fÆ–FFRæW'&÷'2óòµÒ¢æÖ‚†W'&÷"’Óâ†W'&÷"æ–ç7Fæ6UF‚ÇÂ"ò"’²#¢"²†W'&÷"æÖW76vRóò&–çfÆ–B"’¢æ¦ö–â‚#²"“°¢F‡&÷ræWrW'&÷"‚$–çfÆ–B"²æÖR²"–ÆöC¢"²FWF–Ç2“°¢Ğ ¢6öç7B–çf&–çDW'&÷'3¢7G&–æuµÒÒµÓ°¢–b†æÖRÓÓÒ$VçF—G”&–&ÆR"’°¢6öç7BG&—G2Ò&ö÷Bçf—7VÅ÷G&—G22&V6÷&CÇ7G&–ærÂVæ¶æ÷vãã°¢–b‡G&—G3òæ¶–æBÓÒ&ö÷BæVçF—G•÷G—R’°¢–çf&–çDW'&÷'2çW6‚‚'f—7VÅ÷G&—G2æ¶–æB×W7BÖF6‚VçF—G•÷G—R"“°¢Ğ¢6öç7B÷WFf—G2Ò'&’æ—4'&’‡&ö÷Bæ÷WFf—G2’ò&ö÷Bæ÷WFf—G22'&“Å&V6÷&CÇ7G&–ærÂVæ¶æ÷vããâ¢µÓ°¢6öç7B÷WFf—D–G2ÒæWr6WB†÷WFf—G2æÖ‚†÷WFf—B’Óâ÷WFf—Bæ–B’“°¢–b‡&ö÷BæFVfVÇEö÷WFf—Eö–BÓÒVæFVf–æVBbb&ö÷BæFVfVÇEö÷WFf—Eö–BÓÒçVÆÂbb÷WFf—D–G2æ†2‡&ö÷BæFVfVÇEö÷WFf—Eö–B’’°¢–çf&–çDW'&÷'2çW6‚‚&FVfVÇEö÷WFf—Eö–B×W7B&VfW&Væ6Râ÷WFf—B–â÷WFf—G2"“°¢Ğ¢ÒVÇ6R–b†æÖRÓÓÒ%6†÷E&WVW7B"’°¢6öç7BFWVæFVæ6–W2Ò'&’æ—4'&’‡&ö÷BæFWVæG5ööå÷6†÷Eö–G2’ò&ö÷BæFWVæG5ööå÷6†÷Eö–G22Væ¶æ÷våµÒ¢µÓ°¢6öç7BVçF—F–W2Ò'&’æ—4'&’‡&ö÷BæVçF—G•ö–G2’ò&ö÷BæVçF—G•ö–G22Væ¶æ÷våµÒ¢µÓ°¢–b†FWVæFVæ6–W2æ–æ6ÇVFW2‡&ö÷Bæ–B’’–çf&–çDW'&÷'2çW6‚‚&6†÷B6ææ÷BFWVæBöâ—G6VÆb"“°¢–b†æWr6WB†VçF—F–W2’ç6—¦RÓÒVçF—F–W2æÆVæwF‚’–çf&–çDW'&÷'2çW6‚‚&VçF—G•ö–G2×W7Bæ÷B6öçF–âGWÆ–6FW2"“°¢–b†æWr6WB†FWVæFVæ6–W2’ç6—¦RÓÒFWVæFVæ6–W2æÆVæwF‚’–çf&–çDW'&÷'2çW6‚‚&FWVæG5ööå÷6†÷Eö–G2×W7Bæ÷B6öçF–âGWÆ–6FW2"“°¢ÒVÇ6R–b†æÖRÓÓÒ$6öçF–çV—G•&W÷'B"’°¢6öç7Bf–öÆF–öç2Ò'&’æ—4'&’‡&ö÷Bçf–öÆF–öç2’ò&ö÷Bçf–öÆF–öç22'&“Å&V6÷&CÇ7G&–ærÂVæ¶æ÷vããâ¢µÓ°¢6öç7B†&Df–ÇW&RÒf–öÆF–öç2ç6öÖR‚†—FVÒ’Óâ—FVÒæ†&EövFRÓÓÒG'VRbb—FVÒç6WfW&—G’ÓÓÒ&7&—F–6Â"“°¢–b††&Df–ÇW&Rbb&ö÷BæFV6—6–öâÓÓÒ'72"’°¢–çf&–çDW'&÷'2çW6‚‚&7&—F–6Â†&BÖvFRf–öÆF–öâ6ææ÷B†fRFV6—6–öã×72"“°¢Ğ¢ÒVÇ6R–b†æÖRÓÓÒ%7FFUG&ç6—F–öâ"’°¢–b‡&ö÷Bç7FGW2ÓÓÒ&&÷fVB"bb‚&ö÷Bæ&÷fVEöBÇÂ&ö÷Bæ&÷fVEö'’’’°¢–çf&–çDW'&÷'2çW6‚‚&â&÷fVBG&ç6—F–öâ&WV—&W2&÷fVEöBæB&÷fVEö'’"“°¢Ğ¢Ğ¢–b†–çf&–çDW'&÷'2æÆVæwF‚â’°¢F‡&÷ræWrW'&÷"‚$–çfÆ–B"²æÖR²"–ÆöC¢"²–çf&–çDW'&÷'2æ¦ö–â‚#²"’“°¢Ğ¢&WGW&â&ö÷C°§Ğ ¦W‡÷'B°¢Æö6Å&ö¦V7BÀ¢66VæTÆö6´W'&÷"À¢&ö¦V7Dæ÷Df÷VæDW'&÷"À¢&ö¦V7DÇ&VG”W†—7G4W'&÷"À¢&ö¦V7DFFW'&÷"À¢&ö¦V7DÆö6µF–ÖV÷WDW'&÷"À¢VçF—G”æ÷Df÷VæDW'&÷"À¢VçF—G”Ç&VG”W†—7G4W'&÷"À¢VçF—G”–åW6TW'&÷"À¢7&VFU&ö¦V7BÀ¢÷Vå&ö¦V7BÀ¢Æ—7E&ö¦V7G0§Òg&öÒ"â÷&ö¦V7Bæ§2#° ¦W‡÷'B°¢&÷f–FW%&Vv—7G'’À¢fÆ–FFTvVæW&F–öå&WVW7BÀ¢G—R&÷f–FW$6&–Æ—F–W2À¢G—RvVæW&F–öå&WVW7BÀ¢G—RvVæW&F–öå&W7VÇBÀ¢G—RvVæW&F–öå&÷f–FW"À¢G—RVF—F÷$6&–Æ—F–W2À¢G—RVF—F÷&–ÄFFW §Òg&öÒ"â÷&÷f–FW'2æ§2#°¦W‡÷'B²ÖVF–Æ–'&'’Òg&öÒ"âöÖVF–æ§2#°¦W‡÷'B²6öçF–çV—G•—VÆ–æRÂG—Rö'6W'fF–öå&÷f–FW"ÂG—R6öçF–çV—G”WfÇVF–öä÷F–öç2Òg&öÒ"âö6öçF–çV—G’æ§2#° 
+export {
+  ProviderRegistry,
+  validateGenerationRequest,
+  type ProviderCapabilities,
+  type GenerationRequest,
+  type GenerationResult,
+  type GenerationProvider,
+  type EditorCapabilities,
+  type EditorialAdapter
+} from "./providers.js";
+export { MediaLibrary } from "./media.js";
+export { ContinuityPipeline, type ObservationProvider, type ContinuityEvaluationOptions } from "./continuity.js";

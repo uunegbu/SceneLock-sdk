@@ -1,31 +1,286 @@
-²×hº×.¶Ø^•«-ãM4¡þ<ÓFòµëÚ[œÝ[˜ÙJ˜[YKXÝ
-HÜˆ›Ý[
-È[ˆ˜[YH›ÜˆÈ[ˆ
-ž‹žH‹žˆŠJN‚ˆ™]\›ˆ›Û™BˆžN‚ˆ™]\›ˆ›Ø]
-˜[YVÈž—JK›Ø]
-˜[YVÈžH—JK›Ø]
-˜[YVÈžˆ—JBˆ^Ù\
-\Q\œ›Ü‹˜[YQ\œ›ÜŠN‚ˆ™]\›ˆ›Û™B‚‚˜Û\ÜÈØœÙ\˜][Û”›ÝšY\Š›ÝØÛÛ
-N‚ˆˆˆY\\ˆ›ÜˆHÕˆÜˆ][[[Ù[ØœÙ\™\ŽÈ]ÝÛœÈXÛÙ[™È[™[™™\™[˜ÙKˆˆˆ‚‚ˆ]˜[X]Ü—Ý™\œÚ[ÛŽˆÝ‚‚ˆ\Þ[˜ÈYˆØœÙ\™JˆÙ[‹ÚÝˆXÝÜÝ‹[žWKÛÝ\˜ÙWØ\ÜÙ]ˆXÝÜÝ‹[žWBˆ
-HOˆXÝÜÝ‹[žWN‚ˆˆˆ”™]\›ˆHØ[›ÛšXØ[ØœÙ\™YÝ]Kˆˆˆ‚‚‚˜Û\ÜÈÛÛ[Z]T\[[™N‚ˆˆˆ”ØÙ[™HÜ[][Ûˆ˜\Ù[[™\ËØœÙ\˜][Ûˆ[™Ù\Ý[Û‹[™ÛÛ[Z]H™\ÜËˆˆˆ‚‚ˆYˆ×Ú[š]×ÊÙ[‹›Ú™XÝˆ›Ú™XÝ
-N‚ˆÙ[‹œ›Ú™XÝH›Ú™XÝˆÙ[‹œ›ÛÝˆ]H›Ú™XÝ›Y]Y]WÜ]ˆÙ[‹˜˜\Ù[[™\ÈHÙ[‹œ›ÛÝÈ˜ÛÛ[Z]HˆÈ˜˜\Ù[[™\È‚ˆÙ[‹›ØœÙ\˜][ÛœÈHÙ[‹œ›ÛÝÈ›ØœÙ\™Y\Ý]\È‚ˆÙ[‹œ™\ÜÈHÙ[‹œ›ÛÝÈ˜ÛÛ[Z]HˆÈœ™\ÜÈ‚‚ˆYˆÜ™X]WØ˜\Ù[[™JˆÙ[‹ˆØÙ[™WÚYˆÝ‹ˆ\ÝX›\Ú[™×ÜÚÝÚYˆÝ‹ˆ[\˜XÝ[Û—ÜÝ]NˆXÝÜÝ‹[žWKˆ\›Ý™YØžNˆÝ‹ˆ
-HOˆXÝÜÝ‹[žWN‚ˆˆˆ‘œ™Y^™H]™\žH\ÝX›\Ú[™Ë\ÚÝ\XÚ\[[™]ÈÜ]X[[˜ÚÜ‹ˆˆˆ‚ˆÙ[‹œ›Ú™XÝ™Ù]ÜØÙ[™JØÙ[™WÚY
-BˆÚÝHÙ[‹œ›Ú™XÝ™Ù]ÜÚÝ
-\ÝX›\Ú[™×ÜÚÝÚY
-BˆYˆÚÝÈœØÙ[™WÚY—HOHØÙ[™WÚY‚ˆ˜Z\ÙH›Ú™XÝ]Q\œ›ÜŠ‘\ÝX›\Ú[™ÈÚÝ™[Û™ÜÈÈ[›Ý\ˆØÙ[™HŠBˆÛÜ›HÙ[‹œ›Ú™XÝ™Ù]ÝÛÜ›ÜÝ]JÚÝÈÛÜ›ÜÝ]WÚY—JBˆYˆÛÜ›ÈœÝ]\È—HOH˜\›Ý™YŽ‚ˆ˜Z\ÙH›Ú™XÝ]Q\œ›ÜŠ˜\Ù[[™H™\]Z\™\È[ˆ\›Ý™YÛÜ›Ý]HŠBˆYˆ›Ý\Ú[œÝ[˜ÙJ\›Ý™YØžKÝŠHÜˆ›Ý\›Ý™YØžKœÝš\
+"""Local-first scene population baselines and observed continuity evaluation."""
 
-N‚ˆ˜Z\ÙH›Ú™XÝ]Q\œ›ÜŠ˜\›Ý™YØžH\È™\]Z\™YŠBˆ˜[Y]WØÛÛ˜XÝ
-”ØÙ[™R[\˜XÝ[Û”Ý]H‹[\˜XÝ[Û—ÜÝ]JBˆ[ÜHH[\˜XÝ[Û—ÜÝ]VÈœ\XÚ\[È—BˆYÈHÞÈ™[]WÚY—H›Üˆ[ˆ[ÜWBˆYˆ[ŠYÊHOH[ŠÙ]
-YÊJN‚ˆ˜Z\ÙH›Ú™XÝ]Q\œ›ÜŠ˜\Ù[[™H\XÚ\[È]\Ý™H[š\]YHŠBˆYˆ›ÝÙ]
-YÊKš\ÜÝXœÙ]
-Ù]
-ÚÝÈ™[]WÚYÈ—JJN‚ˆ˜Z\ÙH›Ú™XÝ]Q\œ›ÜŠˆ‘]™\žH˜\Ù[[™H\XÚ\[]\Ý™H[ˆ\ÝX›\Ú[™ÈÚÝ[]WÚYÈ‚ˆ
-BˆÝ]\ÈHÞÈ™[]WÚY—Nˆ›Üˆ[ˆÛÜ›È™[]WÜÝ]\È—_BˆÛ˜\ÚÝÈH×Bˆ›Üˆ\œÛÛˆ[ˆ[ÜN‚ˆZYH\œÛÛ–È™[]WÚY—BˆYˆZY›Ý[ˆÝ]\Î‚ˆ˜Z\ÙH›Ú™XÝ]Q\œ›ÜŠˆˆ˜\Ù[[™H\XÚ\[ÙZYH\ÈXœÙ[œ›ÛHÛÜ›Ý]H‚ˆ
-BˆÜÈHÜÜÚ][ÛŠ\œÛÛ‹™Ù]
-ÛÜ›ÜÜÚ][ÛˆŠJBˆYˆÜÈ\È›Û™N‚ˆ˜Z\ÙH›Ú™XÝ]Q\œ›ÜŠˆˆ˜\Ù[[™H\XÚ\[ÙZYH™\]Z\™\ÈÛÜ›ÜÜÚ][Ûˆ‚ˆ
-Bˆ[]KÝ]HHÙ[‹œ›Ú™XÝ™Ù]Ù[]JZY
-KÝ]\ÖÙZYBˆÛ˜\ÚÝË˜\[™
-ˆÂˆ™[]WÚYŽˆZYˆ™[]WÝ\HŽˆ[]VÈ™[lµÚ.µË­¶¥jËxÓM(4Ñ¼­zÆ&Æ—6†–æu÷6†÷Eö–BÀ¢'v÷&ÆE÷7FFUö–B#¢v÷&ÆE²&–B%ÒÀ¢&7&VFVEöB#¢öæ÷r‚’À¢&&÷fVEö'’#¢&÷fVEö'’ç7G&—‚’À¢&–çFW&7F–öå÷7FFR#¢–çFW&7F–öå÷7FFRÀ¢&VçF—G•÷6æ6†÷G2#¢6æ6†÷G2À¢'66VæU÷6æ6†÷B#¢6VÆbç&ö¦V7BævWE÷66VæR‡66VæUö–B’À¢Ð¢fÆ–FFUö6öçG&7B‚%66VæT6öçF–çV—G”&6VÆ–æR"Â&6VÆ–æR¢F‚Ò6VÆbæ&6VÆ–æW2òb'·66VæUö–GÒæ§6öâ ¢v—F‚÷&ö¦V7EöÆö6²‡6VÆbç&ö÷B“ ¢–bF‚æW†—7G2‚“ ¢&—6R&ö¦V7DFFW'&÷"€¢%66VæR6öçF–çV—G’&6VÆ–æW2&R–Ö×WF&ÆRöæ6R7&VFVB ¢¢öFöÖ–5÷w&—FR‡F‚Â&6VÆ–æR¢&WGW&â&6VÆ–æP ¢FVbvWEö&6VÆ–æR‡6VÆbÂ66VæUö–C¢7G"’ÓâF–7E·7G"Âç•Ó ¢—FVÒÒö§6öå÷&VB‡6VÆbæ&6VÆ–æW2òb'·66VæUö–GÒæ§6öâ"¢fÆ–FFUö6öçG&7B‚%66VæT6öçF–çV—G”&6VÆ–æR"Â—FVÒ¢–b€¢—FVÕ²'66VæUö–B%ÒÒ66VæUö–@¢÷"—FVÕ²'&ö¦V7Eö–B%ÒÒ6VÆbç&ö¦V7Bç7FFU²&–B%Ð¢“ ¢&—6R&ö¦V7DFFW'&÷"‚%66VæR6öçF–çV—G’&6VÆ–æR–FVçF—G’Ö—6ÖF6‚"¢&WGW&â—FVÐ ¢FVbÆ—7Eö&6VÆ–æW2‡6VÆb’ÓâÆ—7E¶F–7E·7G"Âç•ÕÓ ¢–bæ÷B6VÆbæ&6VÆ–æW2æW†—7G2‚“ ¢&WGW&âµÐ¢&WGW&â°¢6VÆbævWEö&6VÆ–æR‡ç7FVÒ’f÷"–â6÷'FVB‡6VÆbæ&6VÆ–æW2ævÆö"‚"¢æ§6öâ"’¢Ð ¢FVb&V6÷&Eöö'6W'fVE÷7FFR‡6VÆbÂö'6W'fVC¢F–7E·7G"Âç•Ò’ÓâF–7E·7G"Âç•Ó ¢""%W'6—7Bæ÷&ÖÆ—¦VBö'6W'fF–öç2g&öÒ‡VÖâ÷"ö'6W'fW"FFW"â"" ¢fÆ–FFUö6öçG&7B‚$ö'6W'fVE7FFR"Âö'6W'fVB¢6†÷BÒ6VÆbç&ö¦V7BævWE÷6†÷B†ö'6W'fVE²'6†÷Eö–B%Ò¢–×÷'FVBÒ6†÷BævWB‚&–×÷'FVEö76WB"¢–b€¢æ÷B—6–ç7Fæ6R†–×÷'FVBÂF–7B¢÷"–×÷'FVBævWB‚&–B"’Òö'6W'fVE²'6÷W&6Uö76WB%Õ²&–B%Ð¢“ ¢&—6R&ö¦V7DFFW'&÷"€¢$ö'6W'fVE7FFR6÷W&6Uö76WB×W7BÖF6‚6†÷Bæ–×÷'FVEö76WB ¢¢–bö'6W'fVBævWB‚&–çFW&7F–öå÷7FFR"’—2æ÷BæöæS ¢fÆ–FFUö6öçG&7B‚%66VæT–çFW&7F–öå7FFR"Âö'6W'fVE²&–çFW&7F–öå÷7FFR%Ò¢F‚Ò6VÆbæö'6W'fF–öç2òb'¶ö'6W'fVE²v–Bu×Òæ§6öâ ¢v—F‚÷&ö¦V7EöÆö6²‡6VÆbç&ö÷B“ ¢–bF‚æW†—7G2‚“ ¢&—6R&ö¦V7DFFW'&÷"€¢$ö'6W'fVE7FFR”G2&R–Ö×WF&ÆRæB6ææ÷B&R&WW6VB ¢¢öFöÖ–5÷w&—FR‡F‚Âö'6W'fVB¢&WGW&âö'6W'fV@ ¢FVbvWEöö'6W'fVE÷7FFR‡6VÆbÂö'6W'fVE÷7FFUö–C¢7G"’ÓâF–7E·7G"Âç•Ó ¢—FVÒÒö§6öå÷&VB‡6VÆbæö'6W'fF–öç2òb'¶ö'6W'fVE÷7FFUö–GÒæ§6öâ"¢fÆ–FFUö6öçG&7B‚$ö'6W'fVE7FFR"Â—FVÒ¢–b—FVÕ²&–B%ÒÒö'6W'fVE÷7FFUö–C ¢&—6R&ö¦V7DFFW'&÷"‚$ö'6W'fVE7FFR–FVçF—G’Ö—6ÖF6‚"¢&WGW&â—FVÐ ¢FVbÆ—7Eöö'6W'fVE÷7FFW2‡6VÆbÂ6†÷Eö–C¢7G"ÂæöæRÒæöæR’ÓâÆ—7E¶F–7E·7G"Âç•ÕÓ ¢–bæ÷B6VÆbæö'6W'fF–öç2æW†—7G2‚“ ¢&WGW&âµÐ¢—FV×2Ò°¢6VÆbævWEöö'6W'fVE÷7FFR‡ç7FVÒ¢f÷"–â6÷'FVB‡6VÆbæö'6W'fF–öç2ævÆö"‚"¢æ§6öâ+-v‹­rëm…éZ²Þ4ÓJãÍ4o+^±…Ñ…ÉÉ½È ‰=‰Í•ÉÙ…Ñ¥½¹AÉ½Ù¥‘•ÈµÕÍÐÉ•ÑÕÉ¸…¸½‰©•Ðˆ¤(€€€€€€€½‰Í•ÉÙ•€ôÉ•ÍÕ±Ð¹•Ð ‰½‰Í•ÉÙ•‘}ÍÑ…Ñ”ˆ¤(€€€€€€€¥˜€ (€€€€€€€€€€€¹½Ð¥Í¥¹ÍÑ…¹”¡½‰Í•ÉÙ•°‘¥Ð¤(€€€€€€€€€€€½È½‰Í•ÉÙ•¹•Ð ‰•Ù…±Õ…Ñ½É}Ù•ÉÍ¥½¸ˆ¤€„ôÁÉ½Ù¥‘•È¹•Ù…±Õ…Ñ½É}Ù•ÉÍ¥½¸(€€€€€€€€¤è(€€€€€€€€€€€É…¥Í”AÉ½©•Ñ…Ñ…ÉÉ½È (€€€€€€€€€€€€€€€€‰=‰Í•ÉÙ•ÈµÕÍÐÉ•ÑÕÉ¸½‰Í•ÉÙ•‘}ÍÑ…Ñ”Ý¥Ñ ¥ÑÌ‘•±…É••Ù…±Õ…Ñ½É}Ù•ÉÍ¥½¸ˆ(€€€€€€€€€€€€¤(€€€€€€€Í…Ù•€ôÍ•±˜¹É•½É‘}½‰Í•ÉÙ•‘}ÍÑ…Ñ”¡½‰Í•ÉÙ•¤(€€€€€€€É•ÑÕÉ¸Í•±˜¹•Ù…±Õ…Ñ”¡Í¡½Ñ}¥°Í…Ù•‘l‰¥‰t°•Ù¥‘•¹”õÉ•ÍÕ±Ð¹•Ð ‰•Ù¥‘•¹”ˆ°mt¤¤((€€€‘•˜•Ù…±Õ…Ñ” (€€€€€€€Í•±˜°(€€€€€€€Í¡½Ñ}¥èÍÑÈ°(€€€€€€€½‰Í•ÉÙ•‘}ÍÑ…Ñ•}¥èÍÑÈ°(€€€€€€€€¨°(€€€€€€€Á½Í¥Ñ¥½¹}Ñ½±•É…¹”è™±½…Ð€ô€À¸ÈÔ°(€€€€€€€µ¥¹¥µÕµ}½¹™¥‘•¹”è™±½…Ð€ô€À¸ØÀ°(€€€€€€€•Ù¥‘•¹”è±¥ÍÑm‘¥ÑmÍÑÈ°¹åutð9½¹”€ô9½¹”°(€€€€¤€´ø‘¥ÑmÍÑÈ°¹åtè(€€€€€€€€ˆˆ‰½µÁ…É”Í•¹”Á½ÁÕ±…Ñ¥½¸°¥‘•¹Ñ¥Ñä°½ÕÑ™¥Ð°…¹ÍÁ…Ñ¥…°…¹¡½ÉÌ¸ˆˆˆ(€€€€€€€¥˜Á½Í¥Ñ¥½¹}Ñ½±•É…¹”€ð€À½È¹½Ð€À€ðôµ¥¹¥µÕµ}½¹™¥‘•¹”€ðô€Äè(€€€€€€€€€€€É…¥Í”Y…±Õ•ÉÉ½È ‰%¹Ù…±¥½¹Ñ¥¹Õ¥Ñä•Ù…±Õ…Ñ¥½¸Ñ¡É•Í¡½±‘Ìˆ¤(€€€€€€€Í¡½Ð€ôÍ•±˜¹ÁÉ½©•Ð¹•Ñ}Í¡½Ð¡Í¡½Ñ}¥¤(€€€€€€€½‰Í•ÉÙ•€ôÍ•±˜¹•Ñ}½‰Í•ÉÙ•‘}ÍÑ…Ñ”¡½‰Í•ÉÙ•‘}ÍÑ…Ñ•}¥¤(€€€€€€€¥˜½‰Í•ÉÙ•‘l‰Í¡½Ñ}¥‰t€„ôÍ¡½Ñ}¥è(€€€€€€€€€€€É…¥Í”AÉ½©•Ñ…Ñ…ÉÉ½È ‰=‰Í•ÉÙ•‘MÑ…Ñ”‰•±½¹ÌÑ¼…¹½Ñ¡•ÈÍ¡½Ðˆ¤(€€€€€€€‰…Í•±¥¹”€ôÍ•±˜¹•Ñ}‰…Í•±¥¹”¡Í¡½Ñl‰Í•¹•}¥‰t¤(€€€€€€€Ý½É±€ôÍ•±˜¹ÁÉ½©•Ð¹•Ñ}Ý½É±‘}ÍÑ…Ñ”¡Í¡½Ñl‰Ý½É±‘}ÍÑ…Ñ•}¥‰t¤(€€€€€€€¥˜Ý½É±‘l‰ÍÑ…ÑÕÌ‰t€„ô€‰…ÁÁÉ½Ù•ˆè(€€€€€€€€€€€É…¥Í”AÉ½©•Ñ…Ñ…ÉÉ½È ‰Ù…±Õ…Ñ¥½¸É•ÅÕ¥É•Ì…¸…ÁÁÉ½Ù•]½É±‘MÑ…Ñ”ˆ¤(€€€€€€€‰…Í”€ôíál‰•¹Ñ¥Ñå}¥‰tèà™½Èà¥¸‰…Í•±¥¹•l‰•¹Ñ¥Ñå}Í¹…ÁÍ¡½ÑÌ‰uô(€€€€€€€ÕÉÉ•¹Ð€ôíál‰•¹Ñ¥Ñå}¥‰tèà™½Èà¥¸Ý½É±‘l‰•¹Ñ¥Ñå}ÍÑ…Ñ•Ì‰uô(€€€€€€€¥Ñ•µÌ€ô½‰Í•ÉÙ•¹•Ð ‰•¹Ñ¥Ñå}½‰Í•ÉÙ…Ñ¥½¹Ìˆ°mt¤(€€€€€€€½Õ¹ÑÌè‘¥ÑmÍÑÈ°¥¹Ñt€ôíô(€€€€€€€™½È¥Ñ•´¥¸¥Ñ•µÌè(€€€€€€€€€€€½Õ¹ÑÍm¥Ñ•µl‰•¹Ñ¥Ñå}¥‰ut€ô½Õ¹ÑÌ¹•Ð¡¥Ñ•µl‰•¹Ñ¥Ñå}¥‰t°€À¤€¬€Ä(€€€€€€€…ÑÕ…°€ôíál‰•¹Ñ¥Ñå}¥‰tèà™½Èà¥¸¥Ñ•µÍô(€€€€€€€¥¹Ñ•É…Ñ¥½¸€ô½‰Í•ÉÙ•¹•Ð ‰¥¹Ñ•É…Ñ¥½¹}ÍÑ…Ñ”ˆ¤½Èíô(€€€€€€€ÍÁ…Ñ¥…±}Á…ÉÑ¥¥Á…¹ÑÌ€ô¥¹Ñ•É…Ñ¥½¸¹•Ð ‰Á…ÉÑ¥¥Á…¹ÑÌˆ°mt¤(€€€€€€€ÍÁ…Ñ¥…±}¥‘Ì€ômál‰•¹Ñ¥Ñå}¥‰t™½Èà¥¸ÍÁ…Ñ¥…±}Á…ÉÑ¥¥Á…¹ÑÍt(€€€€€€€Á½Í¥Ñ¥½¹Ì€ôì(€€€€€€€€€€€ál‰•¹Ñ¥Ñå}¥‰tè}Á½Í¥Ñ¥½¸¡à¹•Ð ‰Ý½É±‘}Á½Í¥Ñ¥½¸ˆ¤¤(€€€€€€€€€€€™½Èà¥¸ÍÁ…Ñ¥…±}Á…ÉÑ¥¥Á…¹ÑÌ(€€€€€€€ô(€€€€€€€Ù¥½±…Ñ¥½¹Ìè±¥ÍÑm‘¥ÑmÍÑÈ°¹åut€ômt(€€€€€€€Á•¹…±Ñ¥•Ìè‘¥ÑmÍÑÈ°±¥ÍÑm™±½…Ñut€ôì(€€€€€€€€€€€€‰Í•¹•}Á½ÁÕ±…Ñ¥½¸ˆèmt°(€€€€€€€€€€€€‰¥‘•¹Ñ¥Ñäˆèmt°(€€€€€€€€€€€€‰ÍÁ…Ñ¥…°ˆèmt°(€€€€€€€€€€€€‰½ÕÑ™¥Ðˆèmt°(€€€€€€€€€€€€‰½¹™¥‘•¹”ˆèmt°(€€€€€€€€€€€€‰ÁÉ½ÁÌˆèmt°(€€€€€€€€€€€€‰…é”ˆèmt°(€€€€€€€€€€€€‰‘¥…±½Õ”ˆèmt°(€€€€€€€€€€€€‰…Ñ¥½¸ˆèmt°(€€€€€€€ô(€€€€€€€Á½±¥ä€ôÍ¡½Ð¹•Ð ‰½¹Ñ¥¹Õ¥Ñå}Á½±¥äˆ¤½Èíô(€€€€€€€…Ñ•Ì€ôÍ•Ð (€€€€€€€€€€€Á½±¥ä¹•Ð (€€€€€€€€€€€€€€€€‰¡…É‘}…Ñ•Ìˆ°(€€€€€€€€€€€€€€€l(€€€€€€€€€€€€€€€€€€€€‰µ¥ÍÍ¥¹}•áÁ•Ñ•‘}•¹Ñ¥Ñäˆ°(€€€€€€€€€€€€€€€€€€€€‰‘ÕÁ±¥…Ñ•}•¹Ñ¥Ñäˆ°(€€€€€€€€€€€€€€€€€€€€‰‘ÕÁ±¥…Ñ•}ÍÁ…Ñ¥…±}ÑÉ…¬ˆ°(€€€€€€€€€€€€€€€€€€€€‰Õ¹•áÁ•Ñ•‘}•¹Ñ¥Ñäˆ°(€€€€€€€€€€€€€€€€€€€€‰ÍÁ…Ñ¥…±}Á½Í¥Ñ¥½¹}‘É¥™Ðˆ°(€€€€€€€€€€€€€€€€€€€€‰¥‘•¹Ñ¥Ñå}µ¥Íµ…Ñ ˆ°(€€€€€€€€€€€€€€€€€€€€‰½ÕÑ™¦Ë]¢ë\ºÛazV¬·4Ò‡øóMÊ×¬ode,
+from __future__ import annotations
+
+import math
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Protocol
+
+from .contracts import validate_contract
+from .project import Project, ProjectDataError, _atomic_write, _json_read, _project_lock
+
+
+def _now() -> str:
+    return (
+        datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+
+
+def _position(value: Any) -> tuple[float, float, float] | None:
+    if not isinstance(value, dict) or not all(k in value for k in ("x", "y", "z")):
+        return None
+    try:
+        return float(value["x"]), float(value["y"]), float(value["z"])
+    except (TypeError, ValueError):
+        return None
+
+
+class ObservationProvider(Protocol):
+    """Adapter for a CV or multimodal observer; it owns decoding and inference."""
+
+    evaluator_version: str
+
+    async def observe(
+        self, shot: dict[str, Any], source_asset: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Return a canonical ObservedState."""
+
+
+class ContinuityPipeline:
+    """Scene population baselines, observation ingestion, and continuity reports."""
+
+    def __init__(self, project: Project):
+        self.project = project
+        self.root: Path = project.metadata_path
+        self.baselines = self.root / "continuity" / "baselines"
+        self.observations = self.root / "observed-states"
+        self.reports = self.root / "continuity" / "reports"
+
+    def create_baseline(
+        self,
+        scene_id: str,
+        establishing_shot_id: str,
+        interaction_state: dict[str, Any],
+        approved_by: str,
+    ) -> dict[str, Any]:
+        """Freeze every establishing-shot participant and its spatial anchor."""
+        self.project.get_scene(scene_id)
+        shot = self.project.get_shot(establishing_shot_id)
+        if shot["scene_id"] != scene_id:
+            raise ProjectDataError("Establishing shot belongs to another scene")
+        world = self.project.get_world_state(shot["world_state_id"])
+        if world["status"] != "approved":
+            raise ProjectDataError("Baseline requires an approved WorldState")
+        if not isinstance(approved_by, str) or not approved_by.strip():
+            raise ProjectDataError("approved_by is required")
+        validate_contract("SceneInteractionState", interaction_state)
+        people = interaction_state["participants"]
+        ids = [x["entity_id"] for x in people]
+        if len(ids) != len(set(ids)):
+            raise ProjectDataError("Baseline participants must be unique")
+        if not set(ids).issubset(set(shot["entity_ids"])):
+            raise ProjectDataError(
+                "Every baseline participant must be in establishing shot entity_ids"
+            )
+        states = {x["entity_id"]: x for x in world["entity_states"]}
+        snapshots = []
+        for person in people:
+            eid = person["entity_id"]
+            if eid not in states:
+                raise ProjectDataError(
+                    f"Baseline participant {eid} is absent from WorldState"
+                )
+            pos = _position(person.get("world_position"))
+            if pos is None:
+                raise ProjectDataError(
+                    f"Baseline participant {eid} requires world_position"
+                )
+            entity, state = self.project.get_entity(eid), states[eid]
+            snapshots.append(
+                {
+                    "entity_id": eid,
+                    "entity_type": entity["entity_type"],
+                    "name": entity["name"],
+                    "visual_traits": entity["visual_traits"],
+                    "outfit_id": state.get(
+                        "outfit_id", entity.get("default_outfit_id")
+                    ),
+                    "state": state.get("state", {}),
+                    "world_position": {"x": pos[0], "y": pos[1], "z": pos[2]},
+                }
+            )
+        baseline = {
+            "id": str(uuid.uuid4()),
+            "project_id": self.project.state["id"],
+            "scene_id": scene_id,
+            "establishing_shot_id": establishing_shot_id,
+            "world_state_id": world["id"],
+            "created_at": _now(),
+            "approved_by": approved_by.strip(),
+            "interaction_state": interaction_state,
+            "entity_snapshots": snapshots,
+            "scene_snapshot": self.project.get_scene(scene_id),
+        }
+        validate_contract("SceneContinuityBaseline", baseline)
+        path = self.baselines / f"{scene_id}.json"
+        with _project_lock(self.root):
+            if path.exists():
+                raise ProjectDataError(
+                    "Scene continuity baselines are immutable once created"
+                )
+            _atomic_write(path, baseline)
+        return baseline
+
+    def get_baseline(self, scene_id: str) -> dict[str, Any]:
+        item = _json_read(self.baselines / f"{scene_id}.json")
+        validate_contract("SceneContinuityBaseline", item)
+        if (
+            item["scene_id"] != scene_id
+            or item["project_id"] != self.project.state["id"]
+        ):
+            raise ProjectDataError("Scene continuity baseline identity mismatch")
+        return item
+
+    def list_baselines(self) -> list[dict[str, Any]]:
+        if not self.baselines.exists():
+            return []
+        return [
+            self.get_baseline(p.stem) for p in sorted(self.baselines.glob("*.json"))
+        ]
+
+    def record_observed_state(self, observed: dict[str, Any]) -> dict[str, Any]:
+        """Persist normalized observations from a human or observer adapter."""
+        validate_contract("ObservedState", observed)
+        shot = self.project.get_shot(observed["shot_id"])
+        imported = shot.get("imported_asset")
+        if (
+            not isinstance(imported, dict)
+            or imported.get("id") != observed["source_asset"]["id"]
+        ):
+            raise ProjectDataError(
+                "ObservedState source_asset must match shot.imported_asset"
+            )
+        if observed.get("interaction_state") is not None:
+            validate_contract("SceneInteractionState", observed["interaction_state"])
+        path = self.observations / f"{observed['id']}.json"
+        with _project_lock(self.root):
+            if path.exists():
+                raise ProjectDataError(
+                    "ObservedState IDs are immutable and cannot be reused"
+                )
+            _atomic_write(path, observed)
+        return observed
+
+    def get_observed_state(self, observed_state_id: str) -> dict[str, Any]:
+        item = _json_read(self.observations / f"{observed_state_id}.json")
+        validate_contract("ObservedState", item)
+        if item["id"] != observed_state_id:
+            raise ProjectDataError("ObservedState identity mismatch")
+        return item
+
+    def list_observed_states(self, shot_id: str | None = None) -> list[dict[str, Any]]:
+        if not self.observations.exists():
+            return []
+        items = [
+            self.get_observed_state(p.stem)
+            for p in sorted(self.observations.glob("*.json"))
+        ]
+        return [x for x in items if shot_id is None or x["shot_id"] == shot_id]
+
+    async def inspect(
+        self, shot_id: str, provider: ObservationProvider
+    ) -> dict[str, Any]:
+        """Run a supplied observer, persist its output, and evaluate it."""
+        shot = self.project.get_shot(shot_id)
+        asset = shot.get("imported_asset")
+        if not isinstance(asset, dict):
+            raise ProjectDataError("Shot has no imported_asset to inspect")
+        result = await provider.observe(shot, asset)
+        if not isinstance(result, dict):
+            raise ProjectDataError("ObservationProvider must return an object")
+        observed = result.get("observed_state")
+        if (
+            not isinstance(observed, dict)
+            or observed.get("evaluator_version") != provider.evaluator_version
+        ):
+            raise ProjectDataError(
+                "Observer must return observed_state with its declared evaluator_version"
+            )
+        saved = self.record_observed_state(observed)
+        return self.evaluate(shot_id, saved["id"], evidence=result.get("evidence", []))
+
+    def evaluate(
+        self,
+        shot_id: str,
+        observed_state_id: str,
+        *,
+        position_tolerance: float = 0.25,
+        minimum_confidence: float = 0.60,
+        evidence: list[dict[str, Any]] | None = None,
+    ) -> dict[str, Any]:
+        """Compare scene population, identity, outfit, and spatial anchors."""
+        if position_tolerance < 0 or not 0 <= minimum_confidence <= 1:
+            raise ValueError("Invalid continuity evaluation thresholds")
+        shot = self.project.get_shot(shot_id)
+        observed = self.get_observed_state(observed_state_id)
+        if observed["shot_id"] != shot_id:
+            raise ProjectDataError("ObservedState belongs to another shot")
+        baseline = self.get_baseline(shot["scene_id"])
+        world = self.project.get_world_state(shot["world_state_id"])
+        if world["status"] != "approved":
+            raise ProjectDataError("Evaluation requires an approved WorldState")
+        base = {x["entity_id"]: x for x in baseline["entity_snapshots"]}
+        current = {x["entity_id"]: x for x in world["entity_states"]}
+        items = observed.get("entity_observations", [])
+        counts: dict[str, int] = {}
+        for item in items:
+            counts[item["entity_id"]] = counts.get(item["entity_id"], 0) + 1
+        actual = {x["entity_id"]: x for x in items}
+        interaction = observed.get("interaction_state") or {}
+        spatial_participants = interaction.get("participants", [])
+        spatial_ids = [x["entity_id"] for x in spatial_participants]
+        positions = {
+            x["entity_id"]: _position(x.get("world_position"))
+            for x in spatial_participants
+        }
+        violations: list[dict[str, Any]] = []
+        penalties: dict[str, list[float]] = {
+            "scene_population": [],
+            "identity": [],
+            "spatial": [],
+            "outfit": [],
+            "confidence": [],
+            "props": [],
+            "gaze": [],
+            "dialogue": [],
+            "action": [],
+        }
+        policy = shot.get("continuity_policy") or {}
+        gates = set(
+            policy.get(
+                "hard_gates",
+                [
+                    "missing_expected_entity",
+                    "duplicate_entity",
+                    "duplicate_spatial_track",
+                    "unexpected_entity",
+                    "spatial_position_drift",
+                    "identity_mismatch",
+                    "outfit_mismatch",
+                    "prop_state_mismatch",
+                    "camera_axis_crossing",
+                    "scene_environment_drift",
+                ],
+            )
+        )
+        weights = {
+            "info": 0.0,
+            "low": 0.05,
+            "medium": 0.10,
+            "high": 0.20,
+            "critical": 0.35,
+        }
+
+        def add(code: str, dimension: str, severity: str, message: str) -> None:
+            hard = code in gates
+            final = "critical" if hard else severity
+            violations.append(
+                {
+                    "code": code,
                     "dimension": dimension,
                     "severity": final,
                     "message": message,
@@ -103,41 +358,168 @@ KÝ]\ÖÙZYBˆÛ˜\ÚÝË˜\[™
             for k in (
                 "location_entity_id",
                 "time_of_day",
-               ²×hº×.¶Ø^•«-ãM4¡þ<ÓFòµëÙ^Bˆ
-HOHXÝX[ÜØÙ[™K™Ù]
-Ù^JN‚ˆY
-ˆœØÙ[™WÙ[š\›Û›Y[ÙšY‹ˆ™[š\›Û›Y[‹ˆšYÚ‹ˆˆ“ØœÙ\™YØÙ[™HÚÙ^_HY™™\œÈœ›ÛH\›Ý™YØÙ[™HÝ]Kˆ‹ˆ
-Bˆ›ÜˆZY][H[ˆXÝX[š][\Ê
-N‚ˆ^XÝYH˜\ÙK™Ù]
-ZY
-BˆYˆ^XÝY\È›Û™N‚ˆÛÛ[YBˆ]šX]\ÈH][K™Ù]
-˜]šX]\È‹ßJBˆYˆ
-ˆ]šX]\Ë™Ù]
-šY[]WÛX]ÚŠH\È˜[ÙBˆÜˆ]šX]\Ë™Ù]
-˜\X\˜[˜ÙWÛX]ÚŠH\È˜[ÙBˆ
-N‚ˆY
-ˆšY[]WÛZ\ÛX]Ú‹ˆšY[]H‹ˆšYÚ‹ˆˆ“ØœÙ\™Y\X\˜[˜ÙHÙ\È›ÝX]Ú™YÚ\Ý\™YY[]H›ÜˆÙ^XÝYÉÛ˜[YI×_Kˆ‹ˆ
-BˆYˆ]šX]\Ë™Ù]
-œ›ÜÜÝ]WÛX]ÚŠH\È˜[ÙN‚ˆY
-ˆœ›ÜÜÝ]WÛZ\ÛX]Ú‹ˆœ›ÜÈ‹ˆšYÚ‹ˆˆ“ØœÙ\™Y›ÜÝ]HY™™\œÈœ›ÛHH\›Ý™YÝ]H›ÜˆÙ^XÝYÉÛ˜[YI×_Kˆ‹ˆ
-BˆYˆ]šX]\Ë™Ù]
-™Ø^™WÛX]ÚŠH\È˜[ÙN‚ˆY
-ˆ™Ø^™WÛZ\ÛX]Ú‹ˆ™Ø^™H‹ˆ›YY][H‹ˆˆ‘Ø^™H\™XÝ[ÛˆY™™\œÈœ›ÛHHÚÝ[[›ÜˆÙ^XÝYÉÛ˜[YI×_Kˆ‹ˆ
-BˆYˆ]šX]\Ë™Ù]
-™X[ÙÝYWÛX]ÚŠH\È˜[ÙN‚ˆY
-ˆ™X[ÙÝYWÛZ\ÛX]Ú‹ˆ™X[ÙÝYH‹ˆšYÚ‹ˆˆ“ØœÙ\™YX[ÙÝYH]šX][ÛˆÜˆ[]™\žHY™™\œÈ›ÜˆÙ^XÝYÉÛ˜[YI×_Kˆ‹ˆ
-BˆYˆ]šX]\Ë™Ù]
-˜XÝ[Û—ÛX]ÚŠH\È˜[ÙN‚ˆY
-ˆ˜XÝ[Û—ÛZ\ÛX]Ú‹ˆ˜XÝ[Ûˆ‹ˆ›YY][H‹ˆˆ“ØœÙ\™YXÝ[ÛˆY™™\œÈœ›ÛHHÚÝ[[›ÜˆÙ^XÝYÉÛ˜[YI×_Kˆ‹ˆ
-BˆYˆ›Ø]
-][VÈ˜ÛÛ™šY[˜ÙH—JHZ[š[][WØÛÛ™šY[˜ÙN‚ˆY
-ˆ›Ý×ÛØœÙ\˜][Û—ØÛÛ™šY[˜ÙH‹ˆ˜ÛÛ™šY[˜ÙH‹ˆ›ÝÈ‹ˆˆ“ØœÙ\˜][ÛˆÛÛ™šY[˜ÙH›ÜˆÙ^XÝYÉÛ˜[YI×_H\È™[ÝÈÛZ[š[][WØÛÛ™šY[˜ÙN‹Œ™ŸKˆ‹ˆ
-BˆÝ]HHÝ\œ™[™Ù]
-ZYßJK™Ù]
-œÝ]H‹ßJBˆ^XÝYÜÜÈHÜÜÚ][ÛŠÝ]K™Ù]
-ÛÜ›ÜÜÚ][ÛˆŠJHÜˆÜÜÚ][ÛŠˆ^XÝYÈÛÜ›ÜÜÚ][Ûˆ—Bˆ
-BˆXÝX[ÜÜÈHÜÚ][ÛœË™Ù]
-ZY
-BˆYˆ^XÝYÜÜÈ\È›Ý›Û™H[™XÝX[ÜÜÈ\È›Û™N‚ˆY
-ˆœÜÚ][Û—Ý[™\šYšYY‹ˆœÜ]X[‹ˆ›YY][H‹ˆˆ“›ÈØœÙ\™YÜ]X[[˜ÚÜˆØ\ÈÝ\YY›ÜˆÙ^XÝYÉÛ˜[YI×_Kˆ‹ˆ
-Bˆ[Yˆ^XÝYÜÜÈ\È›Ý›Û™H[™XÝX[ÜÜÈ\È›Ý›Û™N‚ˆ,µÚ.µË­¶¥jËxÓM(wÙ¼­zÂFB€¢'7F–Å÷÷6—F–öåöG&–gB"À¢'7F–Â"À¢&†–v‚"À¢b'¶W‡V7FVE²væÖRu×ÒÖ÷fVB¶F—7Fæ6S¢ã6gÒ66VæRVæ—G2g&öÒ—G2&÷fVBæ6†÷"â"À¢¢÷WFf—BÒ7W'&VçBævWB†V–BÂ·Ò’ævWB‚&÷WFf—Eö–B"ÂW‡V7FVBævWB‚&÷WFf—Eö–B"’¢–b€¢÷WFf—B—2æ÷BæöæP¢æB—FVÒævWB‚&÷WFf—Eö–B"’—2æ÷BæöæP¢æB÷WFf—BÒ—FVÕ²&÷WFf—Eö–B%Ð¢“ ¢FB€¢&÷WFf—EöÖ—6ÖF6‚"À¢&÷WFf—B"À¢&†–v‚"À¢b$ö'6W'fVB÷WFf—Bf÷"¶W‡V7FVE²væÖRu×ÒF–ffW'2g&öÒF†R&÷fVBv÷&ÆE7FFRâ"À¢¢7WÆ–VBÒWf–FVæ6R÷"µÐ¢f÷"—FVÒ–â7WÆ–VC ¢fÆ–FFUö6öçG&7B‚%f—7VÄWf–FVæ6R"Â—FVÒ¢–b—FVÕ²&76WEö–B%ÒÒö'6W'fVE²'6÷W&6Uö76WB%Õ²&–B%Ó ¢&—6R&ö¦V7DFFW'&÷"€¢%f—7VÄWf–FVæ6R×W7B&VfW&Væ6RF†Rö'6W'fVB6÷W&6R76WB ¢¢66÷&RÒÖ‚€¢ãÂãÒ7VÒ‡7VÒ‡b’f÷"b–âVæÇF–W2çfÇVW2‚’’òÖ‚ƒÂÆVâ‡&WV—&VB’¢¢66÷&W2Ò°¢³¢&÷VæB†Ö‚ƒãÂãÒ7VÒ‡b’òÖ‚ƒÂÆVâ‡&WV—&VB’’’ÂB¢f÷"²Âb–âVæÇF–W2æ—FV×2‚¢Ð¢†&Eöf–ÇW&RÒç’‡…²&†&EövFR%Òf÷"‚–âf–öÆF–öç2¢–b†&Eöf–ÇW&S ¢FV6—6–öâÒ&f–Â ¢VÆ–bf–öÆF–öç3 ¢FV6—6–öâÒ'&Wf–Wr ¢VÆ–b66÷&RÂfÆöB‡öÆ–7’ævWB‚&Ö–æ–×VÕ÷66÷&R"ÂãƒR’“ ¢FV6—6–öâÒ'&WG'’ ¢VÇ6S ¢FV6—6–öâÒ'72 ¢&W÷'BÒ°¢&–B#¢7G"‡WV–BçWV–CB‚’’À¢'6†÷Eö–B#¢6†÷Eö–BÀ¢'6÷W&6Uö76WB#¢ö'6W'fVE²'6÷W&6Uö76WB%ÒÀ¢&W‡V7FVE÷v÷&ÆE÷7FFUö–B#¢v÷&ÆE²&–B%ÒÀ¢&ö'6W'fVE÷7FFUö–B#¢ö'6W'fVE÷7FFUö–BÀ¢&÷fW&ÆÅ÷66÷&R#¢&÷VæB‡66÷&RÂB’À¢&F–ÖVç6–öå÷66÷&W2#¢66÷&W2À¢'f–öÆF–öç2#¢f–öÆF–öç2À¢&Wf–FVæ6R#¢7WÆ–VBÀ¢&FV6—6–öâ#¢FV6—6–öâÀ¢&WfÇVF÷%÷fW'6–öâ#¢'66VæVÆö6²Ö6öçF–çV—G’Óãã"À¢&7&VFVEöB#¢öæ÷r‚’À¢Ð¢fÆ–FFUö6öçG&7B‚$6öçF–çV—G•&W÷'B"Â&W÷'B¢v—F‚÷&ö¦V7EöÆö6²‡6VÆbç&ö÷B“ ¢öFöÖ–5÷w&—FR‡6VÆbç&W÷'G2òb'·&W÷'E²v–Bu×Òæ§6öâ"Â&W÷'B¢&WGW&â&W÷'@ ¢FVbvWE÷&W÷'B‡6VÆbÂ&W÷'Eö–C¢7G"’ÓâF–7E·7G"Âç•Ó ¢—FVÒÒö§6öå÷&VB‡6VÆbç&W÷'G2òb'·&W÷'Eö–GÒæ§6öâ"¢fÆ–FFUö6öçG&7B‚$6öçF–çV—G•&W÷'B"Â—FVÒ¢–b—FVÕ²&–B%ÒÒ&W÷'Eö–C ¢&—6R&ö¦V7DFFW'&÷"‚$6öçF–çV—G•&W÷'B–FVçF—G’Ö—6ÖF6‚"¢&WGW&â—FVÐ ¢FVbÆ—7E÷&W÷'G2‡6VÆbÂ6†÷Eö–C¢7G"ÂæöæRÒæöæR’ÓâÆ—7E¶F–7E·7G"Âç•ÕÓ ¢–bæ÷B6VÆbç&W÷'G2æW†—7G2‚“ ¢&WGW&âµÐ¢—FV×2Ò·6VÆbævWE÷&W÷'B‡ç7FVÒ’f÷"–â6÷'FVB‡6VÆbç&W÷'G2ævÆö"‚"¢æ§6öâ"’•Ð¢&WGW&â·‚f÷"‚–â—FV×2–b6†÷Eö–B—2æöæR÷"…²'6†÷Eö–B%ÒÓÒ6†÷Eö–EÐ
+                "weather",
+                "lighting",
+                "environment",
+            )
+        ):
+            add(
+                "scene_environment_unverified",
+                "environment",
+                "medium",
+                "Observed scene environment was not supplied.",
+            )
+        elif actual_scene is not None:
+            for key in (
+                "location_entity_id",
+                "time_of_day",
+                "weather",
+                "lighting",
+                "environment",
+            ):
+                if key in expected_scene and expected_scene.get(
+                    key
+                ) != actual_scene.get(key):
+                    add(
+                        "scene_environment_drift",
+                        "environment",
+                        "high",
+                        f"Observed scene {key} differs from approved scene state.",
+                    )
+        for eid, item in actual.items():
+            expected = base.get(eid)
+            if expected is None:
+                continue
+            attributes = item.get("attributes", {})
+            if (
+                attributes.get("identity_match") is False
+                or attributes.get("appearance_match") is False
+            ):
+                add(
+                    "identity_mismatch",
+                    "identity",
+                    "high",
+                    f"Observed appearance does not match registered identity for {expected['name']}.",
+                )
+            if attributes.get("prop_state_match") is False:
+                add(
+                    "prop_state_mismatch",
+                    "props",
+                    "high",
+                    f"Observed prop state differs from the approved state for {expected['name']}.",
+                )
+            if attributes.get("gaze_match") is False:
+                add(
+                    "gaze_mismatch",
+                    "gaze",
+                    "medium",
+                    f"Gaze direction differs from the shot intent for {expected['name']}.",
+                )
+            if attributes.get("dialogue_match") is False:
+                add(
+                    "dialogue_mismatch",
+                    "dialogue",
+                    "high",
+                    f"Observed dialogue attribution or delivery differs for {expected['name']}.",
+                )
+            if attributes.get("action_match") is False:
+                add(
+                    "action_mismatch",
+                    "action",
+                    "medium",
+                    f"Observed action differs from the shot intent for {expected['name']}.",
+                )
+            if float(item["confidence"]) < minimum_confidence:
+                add(
+                    "low_observation_confidence",
+                    "confidence",
+                    "low",
+                    f"Observation confidence for {expected['name']} is below {minimum_confidence:.2f}.",
+                )
+            state = current.get(eid, {}).get("state", {})
+            expected_pos = _position(state.get("world_position")) or _position(
+                expected["world_position"]
+            )
+            actual_pos = positions.get(eid)
+            if expected_pos is not None and actual_pos is None:
+                add(
+                    "position_unverified",
+                    "spatial",
+                    "medium",
+                    f"No observed spatial anchor was supplied for {expected['name']}.",
+                )
+            elif expected_pos is not None and actual_pos is not None:
+                distance = math.dist(expected_pos, actual_pos)
+                if distance > position_tolerance:
+                    add(
+                        "spatial_position_drift",
+                        "spatial",
+                        "high",
+                        f"{expected['name']} moved {distance:.3f} scene units from its approved anchor.",
+                    )
+            outfit = current.get(eid, {}).get("outfit_id", expected.get("outfit_id"))
+            if (
+                outfit is not None
+                and item.get("outfit_id") is not None
+                and outfit != item["outfit_id"]
+            ):
+                add(
+                    "outfit_mismatch",
+                    "outfit",
+                    "high",
+                    f"Observed outfit for {expected['name']} differs from the approved WorldState.",
+                )
+        supplied = evidence or []
+        for item in supplied:
+            validate_contract("VisualEvidence", item)
+            if item["asset_id"] != observed["source_asset"]["id"]:
+                raise ProjectDataError(
+                    "VisualEvidence must reference the observed source asset"
+                )
+        score = max(
+            0.0, 1.0 - sum(sum(v) for v in penalties.values()) / max(1, len(required))
+        )
+        scores = {
+            k: round(max(0.0, 1.0 - sum(v) / max(1, len(required))), 4)
+            for k, v in penalties.items()
+        }
+        hard_failure = any(x["hard_gate"] for x in violations)
+        if hard_failure:
+            decision = "fail"
+        elif violations:
+            decision = "review"
+        elif score < float(policy.get("minimum_score", 0.85)):
+            decision = "retry"
+        else:
+            decision = "pass"
+        report = {
+            "id": str(uuid.uuid4()),
+            "shot_id": shot_id,
+            "source_asset": observed["source_asset"],
+            "expected_world_state_id": world["id"],
+            "observed_state_id": observed_state_id,
+            "overall_score": round(score, 4),
+            "dimension_scores": scores,
+            "violations": violations,
+            "evidence": supplied,
+            "decision": decision,
+            "evaluator_version": "scenelock-continuity-1.0.0",
+            "created_at": _now(),
+        }
+        validate_contract("ContinuityReport", report)
+        with _project_lock(self.root):
+            _atomic_write(self.reports / f"{report['id']}.json", report)
+        return report
+
+    def get_report(self, report_id: str) -> dict[str, Any]:
+        item = _json_read(self.reports / f"{report_id}.json")
+        validate_contract("ContinuityReport", item)
+        if item["id"] != report_id:
+            raise ProjectDataError("ContinuityReport identity mismatch")
+        return item
+
+    def list_reports(self, shot_id: str | None = None) -> list[dict[str, Any]]:
+        if not self.reports.exists():
+            return []
+        items = [self.get_report(p.stem) for p in sorted(self.reports.glob("*.json"))]
+        return [x for x in items if shot_id is None or x["shot_id"] == shot_id]

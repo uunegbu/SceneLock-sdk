@@ -1,19 +1,91 @@
-²×hº×.¶Ø^•«-ãM4¡þ<ÓFòµë‹^Y\œË[™[žHÝ\ˆ™[]˜[[ÜKÜ›ÜËˆXXÚ™YÚ\Ý\™Y[]H™XÙZ]™\ÈH\œÚ\Ý[Ü]X[[˜ÚÜ‹ˆ™YÚ\Ý\ˆ[ÜKÙ^˜\È\È\XÚ\[È[™™[]˜[›ÜÈ\ÈØœÙ\™\‹\›ÛH[]Y\È[ˆH\ÝX›\Ú[™ÈÚÝ	ÜÈ[\˜XÝ[ÛˆÝ]K‚‚“Mˆ]\Ý[œÝ\™N‚‚‹HH™]™\œÙH[™ÛHÜˆÛÜÙK]\Ø[››Ý[]HÜˆ™\XÙH˜XÚÙÜ›Ý[™[ÜH[ˆHØÙ[™H™YÚ\ÝžK‚‹H[ÜHÝ]ÚYHHÝ\œ™[œ˜[YH™[XZ[ˆ[ˆH[[]]X›HØÙ[™H˜\Ù[[™Kˆ^H\™H›Ý™X]Y\ÈZ\ÜÚ[™ÈY\™[H™XØ]\ÙHHÚÝ\Èœ˜[YYYÚK‚‹HYˆ[ˆ[]H\È^XÝY[ˆHÝ\œ™[ÚÝ
-ÚÝ™\]Y\Ý™[]WÚYØ
-K]ÈXœÙ[˜ÙH\ÈHÛÛ[Z]Hš[Û][Û‹‚‹HÚ[ˆH˜XÚÙÜ›Ý[™\œÛÛˆÜˆ›Ü™X\X\œËY[]KÝ]š]Ü›ÜÝ]K[™Ü]X[[˜ÚÜˆ\™HÚXÚÙYYØZ[œÝH\›Ý™Y˜\Ù[[™K‚‹H\ÜXÙ[Y[™^[Û™HÛÛ™šYÝ\™YÛ\˜[˜ÙK\XØ]\Ë[™^XÝY[ÜK[™Y[]HÝXœÝ]][ÛœÈ\™H™\ÜY‚‹H[[[Û˜[[Ý™[Y[\È\›Z]YÛ›HÚ[ˆH™]È\›Ý™YÛÜ›Ý]H^XÚ]H™XÛÜ™ÈH™]ÈÝ]KÛÜ›ÜÜÚ][Û˜‚‹HHØ[Y\˜K\ÚYHÚ[™ÙHXÜ›ÜÜÈH\ÝX›\ÚY^\È™\]Z\™\È[[[Û˜[Ø^\×ØÜ›ÜÜÚ[™Ï]YX[ˆHØœÙ\™Y[\˜XÝ[ÛˆÝ]K‚‹HØÙ[™HØØ][Û‹[š\›Û›Y[[YHÙˆ^KÙX]\‹[™YÚ[™È\™HÛÛ\\™YÚ[ˆÝ\YYžHHØœÙ\™\‹‚‹HØœÙ\™YÝ]H[™œ˜[YH]šY[˜ÙH\™H˜XÙXX›HÈH^XÝ[\ÜYšY[È\ÜÙ]‚‚ˆÈÈY][Û˜[ÛÛ[Z]H[Y[œÚ[ÛœÂ‚‹H
-Š”ØÙ[™HÜ[][ÛŽŠŠˆZ\ÜÚ[™Ë\XØ]Y[œ™YÚ\Ý\™YÜˆ[™^XÝYÚ\˜XÝ\œËÙ^˜\ËÜ›ÜË‚‹H
-Š’Y[]H[™\X\˜[˜ÙNŠŠˆ›Ü›X[^™YY[]KØ\X\˜[˜ÙHX]Ú›YÜÈœ›ÛHHØœÙ\™\‹‚‹H
-Š•Ø\™›Ø™H[™›ÜÎŠŠˆÝ]š]QÈ[™›Ü\Ý]HX]Ú›YÜË‚‹H
-Š”Ü]X[ÝYÚ[™ÎŠŠˆ\œÚ\Ý[ÞKÞˆ[˜ÚÜœÈ[™ÛÛ™šYÝ\˜X›HÜÚ][ÛˆÛ\˜[˜ÙK‚‹H
-ŠØ[Y\˜HÜ˜[[X\ŽŠŠˆ^\ÈÚYH[™^XÚ]H[[[Û˜[^\ÈÜ›ÜÜÚ[™ÜË‚‹H
-Š‘[š\›Û›Y[ŠŠˆØØ][Û‹[YHÙˆ^KÙX]\‹YÚ[™Ë[™[š\›Û›Y[Y]Y]K‚‹H
-Š”\™›Ü›X[˜ÙH[[ŠŠˆ›Ü›X[^™YØ^™KX[ÙÝYK[™XÝ[ÛˆX]Ú›YÜÈÚ\™HHØœÙ\™\ˆØ[ˆ›ÝšYH[K‚‹H
-ŠÛÛ™šY[˜ÙNŠŠˆÝËXÛÛ™šY[˜ÙHØœÙ\˜][ÛœÈ\™HÙ[›Üˆ™]šY]È˜]\ˆ[ˆ™X]Y\È›ÛÙ‹‚‚ˆÈÈX›XÈTB‚”]Ûˆ[™\TØÜš\^ÜÙH\]Z]˜[[ÛÛ[Z]T\[[™XT\Î‚‚‹HÜ™X]WØ˜\Ù[[™JØÙ[™WÚY\ÝX›\Ú[™×ÜÚÝÚY[\˜XÝ[Û—ÜÝ]K\›Ý™YØžJX‹HÙ]Ø˜\Ù[[™JØÙ[™WÚY
-X\ÝØ˜\Ù[[™\Ê
-X‹H™XÛÜ™ÛØœÙ\™YÜÝ]JØœÙ\™YÜÝ]JX‹HÙ]ÛØœÙ\™YÜÝ]JY
-X\ÝÛØœÙ\™YÜÝ]\ÊÚÝÚYÊX‹H]˜[X]JÚÝÚYØœÙ\™YÜÝ]WÚYÜ[ÛœÏÊX‹HÙ]Ü™\Ü
-Y
-X\ÝÜ™\ÜÊÚÝÚYÊX‹H[œÜXÝ
-ÚÝÚYØœÙ\˜][Û—Ü›ÝšY\ŠX‚H˜\Ù[[™H™\]Z\™\È[ˆ\›Ý™YÛÜ›Ý]K[\ÝX›\Ú[™Ë\ÚÝ[]Y\Ë[š\]YH\XÚ\[Ë[™HÜ]X[[˜ÚÜˆ›Üˆ]™\žH™YÚ\Ý\™Y\XÚ\[ˆ˜\Ù[[™\ËØœÙ\˜][ÛœË[™™\ÜÈ\™H[[]]X›H™XÛÜ™Ë‚‚ˆÈÈØœÙ\™\ˆ›Ý[™\žH[™Û™\Ý[Z]][ÛœÂ‚˜ØœÙ\˜][Û”›ÝšY\˜\È[ˆY\\ˆ›Ý[™\žK›ÝHZ[Z[ˆÛÛ\]\‹]š\Ú[Ûˆ[Ù[ˆ]™XÙZ]™\ÈHÚÝ[™[\ÜY\ÜÙ][™™]\›œÎ‚‚‹HHØ[›ÛšXØ[ØœÙ\™YÝ]XÚ][]HØœÙ\˜][ÛœËÛÛ™šY[˜ÙKÜ[Û˜[ÜÚ][ÛœËØÙ[™HÝ]K[™]˜[X]Üˆ™\œÚ[Û‹‚‹HÜ[Û˜[š\ÝX[]šY[˜ÙV×XÚ]ÛÝ\˜ÙH\ÜÙ]Qœ˜[YH[Y\Ý[\\ØÜš\[Û‹ÛÛ™šY[˜ÙK[™]˜[X]Üˆ™\œÚ[Û‹‚‚•HÑÈ˜[Y]\È[™\œÚ\ÝÈ\ÙH™XÛÜ™Ë[ˆ]˜[X]\È[H]\›Z[š\ÝXØ[KˆHØ[\ˆØ[ˆ›ÝšYHØœÙ\˜][ÛœÈœ›ÛHH[X[ˆ™]šY]ËHØØ[Õˆ[Ù[ÜˆH]\™H][[[Ù[Y\\‹ˆMˆÙ\È
-Š››Ý
-ŠˆXÛÙHšY[Ë]XÝ[ÜK˜XÚÈ˜XÙ\ËÜˆ[™™\ˆÜÚ][ÛœÈžH]Ù[‹ˆ]Ù\È›ÝÛZ[H]HÙ[™\˜]YšY[È\È™Y[ˆš\ÝX[H™\šYšYY[›\ÜÈ[ˆØœÙ\™\ˆÝ\Y\ÈÜÙHØœÙ\˜][ÛœË‚‚•HÝ\œ™[]˜[X]ÜˆÛÛœÝ[Y\È›Ü›X[^™YØœÙ\™\ˆ›YÜÈÝXÚ\ÈY[]WÛX]Ú\X\˜[˜ÙWÛX]Ú›ÜÜÝ]WÛX]ÚØ^™WÛX]ÚX[ÙÝYWÛX]Ú[™XÝ[Û—ÛX]Úˆ\ÙH›YÜÈ\™H›Ý[™[YžHHÑËˆ[œÝ\ÜY[Y[œÚ[ÛœÈ™[XZ[ˆ[™\šYšYY[™ÚÝ[™H›Ý]YÈ™]šY]Ë‚‚ˆÈÈXÚ\Ú[ÛœÈ[™\™Ø]\Â‚‹HZ\ÜÚ[™È^XÝY[]Y\Ë\XØ]KÝ[™^XÝY[]Y\ËÜ]X[šYY[]HZ\ÛX]ÚÝ]š]Z\ÛX]Ú›Ü\Ý]HZ\ÛX]Ú[˜\›Ý™YØ[Y\˜KX^\ÈÜ›ÜÜÚ[™Ë[™ØÙ[™KY[š\›Û›Y[šY\™HY˜][\™Ø]\Ë‚‹H\™YØ]Hš[Û][ÛœÈ›ÙXÙH˜Z[‚‹HÝ\ˆ]XÝYY™™\™[˜Ù\ÈÜˆ[˜ÛÛ\]HØœÙ\˜][ÛœÈ›ÙXÙH™]šY]Ø‚‹HHÛX[ˆ™\ÜX›Ý™HHÚÝ	ÜÈZ[š[][HØÛÜ™H›ÙXÙ\È\ÜØ‚‹H™\ÜÈ™]Z[ˆH^XÝYÛÜ›Ý]KØœÙ\™Y\Ý]HQ[\ÜYÛÝ\˜ÙH\ÜÙ]ØÛÜ™\Ëš[Û][ÛœË]˜[X]Üˆ™\œÚ[Û‹[™Ý\YYœ˜[YH]šY[˜ÙK‚‚”ÚÝÛÝ™\˜YÙH\È^XÚ]ˆ[˜ÛYH[]Y\È^XÝYÈ™Hš\ÚX›H[ˆ]ÚÝ	ÜÈ[]WÚYØˆHØÙ[™H˜\Ù[[™HÝ[™]Z[œÈ]™\žH™YÚ\Ý\™Y\XÚ\[[˜ÛY[™È[ÜH[\Ü˜\š[HÝ]ÚYHHœ˜[YKˆ\È]›ÚYÈ™X][™ÈHYÚ][X]HÛÜÙK]\\È\Ø\X\˜[˜ÙHÚ[HÝ[]XÝ[™ÈšYÚ[ˆ[ˆ^˜H™X\X\œË‚‚ˆÈÈÝÜ˜YÙB‚˜^‹œØÙ[™[ØÚËÂˆÛÛ[Z]KÂˆ˜\Ù[[™\ËÞÜØÙ[™WÚYKšœÛÛ‚ˆ™\ÜËÞÜ™\ÜÚYKšœÛÛ‚ˆØœÙ\™Y\Ý]\ËÞÛØœÙ\™YÜÝ]WÚYKšœÛÛ‚˜‚•H˜\Ù[[™HÛÛ˜XÝ\ÈY]]™HÈHÚ\™YŒHØÚ[XH[™Kˆ^\Ý[™ÈLKSMHÛÛ˜XÝ^[ØYÈ™[XZ[ˆ[˜Ú[™ÙY‚‚ˆÈÈXØÙ\[˜ÙH[™˜[Y][Û‚‚‹H]Ûˆ[™\TØÜš\Ü™X]H[™˜[Y]H\]Z]˜[[˜\Ù[[™\ËØœÙ\˜][ÛœË[™™\ÜË‚‹HX\šÙ]\ØÙ[™H\ÝÈÛÝ™\ˆH[Ü›ÝÙÙ™‹XØ[Y\˜H™][[Û‹Z\ÜÚ[™È^˜\Ë\XØ]H[]Y\Ë\ÜXÙY^˜\Ë[™[[]]X›H˜\Ù[[™\Ë‚‹HY][Û˜[\ÝÈÛÝ™\ˆØ[Y\˜KX^\ÈÜ›ÜÜÚ[™ËØÙ[™H[š\›Û›Y[šY]šY[˜ÙHÛÝ\˜ÙHX]Ú[™ËØœÙ\™\ˆY\\œË[™™\Ü\œÚ\Ý[˜ÙK‚‹H›È›ÝšY\ˆÜ™Y[X[Ë™]ÛÜšÈØ[Ë^\›˜[HØ[ËÜˆÜÝYÙ\šXÙ\È\™H™\]Z\™Y‚‹HHØœÙ\™\ˆ[\[Y[][Ûˆ\È[X™\˜][HYÙØX›NÈH›ÙXÝ[ÛˆÕ‹Ýš\Ú[ÛˆY\\ˆ™[XZ[œÈHÙ\\˜]H[YÜ˜][Û‹‚
+# M6: Continuity Pipeline
+
+**Milestone:** M6
+**Status:** Implemented on feature branch; validation and review in progress
+**Target:** `develop`
+
+## Goal
+
+Turn the canonical project model into a repeatable local continuity workflow. M6 keeps the creator's approved scene population and staging separate from what an observer detects in generated or imported footage. Observations create evidence and reports; they never silently rewrite canonical state.
+
+## Market-scene acceptance case
+
+Maya is speaking with John in a busy market. The approved first establishing shot registers Maya, John, the seller, buyers, and any other relevant people/props. Each registered entity receives a persistent spatial anchor. Register people/extras as participants and relevant props as observer-role entities in the establishing shot's interaction state.
+
+M6 must ensure:
+
+- A reverse angle or close-up cannot delete or replace background people in the scene registry.
+- People outside the current frame remain in the immutable scene baseline. They are not treated as missing merely because a shot is framed tightly.
+- If an entity is expected in the current shot (`ShotRequest.entity_ids`), its absence is a continuity violation.
+- When a background person or prop reappears, identity, outfit/prop state, and spatial anchor are checked against the approved baseline.
+- Displacement beyond the configured tolerance, duplicates, unexpected people, and identity substitutions are reported.
+- Intentional movement is permitted only when a new approved WorldState explicitly records the new `state.world_position`.
+- A camera-side change across the established axis requires `intentional_axis_crossing=true` in the observed interaction state.
+- Scene location, environment, time of day, weather, and lighting are compared when supplied by the observer.
+- Observed state and frame evidence are traceable to the exact imported video asset.
+
+## Additional continuity dimensions
+
+- **Scene population:** missing, duplicated, unregistered, or unexpected characters/extras/props.
+- **Identity and appearance:** normalized identity/appearance match flags from the observer.
+- **Wardrobe and props:** outfit IDs and prop-state match flags.
+- **Spatial staging:** persistent x/y/z anchors and configurable position tolerance.
+- **Camera grammar:** axis side and explicitly intentional axis crossings.
+- **Environment:** location, time of day, weather, lighting, and environment metadata.
+- **Performance intent:** normalized gaze, dialogue, and action match flags where the observer can provide them.
+- **Confidence:** low-confidence observations are sent for review rather than treated as proof.
+
+## Public API
+
+Python and TypeScript expose equivalent `ContinuityPipeline` APIs:
+
+- `create_baseline(scene_id, establishing_shot_id, interaction_state, approved_by)`
+- `get_baseline(scene_id)`, `list_baselines()`
+- `record_observed_state(observed_state)`
+- `get_observed_state(id)`, `list_observed_states(shot_id?)`
+- `evaluate(shot_id, observed_state_id, options?)`
+- `get_report(id)`, `list_reports(shot_id?)`
+- `inspect(shot_id, observation_provider)`
+
+A baseline requires an approved WorldState, all establishing-shot entities, unique participants, and a spatial anchor for every registered participant. Baselines, observations, and reports are immutable records.
+
+## Observer boundary and honest limitations
+
+`ObservationProvider` is an adapter boundary, not a built-in computer-vision model. It receives the shot and imported asset and returns:
+
+- A canonical `ObservedState` with entity observations, confidence, optional positions, scene state, and evaluator version.
+- Optional `VisualEvidence[]` with source asset ID, frame timestamp, description, confidence, and evaluator version.
+
+The SDK validates and persists these records, then evaluates them deterministically. A caller can provide observations from a human review, a local CV model, or a future multimodal adapter. M6 does **not** decode video, detect people, track faces, or infer positions by itself. It does not claim that a generated video has been visually verified unless an observer supplies those observations.
+
+The current evaluator consumes normalized observer flags such as `identity_match`, `appearance_match`, `prop_state_match`, `gaze_match`, `dialogue_match`, and `action_match`. These flags are not invented by the SDK. Unsupported dimensions remain unverified and should be routed to review.
+
+## Decisions and hard gates
+
+- Missing expected entities, duplicate/unexpected entities, spatial drift, identity mismatch, outfit mismatch, prop-state mismatch, unapproved camera-axis crossing, and scene-environment drift are default hard gates.
+- Hard-gate violations produce `fail`.
+- Other detected differences or incomplete observations produce `review`.
+- A clean report above the shot's minimum score produces `pass`.
+- Reports retain the expected WorldState, observed-state ID, imported source asset, scores, violations, evaluator version, and supplied frame evidence.
+
+Shot coverage is explicit: include entities expected to be visible in that shot's `entity_ids`. The scene baseline still retains every registered participant, including people temporarily outside the frame. This avoids treating a legitimate close-up as disappearance while still detecting drift when an extra reappears.
+
+## Storage
+
+```text
+.scenelock/
+  continuity/
+    baselines/{scene_id}.json
+    reports/{report_id}.json
+  observed-states/{observed_state_id}.json
+```
+
+The baseline contract is additive to the shared v1 schema bundle. Existing M1-M5 contract payloads remain unchanged.
+
+## Acceptance and validation
+
+- Python and TypeScript create and validate equivalent baselines, observations, and reports.
+- Market-scene tests cover the full crowd, off-camera retention, missing extras, duplicate entities, displaced extras, and immutable baselines.
+- Additional tests cover camera-axis crossing, scene environment drift, evidence source matching, observer adapters, and report persistence.
+- No provider credentials, network calls, external LLM calls, or hosted services are required.
+- The observer implementation is deliberately pluggable; a production CV/vision adapter remains a separate integration.
