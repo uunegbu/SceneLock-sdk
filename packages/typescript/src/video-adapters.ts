@@ -72,7 +72,6 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
     };
   }
   private readonly baseUrl: string;
-  private readonly apiKey: string = "";
   private headers(): Record<string, string> {
     return { Authorization: `Key ${this.apiKey || process.env.FAL_KEY}`, "Content-Type": "application/json" };
   }
