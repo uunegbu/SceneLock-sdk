@@ -53,6 +53,12 @@ def _output_assets(value: dict[str, Any]) -> tuple[dict[str, Any], ...]:
     video = value.get("video")
     if isinstance(video, dict):
         candidates.append(video)
+    content = value.get("content")
+    if isinstance(content, dict):
+        candidates.append(content)
+        video_url = content.get("video_url")
+        if isinstance(video_url, str):
+            candidates.append({"url": video_url, "content_type": "video/mp4"})
     for key in ("videos", "output", "outputs", "assets"):
         item = value.get(key)
         if isinstance(item, list):
@@ -210,13 +216,99 @@ class FalQueueVideoProvider(_HTTPAdapter):
         )
 
 
-class SeedanceVideoProvider(FalQueueVideoProvider):
-    """ByteDance Seedance adapter via the documented fal model endpoint."""
+class SeedanceVideoProvider(_HTTPAdapter):
+    """Native BytePlus ModelArk Seedance adapter using the customer's ARK_API_KEY."""
 
-    def __init__(self, api_key: str | None = None, *, model_id: str = "bytedance/seedance-2.6/text-to-video") -> None:
-        super().__init__(
-            api_key, model_id=model_id, provider_id="seedance",
-            display_name="ByteDance Seedance via fal.ai",
+    provider_id = "seedance"
+    display_name = "BytePlus ModelArk Seedance"
+    capabilities = ProviderCapabilities(
+        text_to_video=True, image_to_video=True, reference_images=True,
+        reference_video=True, audio_input=False,
+    )
+
+    def __init__(
+        self, api_key: str | None = None, *,
+        model_id: str = "dreamina-seedance-2-6-261215",
+        base_url: str = "https://ark.ap-southeast.bytepluses.com/api/v3",
+    ) -> None:
+        self.api_key = api_key if api_key is not None else os.getenv("ARK_API_KEY")
+        if not self.api_key or not self.api_key.strip():
+            raise ValueError("ARK_API_KEY is required")
+        if (
+            not model_id or model_id.startswith("/") or model_id.endswith("/")
+            or any(not (part.replace("-", "").replace("_", "").replace(".", "").isalnum())
+                   for part in model_id.split("/"))
+        ):
+            raise ValueError("Seedance model_id must be a valid model identifier")
+        parsed = urllib.parse.urlsplit(base_url.rstrip("/"))
+        if (
+            parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password
+            or not parsed.hostname or not parsed.hostname.lower().endswith(".bytepluses.com")
+            or parsed.path != "/api/v3" or parsed.query or parsed.fragment
+        ):
+            raise ValueError("Seedance base_url must be an HTTPS ModelArk /api/v3 endpoint")
+        self.base_url = parsed.scheme + "://" + parsed.netloc + parsed.path
+        self.model_id = model_id
+
+    def _headers(self) -> dict[str, str]:
+        return {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
+
+    async def generate(self, request: GenerationRequest) -> GenerationResult:
+        model = request.model or self.model_id
+        if model != self.model_id:
+            raise ValueError(f"Seedance adapter is configured for {self.model_id}, not {model}")
+        content: list[dict[str, Any]] = [{"type": "text", "text": request.prompt}]
+        for asset in request.reference_assets:
+            uri = asset.get("url") or asset.get("uri")
+            if not isinstance(uri, str):
+                raise TypeError("Seedance reference assets must include a public HTTPS URL")
+            parsed_uri = urllib.parse.urlsplit(uri)
+            if parsed_uri.scheme != "https" or not parsed_uri.netloc or parsed_uri.username or parsed_uri.password:
+                raise ValueError("Seedance reference assets must use public HTTPS URLs")
+            kind = str(asset.get("kind") or asset.get("type") or asset.get("mime_type") or "").lower()
+            if "image" in kind or kind in {"photo", "still"}:
+                content.append({"type": "image_url", "image_url": {"url": uri}})
+            elif "video" in kind or kind in {"clip", "movie"}:
+                content.append({"type": "video_url", "video_url": {"url": uri}})
+            else:
+                raise ValueError("Seedance reference assets must identify an image or video kind")
+        payload = {**dict(request.options), "model": model, "content": content}
+        response = await self._request_json(
+            "POST", f"{self.base_url}/contents/generations/tasks", self._headers(), payload
+        )
+        if response.get("error"):
+            raise ProviderAPIError(f"Seedance task submission failed: {response.get('error')}")
+        task_id = response.get("id")
+        if not isinstance(task_id, str) or not task_id:
+            raise ProviderAPIError("Seedance response did not include a task ID")
+        return GenerationResult(
+            job_id=task_id, status=_normal_status(str(response.get("status", "queued"))),
+            metadata={"provider": self.provider_id, "model_id": model},
+        )
+
+    async def poll(self, job: GenerationResult) -> GenerationResult:
+        if job.metadata.get("provider") != self.provider_id:
+            raise ValueError("Seedance job belongs to a different provider adapter")
+        task_id = urllib.parse.quote(job.job_id, safe="")
+        response = await self._request_json(
+            "GET", f"{self.base_url}/contents/generations/tasks/{task_id}", self._headers()
+        )
+        returned_id = response.get("id")
+        if returned_id is not None and returned_id != job.job_id:
+            raise ProviderAPIError("Seedance task response ID did not match the requested job")
+        status = _normal_status(str(response.get("status", "running")))
+        if status == "failed" or str(response.get("status", "")).lower() == "expired":
+            return GenerationResult(
+                job.job_id, "failed",
+                metadata={**job.metadata, "error": response.get("error") or response.get("message") or response.get("status")},
+            )
+        if status != "succeeded":
+            return GenerationResult(job.job_id, status, metadata=job.metadata)
+        assets = _output_assets(response)
+        if not assets:
+            raise ProviderAPIError("Seedance task succeeded but response did not include content.video_url")
+        return GenerationResult(
+            job.job_id, "succeeded", assets, {**job.metadata, "result": response}
         )
 
 

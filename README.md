@@ -109,9 +109,9 @@ Do not create a package or import path based only on this proposed tree. Follow 
 
 ## Providers and media
 
-Concrete Python and TypeScript adapters are available for fal.ai, native Kling, Seedance through fal.ai, and Wan through fal.ai. They normalize asynchronous job submission, status polling, and output assets. Seedance and Wan are separate SceneLock provider IDs and model routes, even though their current API transport is fal.ai.
+Concrete Python and TypeScript adapters are available for fal.ai, native Kling, native BytePlus ModelArk Seedance, and Wan through fal.ai. They normalize asynchronous job submission, status polling, and output assets. Seedance uses the customer's `ARK_API_KEY` with the native ModelArk `/api/v3/contents/generations/tasks` API. Wan continues to use fal.ai and `FAL_KEY`.
 
-Model capabilities are derived from the configured endpoint. Remote reference assets must be publicly accessible HTTPS URLs; local SceneLock URIs are not silently submitted. Provider credentials stay in environment variables or constructor arguments. Provider APIs, model versions, media limits, and pricing can change.
+Model capabilities are derived from the configured endpoint. Remote reference assets must be publicly accessible HTTPS URLs; local SceneLock URIs are not silently submitted. Provider credentials stay in environment variables or constructor arguments. For Seedance, configure `ARK_API_KEY`; for fal.ai and Wan, configure `FAL_KEY`. Never commit or log these values. Provider APIs, model versions, media limits, and pricing can change.
 
 ## Development status and roadmap
 

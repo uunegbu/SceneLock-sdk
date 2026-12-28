@@ -37,7 +37,8 @@ describe("concrete generation provider adapters", () => {
     const seedance = new SeedanceVideoProvider("key");
     const wan = new WanVideoProvider("key");
     expect(seedance.providerId).toBe("seedance");
-    expect(seedance.modelId).toContain("bytedance/seedance");
+    expect(seedance.modelId).toBe("dreamina-seedance-2-6-261215");
+    expect(seedance.displayName).toContain("ModelArk");
     expect(wan.providerId).toBe("wan");
     expect(wan.modelId).toContain("fal-ai/wan");
   });
@@ -116,5 +117,54 @@ describe("Kling BYOK and task boundary validation", () => {
     expect(() => new KlingVideoProvider("")).toThrow(/KLING_API_KEY/);
     expect(() => new KlingVideoProvider("key","kling-3.0",{baseUrl:"http://api-singapore.klingai.com"})).toThrow(/HTTPS origin/);
     expect(() => new KlingVideoProvider("key","kling-3.0",{baseUrl:"https://api-singapore.klingai.com/proxy"})).toThrow(/HTTPS origin/);
+  });
+});
+
+
+describe("native Seedance ModelArk adapter", () => {
+  it("submits and polls native ModelArk tasks using the customer's ARK key", async () => {
+    const mock = queuedFetch([
+      {id:"seedance-job",status:"queued"},
+      {id:"seedance-job",model:"dreamina-seedance-2-6-261215",status:"succeeded",
+       content:{video_url:"https://cdn.example/seedance.mp4"}}
+    ]);
+    const adapter = new SeedanceVideoProvider("ark-secret","dreamina-seedance-2-6-261215",{fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"cinematic scene",options:{duration:5,ratio:"16:9"}});
+    expect(job.jobId).toBe("seedance-job");
+    expect(mock.calls[0].url).toContain("/api/v3/contents/generations/tasks");
+    expect((mock.calls[0].init?.headers as Record<string,string>).Authorization).toBe("Bearer ark-secret");
+    const payload = JSON.parse(String(mock.calls[0].init?.body));
+    expect(payload.model).toBe("dreamina-seedance-2-6-261215");
+    expect(payload.content).toEqual([{type:"text",text:"cinematic scene"}]);
+    expect(payload.duration).toBe(5);
+    const done = await adapter.poll(job);
+    expect(done.status).toBe("succeeded");
+    expect(done.outputAssets?.[0].uri).toBe("https://cdn.example/seedance.mp4");
+    expect(mock.calls[1].url).toContain("/contents/generations/tasks/seedance-job");
+  });
+
+  it("maps public HTTPS image and video references to ModelArk content parts", async () => {
+    const mock = queuedFetch([{id:"seedance-job",status:"queued"}]);
+    const adapter = new SeedanceVideoProvider("key","dreamina-seedance-2-6-261215",{fetcher:mock.fetcher});
+    await adapter.generate({prompt:"use references",referenceAssets:[
+      {uri:"https://assets.example/ref.png",kind:"image"},
+      {url:"https://assets.example/ref.mp4",mime_type:"video/mp4"}
+    ]});
+    expect(JSON.parse(String(mock.calls[0].init?.body)).content).toEqual([
+      {type:"text",text:"use references"},
+      {type:"image_url",image_url:{url:"https://assets.example/ref.png"}},
+      {type:"video_url",video_url:{url:"https://assets.example/ref.mp4"}}
+    ]);
+  });
+
+  it("rejects foreign tasks, mismatched task IDs, blank BYOK keys and unsafe endpoints", async () => {
+    const mock = queuedFetch([{id:"seedance-job",status:"queued"},{id:"other-job",status:"running"}]);
+    const adapter = new SeedanceVideoProvider("key","dreamina-seedance-2-6-261215",{fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"test"});
+    await expect(adapter.poll({...job,metadata:{provider:"other"}})).rejects.toThrow(/different provider/);
+    await expect(adapter.poll(job)).rejects.toThrow(/did not match/);
+    expect(() => new SeedanceVideoProvider("")).toThrow(/ARK_API_KEY/);
+    expect(() => new SeedanceVideoProvider("key","dreamina-seedance-2-6-261215",{baseUrl:"http://ark.ap-southeast.bytepluses.com/api/v3"})).toThrow(/HTTPS ModelArk/);
+    expect(() => new SeedanceVideoProvider("key","dreamina-seedance-2-6-261215",{baseUrl:"https://ark.ap-southeast.bytepluses.com/proxy"})).toThrow(/HTTPS ModelArk/);
   });
 });

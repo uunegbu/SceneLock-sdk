@@ -29,6 +29,10 @@ function normalizeStatus(value: string): GenerationResult["status"] {
 function outputAssets(value: Json): Record<string, unknown>[] {
   const candidates: any[] = [];
   if (value.video && typeof value.video === "object") candidates.push(value.video);
+  if (value.content && typeof value.content === "object") {
+    candidates.push(value.content);
+    if (typeof value.content.video_url === "string") candidates.push({ url: value.content.video_url, content_type: "video/mp4" });
+  }
   for (const key of ["videos", "output", "outputs", "assets"]) {
     const item = value[key];
     if (Array.isArray(item)) candidates.push(...item);
@@ -139,11 +143,75 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
   }
 }
 
-export class SeedanceVideoProvider extends FalQueueVideoProvider {
-  constructor(apiKey?: string, modelId = "bytedance/seedance-2.6/text-to-video", fetcher?: Fetcher) {
-    super(modelId, apiKey ?? process.env.FAL_KEY ?? "", {
-      providerId: "seedance", displayName: "ByteDance Seedance via fal.ai", fetcher
-    });
+export class SeedanceVideoProvider extends HttpAdapter implements GenerationProvider {
+  readonly providerId = "seedance";
+  readonly displayName = "BytePlus ModelArk Seedance";
+  readonly capabilities: ProviderCapabilities;
+  private readonly baseUrl: string;
+  constructor(
+    private readonly apiKey: string = process.env.ARK_API_KEY ?? "",
+    readonly modelId = "dreamina-seedance-2-6-261215",
+    options: { baseUrl?: string; fetcher?: Fetcher } | Fetcher = {}
+  ) {
+    const normalized = typeof options === "function" ? { fetcher: options } : options;
+    super(normalized.fetcher);
+    if (!apiKey || !apiKey.trim()) throw new Error("ARK_API_KEY is required");
+    if (!modelId || modelId.startsWith("/") || modelId.endsWith("/") ||
+        modelId.split("/").some(part => !part || part === "." || part === ".." || !/^[A-Za-z0-9._-]+$/.test(part))) {
+      throw new Error("Invalid Seedance model ID");
+    }
+    this.baseUrl = (normalized.baseUrl ?? "https://ark.ap-southeast.bytepluses.com/api/v3").replace(/\/$/, "");
+    let parsed: URL;
+    try { parsed = new URL(this.baseUrl); } catch { throw new Error("Seedance baseUrl must be an HTTPS ModelArk /api/v3 endpoint"); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password ||
+        !parsed.hostname.toLowerCase().endsWith(".bytepluses.com") ||
+        parsed.pathname !== "/api/v3" || parsed.search || parsed.hash) {
+      throw new Error("Seedance baseUrl must be an HTTPS ModelArk /api/v3 endpoint");
+    }
+    this.capabilities = {
+      textToVideo: true, imageToVideo: true, referenceImages: true, referenceVideo: true,
+      supportedModels: [modelId]
+    };
+  }
+  private headers(): Record<string, string> {
+    return { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json" };
+  }
+  async generate(request: GenerationRequest): Promise<GenerationResult> {
+    if (request.model && request.model !== this.modelId) throw new Error(`Seedance adapter is configured for ${this.modelId}`);
+    const content: Json[] = [{ type: "text", text: request.prompt }];
+    for (const asset of request.referenceAssets ?? []) {
+      const uri = asset.url ?? asset.uri;
+      if (typeof uri !== "string") throw new Error("Seedance reference assets must include a public HTTPS URL");
+      let parsed: URL;
+      try { parsed = new URL(uri); } catch { throw new Error("Seedance reference assets must use public HTTPS URLs"); }
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password) throw new Error("Seedance reference assets must use public HTTPS URLs");
+      const kind = String(asset.kind ?? asset.type ?? asset.mime_type ?? "").toLowerCase();
+      if (kind.includes("image") || ["photo", "still"].includes(kind)) content.push({ type: "image_url", image_url: { url: uri } });
+      else if (kind.includes("video") || ["clip", "movie"].includes(kind)) content.push({ type: "video_url", video_url: { url: uri } });
+      else throw new Error("Seedance reference assets must identify an image or video kind");
+    }
+    const payload: Json = { ...(request.options ?? {}), model: this.modelId, content };
+    const response = await this.request("POST", `${this.baseUrl}/contents/generations/tasks`, this.headers(), payload);
+    if (response.error) throw new ProviderAPIError(`Seedance task submission failed: ${String(response.error)}`);
+    if (typeof response.id !== "string" || !response.id) throw new ProviderAPIError("Seedance response did not include a task ID");
+    return {
+      jobId: response.id, status: normalizeStatus(String(response.status ?? "queued")),
+      metadata: { provider: this.providerId, modelId: this.modelId }
+    };
+  }
+  async poll(job: GenerationResult): Promise<GenerationResult> {
+    if (job.metadata?.provider !== this.providerId) throw new Error("Seedance job belongs to a different provider adapter");
+    const taskId = encodeURIComponent(job.jobId);
+    const response = await this.request("GET", `${this.baseUrl}/contents/generations/tasks/${taskId}`, this.headers());
+    if (response.id !== undefined && response.id !== job.jobId) throw new ProviderAPIError("Seedance task response ID did not match the requested job");
+    const status = normalizeStatus(String(response.status ?? "running"));
+    if (status === "failed" || String(response.status ?? "").toLowerCase() === "expired") {
+      return { ...job, status: "failed", metadata: { ...job.metadata, error: response.error ?? response.message ?? response.status } };
+    }
+    if (status !== "succeeded") return { ...job, status };
+    const assets = outputAssets(response);
+    if (!assets.length) throw new ProviderAPIError("Seedance task succeeded but response did not include content.video_url");
+    return { ...job, status: "succeeded", outputAssets: assets, metadata: { ...job.metadata, result: response } };
   }
 }
 export class WanVideoProvider extends FalQueueVideoProvider {
