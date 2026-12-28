@@ -46,11 +46,11 @@ Project scenes:
 - `update_scene(scene_id, patch)`
 - `delete_scene(scene_id)`
 
-World State (TypeScript uses camelCase equivalents):
+World State (TypeScript uses camelCase equivalents, including `getWorldState()`, `createWorldState()`, and `updateWorldState()`):
 - `get_world_state(world_state_id=None)` (defaults to the current WorldState)
 - `list_world_states()`
 - `create_world_state(summary?, entity_states?, scene_state?)`
-- `update_world_state(world_state_id, patch)` (draft snapshots only)`
+- `update_world_state(world_state_id, patch)` (draft snapshots only)
 - `propose_state_transition(world_state_id, reason)`
 - `approve_state_transition(transition_id, approved_by)`
 - `reject_state_transition(transition_id)`
