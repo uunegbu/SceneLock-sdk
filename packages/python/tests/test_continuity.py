@@ -379,3 +379,19 @@ def test_missing_blocking_evidence_is_review_not_assumed(tmp_path):
     report = pipeline.evaluate(shot["id"], state["id"])
     assert report["decision"] == "review"
     assert any(item["code"] == "blocking_unverified" for item in report["violations"])
+
+
+def test_angry_character_smiling_is_reported_as_explicit_performance_conflict(tmp_path):
+    project, pipeline, people, _, shot, asset, positions = setup_market(tmp_path / "angry-smile")
+    intent = dict(shot["intent"])
+    intent["entity_performance"] = [{
+        "entity_id": people[0]["id"],
+        "emotional_intent": "angry",
+    }]
+    project.update_shot(shot["id"], {"intent": intent})
+    payload = observed(shot, asset, people, positions)
+    payload["entity_observations"][0]["attributes"]["observed_facial_expression"] = "smiling"
+    state = pipeline.record_observed_state(payload)
+    report = pipeline.evaluate(shot["id"], state["id"])
+    assert report["decision"] == "fail"
+    assert any(item["code"] == "emotional_expression_conflict" for item in report["violations"])
