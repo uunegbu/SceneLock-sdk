@@ -143,3 +143,18 @@ export function validateContract(name: ContractName, payload: unknown): unknown 
   }
   return root;
 }
+
+export {
+  LocalProject,
+  SceneLockError,
+  ProjectNotFoundError,
+  ProjectAlreadyExistsError,
+  ProjectDataError,
+  ProjectLockTimeoutError,
+  EntityNotFoundError,
+  EntityAlreadyExistsError,
+  EntityInUseError,
+  createProject,
+  openProject,
+  listProjects
+} from "./project.js";
