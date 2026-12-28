@@ -675,11 +675,9 @@ class Project:
             "original_prompt": shot["original_prompt"], "extracted_intent": intent,
             "compiled_prompt": "\n".join(lines), "provenance": provenance,
             "warnings": warnings, "compiler_version": "1.0.0", "created_at": _now(),
+            "provider_id": provider_id or "provider-neutral",
+            "provider_model": provider_model or "unspecified",
         }
-        if provider_id is not None:
-            payload["provider_id"] = provider_id
-        if provider_model is not None:
-            payload["provider_model"] = provider_model
         try:
             validate_contract("PromptCompilation", payload)
         except (TypeError, ValueError) as exc:
