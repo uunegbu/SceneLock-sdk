@@ -180,3 +180,18 @@ describe("explicit performance continuity",()=>{
     } finally { await rm(x.root,{recursive:true,force:true}); }
   });
 });
+
+
+describe("blocking evidence completeness",()=>{
+  it("routes missing explicit blocking evidence to review",async()=>{
+    const x=await setupMarket();
+    try {
+      const intent={...x.shot.intent,blocking:[{entity_id:x.people[0].id,action:"stands beside John"}]};
+      await x.project.updateShot(String(x.shot.id),{intent});
+      const state=await x.pipeline.recordObservedState(observed(x.shot,x.asset,x.people,x.positions));
+      const report=await x.pipeline.evaluate(String(x.shot.id),String(state.id));
+      expect(report.decision).toBe("review");
+      expect(report.violations.some((v:any)=>v.code==="blocking_unverified")).toBe(true);
+    } finally { await rm(x.root,{recursive:true,force:true}); }
+  });
+});
