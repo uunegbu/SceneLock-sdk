@@ -49,7 +49,7 @@ async function importMedia() {
   await importPaths(files.map(file => file.nativePath));
 }
 async function collectMediaFiles(folder, output = []) {
-  const supported = /\\.(mp4|mov|mxf|avi|mkv|webm|wav|mp3|aac|m4a|jpg|jpeg|png|tif|tiff)$/i;
+  const supported = /\.(mp4|mov|mxf|avi|mkv|webm|wav|mp3|aac|m4a|jpg|jpeg|png|tif|tiff)$/i;
   for (const entry of await folder.getEntries()) {
     if (entry.isFile && supported.test(entry.name)) output.push(entry.nativePath);
     else if (entry.isFolder) await collectMediaFiles(entry, output);
