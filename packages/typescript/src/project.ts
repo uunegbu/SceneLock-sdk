@@ -393,8 +393,12 @@ export class LocalProject {
     validate("ShotRequest", shot);
     if (shot.project_id !== state.id) throw new ProjectDataError("Shot belongs to another project");
     await this.getScene(String(shot.scene_id));
-    await this.getWorldState(String(shot.world_state_id));
+    const worldState = await this.getWorldState(String(shot.world_state_id));
     const entityIds = new Set(shot.entity_ids as string[]);
+    const worldEntityIds = new Set((worldState.entity_states as JsonObject[]).map((item) => String(item.entity_id)));
+    if ([...entityIds].some((id) => !worldEntityIds.has(id))) {
+      throw new ProjectDataError("Shot entities must be present in the referenced WorldState");
+    }
     for (const id of entityIds) await this.getEntity(id);
     const intent = shot.intent as JsonObject;
     const referenced: string[] = [];
