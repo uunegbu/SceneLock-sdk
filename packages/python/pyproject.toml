@@ -12,6 +12,7 @@ dependencies = ["pydantic>=2.7,<3", "jsonschema[format]>=4.22,<5"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "ruff>=0.5"]
+vision = ["opencv-python-headless>=4.10"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/scenelock"]
