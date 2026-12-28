@@ -377,9 +377,15 @@ class Project:
         if not directory.exists():
             return []
         result = []
+        project_id = self._read_project()["id"]
         for path in sorted(directory.glob("*.json")):
             item = _json_read(path)
-            validate_contract("StateTransition", item)
+            try:
+                validate_contract("StateTransition", item)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid StateTransition {path.name}: {exc}") from exc
+            if item.get("id") != path.stem or item.get("project_id") != project_id:
+                raise ProjectDataError(f"StateTransition identity mismatch: {path.name}")
             result.append(item)
         return result
 
@@ -423,6 +429,8 @@ class Project:
             if target["status"] != "draft":
                 raise ProjectDataError("Only a draft WorldState can be approved")
             old = self.get_world_state(transition["from_world_state_id"])
+            if target.get("supersedes_id") != old["id"]:
+                raise ProjectDataError("Transition target does not supersede its source WorldState")
             timestamp = _now()
             approved = {**target, "status": "approved", "approved_at": timestamp}
             superseded = {**old, "status": "superseded"}
