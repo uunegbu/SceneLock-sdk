@@ -66,8 +66,12 @@ export class FalQueueVideoProvider extends HttpAdapter implements GenerationProv
     this.displayName = options.displayName ?? "fal.ai";
     this.baseUrl = (options.baseUrl ?? "https://queue.fal.run").replace(/\/$/, "");
     this.capabilities = {
-      textToVideo: true, imageToVideo: true, videoToVideo: true,
-      referenceImages: true, referenceVideo: true, audioInput: true,
+      textToVideo: modelId.includes("text-to-video"),
+      imageToVideo: modelId.includes("image-to-video"),
+      videoToVideo: modelId.includes("video-to-video"),
+      referenceImages: modelId.includes("image-to-video") || modelId.includes("reference-to-video"),
+      referenceVideo: modelId.includes("reference-to-video"),
+      audioInput: false,
       supportedModels: [modelId]
     };
   }
@@ -125,7 +129,7 @@ export class WanVideoProvider extends FalQueueVideoProvider {
 export class KlingVideoProvider extends HttpAdapter implements GenerationProvider {
   readonly providerId = "kling";
   readonly displayName = "Kling AI";
-  readonly capabilities: ProviderCapabilities = { textToVideo: true, imageToVideo: true };
+  readonly capabilities: ProviderCapabilities = { textToVideo: true };
   private readonly baseUrl: string;
   constructor(
     private readonly apiKey: string = process.env.KLING_API_KEY ?? "",
