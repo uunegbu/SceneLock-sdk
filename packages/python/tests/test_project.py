@@ -194,9 +194,13 @@ def test_world_state_versions_and_explicit_approval_lifecycle(tmp_path: Path):
     assert draft["version"] == initial["version"] + 1
     assert draft["status"] == "draft"
     assert project.state["current_world_state_id"] == initial["id"]
+    draft = project.update_world_state(draft["id"], {"summary": "Updated continuity"})
+    assert draft["summary"] == "Updated continuity"
 
     transition = project.propose_state_transition(draft["id"], "Approve the continuity update")
     assert transition["status"] == "proposed"
+    with pytest.raises(ProjectDataError, match="awaiting a decision"):
+        project.update_world_state(draft["id"], {"summary": "Late edit"})
     approved_by = str(uuid4())
     decided = project.approve_state_transition(transition["id"], approved_by)
     assert decided["status"] == "approved"
@@ -204,6 +208,8 @@ def test_world_state_versions_and_explicit_approval_lifecycle(tmp_path: Path):
     history = project.list_world_states()
     assert next(item for item in history if item["id"] == initial["id"])["status"] == "superseded"
     assert project.get_world_state(draft["id"])["status"] == "approved"
+    with pytest.raises(ProjectDataError, match="Only draft"):
+        project.update_world_state(draft["id"], {"summary": "Edit approved state"})
 
 
 def test_rejected_transition_does_not_change_current_world_state(tmp_path: Path):
