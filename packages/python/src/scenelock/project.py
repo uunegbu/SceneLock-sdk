@@ -493,6 +493,7 @@ class Project:
         referenced += [x["entity_id"] for x in intent.get("blocking", [])]
         referenced += [x["entity_id"] for x in intent.get("gaze", [])]
         referenced += [x["target_entity_id"] for x in intent.get("gaze", []) if x.get("target_entity_id")]
+        referenced += [x["entity_id"] for x in intent.get("entity_performance", [])]
         if any(entity_id not in entity_ids for entity_id in referenced):
             raise ProjectDataError("ShotIntent references an entity not listed in entity_ids")
         if shot["world_state_id"] != state["current_world_state_id"]:
@@ -618,6 +619,18 @@ class Project:
             if value is not None:
                 rendered = json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
                 add(f"Camera {key.replace('_', ' ')}: {rendered}", "explicit_intent")
+        for performance in intent.get("entity_performance", []):
+            entity = self.get_entity(performance["entity_id"])
+            if performance.get("emotional_intent"):
+                add(f"Performance intent: {entity['name']} is {performance['emotional_intent']}", "explicit_intent")
+            if performance.get("facial_expression"):
+                add(f"Facial expression: {entity['name']} must show {performance['facial_expression']}", "explicit_intent")
+            for expression in performance.get("forbidden_expressions", []):
+                add(f"Facial expression constraint: {entity['name']} must not show {expression}", "explicit_intent")
+            if performance.get("vocal_delivery"):
+                add(f"Vocal delivery: {entity['name']} must use {performance['vocal_delivery']}", "explicit_intent")
+            for note in performance.get("notes", []):
+                add(f"Performance note for {entity['name']}: {note}", "explicit_intent")
         for gaze in intent.get("gaze", []):
             entity = self.get_entity(gaze["entity_id"])
             target = gaze.get("target_description")
@@ -812,6 +825,7 @@ class Project:
                     refs.update(x.get("entity_id") for x in intent.get("blocking", []))
                     refs.update(x.get("entity_id") for x in intent.get("gaze", []))
                     refs.update(x.get("target_entity_id") for x in intent.get("gaze", []))
+                    refs.update(x.get("entity_id") for x in intent.get("entity_performance", []))
                     if entity_id in refs:
                         raise EntityInUseError(f"Entity {entity_id} is referenced by shot {shot.get('id')}")
             for scene_path in self.scenes_path.glob("*.json"):

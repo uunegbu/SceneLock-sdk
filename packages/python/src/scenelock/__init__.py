@@ -17,6 +17,7 @@ from .project import (
     list_projects,
     open_project,
 )
+from .vision import FrameAnalyzer, OpenCVVisionProvider
 from .providers import (
     EditorCapabilities,
     EditorialAdapter,
@@ -35,11 +36,13 @@ __all__ = [
     "EntityAlreadyExistsError",
     "EntityInUseError",
     "EntityNotFoundError",
+    "FrameAnalyzer",
     "GenerationProvider",
     "GenerationRequest",
     "GenerationResult",
     "MediaLibrary",
     "ObservationProvider",
+    "OpenCVVisionProvider",
     "Project",
     "ProjectAlreadyExistsError",
     "ProjectDataError",

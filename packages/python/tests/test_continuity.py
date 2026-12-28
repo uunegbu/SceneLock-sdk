@@ -319,3 +319,63 @@ def test_explicitly_approved_world_state_can_reposition_a_person(tmp_path):
         observed(shot, asset, people, observed_positions)
     )
     assert pipeline.evaluate(shot["id"], state["id"])["decision"] == "pass"
+
+
+def test_explicit_forbidden_smile_is_a_performance_hard_gate(tmp_path):
+    project, pipeline, people, _, shot, asset, positions = setup_market(tmp_path / "performance")
+    intent = dict(shot["intent"])
+    intent["entity_performance"] = [{
+        "entity_id": people[0]["id"],
+        "emotional_intent": "angry",
+        "forbidden_expressions": ["smiling", "laughing"],
+    }]
+    project.update_shot(shot["id"], {"intent": intent})
+    compilation = project.compile_prompt(shot["id"])
+    assert "must not show smiling" in compilation["compiled_prompt"]
+    payload = observed(shot, asset, people, positions)
+    payload["entity_observations"][0]["attributes"]["observed_facial_expression"] = "smiling"
+    state = pipeline.record_observed_state(payload)
+    report = pipeline.evaluate(shot["id"], state["id"])
+    assert report["decision"] == "fail"
+    assert any(item["code"] == "facial_expression_mismatch" for item in report["violations"])
+
+
+def test_missing_expression_evidence_is_review_not_assumed(tmp_path):
+    project, pipeline, people, _, shot, asset, positions = setup_market(tmp_path / "unverified")
+    intent = dict(shot["intent"])
+    intent["entity_performance"] = [{
+        "entity_id": people[0]["id"],
+        "emotional_intent": "angry",
+        "forbidden_expressions": ["smiling", "laughing"],
+    }]
+    project.update_shot(shot["id"], {"intent": intent})
+    state = pipeline.record_observed_state(observed(shot, asset, people, positions))
+    report = pipeline.evaluate(shot["id"], state["id"])
+    assert report["decision"] == "review"
+    assert any(item["code"] == "facial_expression_unverified" for item in report["violations"])
+
+
+def test_emotional_intent_alone_does_not_infer_expression_rules(tmp_path):
+    project, pipeline, people, _, shot, asset, positions = setup_market(tmp_path / "no-inference")
+    intent = dict(shot["intent"])
+    intent["entity_performance"] = [{
+        "entity_id": people[0]["id"],
+        "emotional_intent": "angry",
+    }]
+    project.update_shot(shot["id"], {"intent": intent})
+    payload = observed(shot, asset, people, positions)
+    payload["entity_observations"][0]["attributes"]["observed_facial_expression"] = "smiling"
+    state = pipeline.record_observed_state(payload)
+    report = pipeline.evaluate(shot["id"], state["id"])
+    assert not any(item["code"] == "facial_expression_mismatch" for item in report["violations"])
+
+
+def test_missing_blocking_evidence_is_review_not_assumed(tmp_path):
+    project, pipeline, people, _, shot, asset, positions = setup_market(tmp_path / "blocking-unverified")
+    intent = dict(shot["intent"])
+    intent["blocking"] = [{"entity_id": people[0]["id"], "action": "stands beside John"}]
+    project.update_shot(shot["id"], {"intent": intent})
+    state = pipeline.record_observed_state(observed(shot, asset, people, positions))
+    report = pipeline.evaluate(shot["id"], state["id"])
+    assert report["decision"] == "review"
+    assert any(item["code"] == "blocking_unverified" for item in report["violations"])

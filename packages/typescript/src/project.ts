@@ -454,6 +454,7 @@ export class LocalProject {
       referenced.push(String(item.entity_id));
       if (item.target_entity_id) referenced.push(String(item.target_entity_id));
     }
+    for (const item of (intent.entity_performance as JsonObject[] ?? [])) referenced.push(String(item.entity_id));
     if (referenced.some((id) => !entityIds.has(id))) throw new ProjectDataError("ShotIntent references an entity not listed in entity_ids");
     const directory = join(this.metadataPath, "shots");
     let names: string[] = [];
@@ -587,6 +588,16 @@ export class LocalProject {
       if (value !== undefined && value !== null) {
         add(`Camera ${key.replaceAll("_", " ")}: ${typeof value === "object" ? stableJson(value) : String(value)}`, "explicit_intent");
       }
+    }
+    for (const raw of (intent.entity_performance as JsonObject[] ?? [])) {
+      const entity = await this.getEntity(String(raw.entity_id));
+      if (raw.emotional_intent) add(`Performance intent: ${String(entity.name)} is ${String(raw.emotional_intent)}`, "explicit_intent");
+      if (raw.facial_expression) add(`Facial expression: ${String(entity.name)} must show ${String(raw.facial_expression)}`, "explicit_intent");
+      for (const expression of (raw.forbidden_expressions as string[] ?? [])) {
+        add(`Facial expression constraint: ${String(entity.name)} must not show ${expression}`, "explicit_intent");
+      }
+      if (raw.vocal_delivery) add(`Vocal delivery: ${String(entity.name)} must use ${String(raw.vocal_delivery)}`, "explicit_intent");
+      for (const note of (raw.notes as string[] ?? [])) add(`Performance note for ${String(entity.name)}: ${note}`, "explicit_intent");
     }
     for (const raw of (intent.gaze as JsonObject[] ?? [])) {
       const entity = await this.getEntity(String(raw.entity_id));
@@ -804,6 +815,7 @@ export class LocalProject {
           refs.add(String(item.entity_id));
           if (item.target_entity_id) refs.add(String(item.target_entity_id));
         }
+        for (const item of (intent.entity_performance as JsonObject[] ?? [])) refs.add(String(item.entity_id));
         if (refs.has(entityId)) throw new EntityInUseError(`Entity ${entityId} is referenced by shot ${String(shot.id)}`);
       }
       const entityPath = join(this.entitiesPath, `${entityId}.json`);

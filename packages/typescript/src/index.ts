@@ -64,6 +64,14 @@ export const ShotIntentSchema = z.object({
     change: NonEmptyStringSchema,
     reason: z.string().nullable().optional()
   }).strict()).optional(),
+  entity_performance: z.array(z.object({
+    entity_id: UUIDSchema,
+    emotional_intent: z.string().nullable().optional(),
+    facial_expression: z.string().nullable().optional(),
+    forbidden_expressions: z.array(NonEmptyStringSchema).optional(),
+    vocal_delivery: z.string().nullable().optional(),
+    notes: z.array(NonEmptyStringSchema).optional()
+  }).strict()).optional(),
   notes: z.array(NonEmptyStringSchema).optional()
 }).strict();
 
