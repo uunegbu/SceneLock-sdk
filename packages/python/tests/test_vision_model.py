@@ -79,3 +79,30 @@ def test_model_analyzer_requires_credentials():
     import pytest
     with pytest.raises(ValueError, match="SCENELOCK_VISION_API_KEY"):
         OpenAICompatibleFrameAnalyzer(None)
+
+
+def test_frame_aggregation_catches_one_frame_forbidden_expression_even_if_not_majority():
+    entity_id, shot_id, asset_id = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    shot = {
+        "id":shot_id,"entity_ids":[entity_id],
+        "intent":{"entity_performance":[{
+            "entity_id":entity_id,"emotional_intent":"calm",
+            "forbidden_expressions":["smiling"],
+        }]},
+    }
+    asset = {"id":asset_id,"kind":"video","uri":"scenelock://assets/test.mp4"}
+    frames = []
+    for timestamp, expression in [(0.0,"neutral"),(0.5,"neutral"),(1.0,"smiling"),(1.5,"neutral")]:
+        frames.append({
+            "timestamp_seconds":timestamp,
+            "entities":[{
+                "entity_id":entity_id,"present":True,"confidence":0.9,
+                "attributes":{"observed_facial_expression":expression},
+                "evidence_description":"Frame observation.",
+            }],
+            "unregistered_entities":[],
+        })
+    result = build_observed_state(shot,asset,frames,"vision-test-1")
+    observed = result["observed_state"]["entity_observations"][0]
+    assert observed["attributes"]["observed_facial_expression"] == "neutral"
+    assert observed["attributes"]["performance_consistency_match"] is False
