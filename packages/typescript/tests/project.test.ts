@@ -267,4 +267,78 @@ describe("SceneLock local project and entity management", () => {
     expect(shot.entity_ids).toEqual([entity.id]);
   });
 
+
+  it("compiles a traceable prompt without changing original creative intent", async () => {
+    const project = await createProject(join(await root(), "prompt-compile"), "Prompt compile");
+    const projectId = String((await project.getProject()).id);
+    const entityId = randomUUID();
+    const outfitId = randomUUID();
+    const entity = await project.createEntity({
+      ...entityPayload(projectId, entityId),
+      outfits: [{ id: outfitId, name: "Blue jacket", description: "A deep blue jacket" }],
+      default_outfit_id: outfitId
+    });
+    const scene = await project.createScene({
+      time_of_day: "night", lighting: "soft moonlight", environment: { interior: false }
+    });
+    const draft = await project.createWorldState({
+      entity_states: [{ entity_id: entity.id, state: { position: "beside the window" }, outfit_id: outfitId }],
+      scene_state: {
+        scene_id: scene.scene_id, time_of_day: "late night", lighting: "single warm lamp",
+        continuity_notes: ["Keep the rain visible outside."]
+      }
+    });
+    const transition = await project.proposeStateTransition(String(draft.id), "Approve scene continuity");
+    await project.approveStateTransition(String(transition.id), randomUUID());
+    const original = "  Mara looks outside.\nDo not change her dialogue.  ";
+    const shot = await project.createShot({
+      scene_id: scene.scene_id, world_state_id: draft.id,
+      original_prompt: original,
+      intent: {
+        action: "Mara turns toward the window",
+        dialogue: [{ speaker_entity_id: entity.id, text: "I can hear the rain.", delivery: "quietly" }],
+        blocking: [{ entity_id: entity.id, action: "stands", position: "beside the window" }],
+        camera: { shot_type: "medium close-up", movement: "slow push-in" },
+        gaze: [{ entity_id: entity.id, target_description: "the rain outside" }],
+        intentional_changes: [{ target: "lighting", change: "warm lamp replaces moonlight", reason: "story beat" }],
+        notes: ["Keep the frame intimate."]
+      },
+      entity_ids: [entity.id]
+    });
+
+    const compiled = await project.compilePrompt(String(shot.id), { providerId: "neutral", providerModel: "generic" });
+    expect(compiled.original_prompt).toBe(original);
+    expect(String(compiled.compiled_prompt)).toContain(original);
+    expect(String(compiled.compiled_prompt)).toContain("Mara turns toward the window");
+    expect(String(compiled.compiled_prompt)).toContain('Mara says "I can hear the rain."');
+    expect(String(compiled.compiled_prompt)).toContain("Blue jacket");
+    expect(String(compiled.compiled_prompt)).toContain("beside the window");
+    expect(String(compiled.compiled_prompt)).toContain("single warm lamp");
+    expect(compiled.warnings).toEqual([]);
+    expect(new Set((compiled.provenance as Array<Record<string, unknown>>).map((item) => item.source)))
+      .toEqual(new Set(["original_prompt", "explicit_intent", "world_state"]));
+    expect(compiled.provider_id).toBe("neutral");
+    expect(await project.getPromptCompilation(String(compiled.id))).toEqual(compiled);
+    expect(await project.listPromptCompilations(String(shot.id))).toEqual([compiled]);
+    const second = await project.compilePrompt(String(shot.id), { providerId: "neutral", providerModel: "generic" });
+    expect(second.compiled_prompt).toBe(compiled.compiled_prompt);
+    expect(second.provenance).toEqual(compiled.provenance);
+  });
+
+  it("warns when compiling against an unapproved WorldState", async () => {
+    const project = await createProject(join(await root(), "prompt-warning"), "Prompt warning");
+    const scene = await project.createScene({ time_of_day: "day" });
+    const shot = await project.createShot({
+      scene_id: scene.scene_id,
+      world_state_id: (await project.getProject()).current_world_state_id,
+      original_prompt: "A quiet establishing shot.",
+      intent: { action: "Hold on the empty street" },
+      entity_ids: []
+    });
+    const compiled = await project.compilePrompt(String(shot.id));
+    expect(compiled.warnings).toHaveLength(1);
+    expect(String((compiled.warnings as string[])[0])).toContain("draft");
+    expect(compiled.provider_id).toBeUndefined();
+  });
+
 });
