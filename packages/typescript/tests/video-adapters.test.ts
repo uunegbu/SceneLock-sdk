@@ -168,3 +168,56 @@ describe("native Seedance ModelArk adapter", () => {
     expect(() => new SeedanceVideoProvider("key","dreamina-seedance-2-6-261215",{baseUrl:"https://ark.ap-southeast.bytepluses.com/proxy"})).toThrow(/HTTPS ModelArk/);
   });
 });
+
+
+describe("native Alibaba Model Studio Wan adapter", () => {
+  it("submits and polls native Wan tasks with BYOK and async header", async () => {
+    const mock = queuedFetch([
+      {output:{task_id:"wan-job",task_status:"PENDING"}},
+      {output:{task_id:"wan-job",task_status:"SUCCEEDED",video_url:"https://cdn.example/wan.mp4"},usage:{served_model:"wan3.0-video"}}
+    ]);
+    const adapter = new WanVideoProvider("wan-secret","wan3.0-video",{workspaceId:"workspace123",fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"cinematic scene",options:{resolution:"720P",ratio:"16:9",duration:5,audio:false}});
+    expect(job.jobId).toBe("wan-job");
+    expect(mock.calls[0].url).toContain("/api/v1/services/aigc/video-generation/video-synthesis");
+    expect((mock.calls[0].init?.headers as Record<string,string>)["X-DashScope-Async"]).toBe("enable");
+    expect((mock.calls[0].init?.headers as Record<string,string>).Authorization).toBe("Bearer wan-secret");
+    const payload = JSON.parse(String(mock.calls[0].init?.body));
+    expect(payload.model).toBe("wan3.0-video");
+    expect(payload.parameters.duration).toBe(5);
+    const done = await adapter.poll(job);
+    expect(done.status).toBe("succeeded");
+    expect(done.outputAssets?.[0].uri).toBe("https://cdn.example/wan.mp4");
+    expect(mock.calls[1].url).toContain("/api/v1/tasks/wan-job");
+  });
+
+  it("maps first/last frames and image/video/audio reference assets", async () => {
+    const mock = queuedFetch([{output:{task_id:"wan-job",task_status:"PENDING"}}]);
+    const adapter = new WanVideoProvider("key","wan3.0-video",{workspaceId:"workspace123",fetcher:mock.fetcher});
+    await adapter.generate({prompt:"use references",referenceAssets:[
+      {url:"https://assets.example/first.png",kind:"first_frame"},
+      {url:"https://assets.example/last.png",kind:"last_frame"},
+      {url:"https://assets.example/character.png",kind:"image"},
+      {url:"https://assets.example/clip.mp4",kind:"video"},
+      {url:"https://assets.example/voice.mp3",kind:"audio"}
+    ]});
+    expect(JSON.parse(String(mock.calls[0].init?.body)).input.media).toEqual([
+      {type:"first_frame",url:"https://assets.example/first.png"},
+      {type:"last_frame",url:"https://assets.example/last.png"},
+      {type:"reference_image",url:"https://assets.example/character.png"},
+      {type:"reference_video",url:"https://assets.example/clip.mp4"},
+      {type:"reference_audio",url:"https://assets.example/voice.mp3"}
+    ]);
+  });
+
+  it("rejects foreign workspace jobs and unsafe workspace/region endpoints", async () => {
+    const mock = queuedFetch([{output:{task_id:"wan-job",task_status:"PENDING"}}]);
+    const adapter = new WanVideoProvider("key","wan3.0-video",{workspaceId:"workspace123",fetcher:mock.fetcher});
+    const job = await adapter.generate({prompt:"test"});
+    const other = new WanVideoProvider("key","wan3.0-video",{workspaceId:"otherworkspace",fetcher:mock.fetcher});
+    await expect(other.poll(job)).rejects.toThrow(/different workspace/);
+    expect(() => new WanVideoProvider("")).toThrow(/DASHSCOPE_API_KEY/);
+    expect(() => new WanVideoProvider("key","wan3.0-video",{workspaceId:""})).toThrow(/WAN_WORKSPACE_ID/);
+    expect(() => new WanVideoProvider("key","wan3.0-video",{workspaceId:"workspace123",baseUrl:"https://other.ap-southeast-1.maas.aliyuncs.com"})).toThrow(/workspace and region/);
+  });
+});
