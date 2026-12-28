@@ -89,3 +89,28 @@ The baseline contract is additive to the shared v1 schema bundle. Existing M1-M5
 - Additional tests cover camera-axis crossing, scene environment drift, evidence source matching, observer adapters, and report persistence.
 - No provider credentials, network calls, external LLM calls, or hosted services are required.
 - The observer implementation is deliberately pluggable; a production CV/vision adapter remains a separate integration.
+
+
+## M6 extension: performance continuity and local vision
+
+### Filmmaker-authored performance intent
+
+ShotIntent supports `entity_performance` entries keyed by character/entity ID:
+- `emotional_intent`: the filmmaker's narrative direction (for example, `angry`).
+- `facial_expression`: an explicitly required visible expression (for example, `angry`).
+- `forbidden_expressions`: expressions that must not appear (for example, `smiling`, `laughing`).
+- `vocal_delivery`: an explicitly required delivery (for example, `shouting`, `whispering`).
+
+These are filmmaker-authored constraints. SceneLock does not translate an emotion label into facial-expression rules, infer an emotion from a smile, or rewrite the prompt. If a filmmaker wants "angry and not smiling", the contract must say so, such as `emotional_intent: "angry"` and `forbidden_expressions: ["smiling", "laughing"]`, or `facial_expression: "angry"`.
+
+Both prompt compilers preserve these constraints as explicit prompt instructions with provenance. Entity references are validated and protected from accidental deletion. Observed frame adapters can return `observed_facial_expression`, `observed_vocal_delivery`, and `blocking_match` in each entity observation's attributes. A mismatch against an explicit requirement is reported; missing evidence is unverified and routed to review. Blocking discrepancies are reported, never repaired automatically.
+
+### Vision adapter
+
+The Python SDK includes an optional OpenCV-based video frame sampler (`scenelock-sdk[vision]`) and an `OpenCVVisionProvider` adapter. It samples frames from the exact imported asset and delegates per-frame detection to an injected `FrameAnalyzer`, then delegates aggregation to a supplied state builder. This keeps model-specific face, person, pose, expression, lip-sync, and audio analysis outside the core evaluator.
+
+**Important limitation:** OpenCV frame sampling is implemented, but no pretrained facial-expression, sentiment, identity-recognition, or body-pose model is bundled. SceneLock does not claim to detect anger or sentiment from pixels by itself. A configured analyzer must provide normalized labels, confidence, timestamps, and evidence. Sentiment/emotional intent remains a creative instruction, not an objective fact inferred by the SDK.
+
+### Non-assumption rule
+
+Canonical intent, observed evidence, and continuity decisions remain separate. The evaluator only compares fields the filmmaker explicitly authored. It must not infer missing blocking, expressions, dialogue delivery, emotional intent, character movement, or scene changes. Missing evidence produces an unverified/review result, not an invented observation or a silent pass.
