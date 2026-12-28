@@ -630,6 +630,8 @@ class Project:
             add("note", f"Creator note: {note}", "explicit_intent")
 
         world_scene = world.get("scene_state") or {}
+        if world_scene.get("scene_id") not in (None, scene["scene_id"]):
+            raise ProjectDataError("WorldState scene context does not match the ShotRequest scene")
         scene_context = {**scene, **world_scene}
         lines.extend(["", "## Canonical scene context"])
         for key, label in (("time_of_day", "Time of day"), ("weather", "Weather"),
