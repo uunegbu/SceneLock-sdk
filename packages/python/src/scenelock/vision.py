@@ -12,9 +12,10 @@ import os
 import urllib.error
 import urllib.request
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
 
 from .project import ProjectDataError
 
@@ -393,7 +394,7 @@ class OpenCVVisionProvider:
         if fps <= 0 or frame_count <= 0:
             capture.release()
             raise ProjectDataError("Video has no usable frame-rate or frame-count metadata")
-        interval = max(1, int(round(fps * self.sample_interval_seconds)))
+        interval = max(1, round(fps * self.sample_interval_seconds))
         frame_results: list[dict[str, Any]] = []
         frame_index = 0
         try:
