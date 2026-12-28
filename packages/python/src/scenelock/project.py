@@ -448,7 +448,13 @@ class Project:
         deps = shot.get("depends_on_shot_ids", [])
         if shot["id"] in deps or len(set(deps)) != len(deps):
             raise ProjectDataError("Shot dependencies cannot contain self or duplicates")
-        all_shots = {x["id"]: x for x in self.list_shots() if x["id"] != replacing_id}
+        shots_dir = self.metadata_path / "shots"
+        all_shots = {}
+        if shots_dir.exists():
+            for shot_path in shots_dir.glob("*.json"):
+                existing = _json_read(shot_path)
+                if existing.get("id") != replacing_id:
+                    all_shots[existing["id"]] = existing
         for dep in deps:
             if dep not in all_shots:
                 raise ProjectDataError(f"Unknown dependent shot: {dep}")
@@ -588,16 +594,29 @@ class Project:
             state = self._read_project()
             if entity_id not in state["entity_ids"]:
                 raise EntityNotFoundError(f"Entity not found: {entity_id}")
-            world_path = self.world_states_path / f"{state['current_world_state_id']}.json"
-            world = _json_read(world_path)
-            references = [
-                item for item in world.get("entity_states", [])
-                if item.get("entity_id") == entity_id
-            ]
-            if references:
-                raise EntityInUseError(
-                    f"Entity {entity_id} is referenced by the current WorldState"
-                )
+            for snapshot_path in self.world_states_path.glob("*.json"):
+                snapshot = _json_read(snapshot_path)
+                if any(item.get("entity_id") == entity_id for item in snapshot.get("entity_states", [])):
+                    raise EntityInUseError(f"Entity {entity_id} is referenced by WorldState {snapshot.get('id')}")
+                scene = snapshot.get("scene_state") or {}
+                if scene.get("location_entity_id") == entity_id:
+                    raise EntityInUseError("Entity is referenced as a WorldState scene location")
+            shots_dir = self.metadata_path / "shots"
+            if shots_dir.exists():
+                for shot_path in shots_dir.glob("*.json"):
+                    shot = _json_read(shot_path)
+                    intent = shot.get("intent", {})
+                    refs = set(shot.get("entity_ids", []))
+                    refs.update(x.get("speaker_entity_id") for x in intent.get("dialogue", []))
+                    refs.update(x.get("entity_id") for x in intent.get("blocking", []))
+                    refs.update(x.get("entity_id") for x in intent.get("gaze", []))
+                    refs.update(x.get("target_entity_id") for x in intent.get("gaze", []))
+                    if entity_id in refs:
+                        raise EntityInUseError(f"Entity {entity_id} is referenced by shot {shot.get('id')}")
+            for scene_path in self.scenes_path.glob("*.json"):
+                scene = _json_read(scene_path)
+                if scene.get("location_entity_id") == entity_id:
+                    raise EntityInUseError("Entity is referenced as a scene location")
             entity_path = self.entities_path / f"{entity_id}.json"
             entity = _json_read(entity_path)
             next_state = dict(state)
