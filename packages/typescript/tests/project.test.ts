@@ -89,6 +89,14 @@ describe("SceneLock local project and entity management", () => {
     expect(entity.project_id).toBe((await project.getProject()).id);
   });
 
+  it("rejects explicit null IDs instead of treating them as omitted", async () => {
+    const project = await createProject(join(await root(), "null-ids"), "Null IDs");
+    const projectId = String((await project.getProject()).id);
+    const payload = entityPayload(projectId);
+    await expect(project.createEntity({ ...payload, id: null })).rejects.toBeInstanceOf(ProjectDataError);
+    await expect(project.createEntity({ ...payload, project_id: null })).rejects.toBeInstanceOf(ProjectDataError);
+  });
+
   it("rejects invalid and cross-project entities", async () => {
     const project = await createProject(join(await root(), "invalid"), "Invalid");
     const projectId = String((await project.getProject()).id);
