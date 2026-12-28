@@ -214,11 +214,81 @@ export class SeedanceVideoProvider extends HttpAdapter implements GenerationProv
     return { ...job, status: "succeeded", outputAssets: assets, metadata: { ...job.metadata, result: response } };
   }
 }
-export class WanVideoProvider extends FalQueueVideoProvider {
-  constructor(apiKey?: string, modelId = "fal-ai/wan/v2.7/text-to-video", fetcher?: Fetcher) {
-    super(modelId, apiKey ?? process.env.FAL_KEY ?? "", {
-      providerId: "wan", displayName: "Wan via fal.ai", fetcher
+export class WanVideoProvider extends HttpAdapter implements GenerationProvider {
+  readonly providerId = "wan";
+  readonly displayName = "Alibaba Cloud Model Studio Wan";
+  readonly capabilities: ProviderCapabilities = {
+    textToVideo: true, imageToVideo: true, referenceImages: true,
+    referenceVideo: true, audioInput: true
+  };
+  private readonly baseUrl: string;
+  private readonly workspaceId: string;
+  private readonly region: string;
+  constructor(
+    private readonly apiKey: string = process.env.DASHSCOPE_API_KEY ?? "",
+    readonly modelId = "wan3.0-video",
+    options: { workspaceId?: string; region?: string; baseUrl?: string; fetcher?: Fetcher } = {}
+  ) {
+    super(options.fetcher);
+    if (!apiKey || !apiKey.trim()) throw new Error("DASHSCOPE_API_KEY is required");
+    this.workspaceId = options.workspaceId ?? process.env.WAN_WORKSPACE_ID ?? "";
+    if (!this.workspaceId || !/^[A-Za-z0-9-]+$/.test(this.workspaceId)) throw new Error("WAN_WORKSPACE_ID is required and must be a valid workspace ID");
+    this.region = options.region ?? "ap-southeast-1";
+    const regions = ["ap-southeast-1","cn-beijing","us-east-1","ap-northeast-1","eu-central-1","cn-hongkong"];
+    if (!regions.includes(this.region)) throw new Error("Unsupported Model Studio region");
+    if (!["wan3.0-video","wan3.0-video-prime"].includes(modelId)) throw new Error("Wan modelId must be wan3.0-video or wan3.0-video-prime");
+    const expectedHost = `${this.workspaceId}.${this.region}.maas.aliyuncs.com`;
+    this.baseUrl = options.baseUrl ?? `https://${expectedHost}`;
+    let parsed: URL;
+    try { parsed = new URL(this.baseUrl); } catch { throw new Error("Wan baseUrl must match the configured workspace and region"); }
+    if (parsed.protocol !== "https:" || parsed.hostname !== expectedHost || parsed.username || parsed.password || parsed.pathname !== "/" || parsed.search || parsed.hash) {
+      throw new Error("Wan baseUrl must match the configured workspace and region");
+    }
+  }
+  private headers(): Record<string,string> {
+    return { Authorization: `Bearer ${this.apiKey}`, "Content-Type": "application/json", "X-DashScope-Async": "enable" };
+  }
+  async generate(request: GenerationRequest): Promise<GenerationResult> {
+    if (request.model && request.model !== this.modelId) throw new Error(`Wan adapter is configured for ${this.modelId}`);
+    const media = (request.referenceAssets ?? []).map(asset => {
+      const uri = asset.url ?? asset.uri;
+      if (typeof uri !== "string") throw new TypeError("Wan reference assets must include a public URL");
+      let parsed: URL;
+      try { parsed = new URL(uri); } catch { throw new Error("Wan reference assets must use public HTTP(S) URLs"); }
+      if (!["http:","https:"].includes(parsed.protocol) || parsed.username || parsed.password) throw new Error("Wan reference assets must use public HTTP(S) URLs");
+      const kind = String(asset.kind ?? asset.type ?? asset.mime_type ?? "").toLowerCase();
+      let type: string;
+      if (["first_frame","last_frame","reference_image","reference_video","reference_audio"].includes(kind)) type = kind;
+      else if (kind.includes("image") || ["photo","still"].includes(kind)) type = "reference_image";
+      else if (kind.includes("video") || ["clip","movie"].includes(kind)) type = "reference_video";
+      else if (kind.includes("audio") || ["sound","music"].includes(kind)) type = "reference_audio";
+      else throw new Error("Wan reference assets must identify an image, video, or audio type");
+      return { type, url: uri };
     });
+    const opts: Json = { ...(request.options ?? {}) };
+    const parameters: Json = { ...(opts.parameters ?? opts) };
+    const body: Json = { model: this.modelId, input: { prompt: request.prompt, ...(media.length ? {media} : {}) }, parameters };
+    const response = await this.request("POST", `${this.baseUrl}/api/v1/services/aigc/video-generation/video-synthesis`, this.headers(), body);
+    const taskId = response.output?.task_id;
+    if (typeof taskId !== "string" || !taskId) throw new ProviderAPIError(String(response.message ?? response.code ?? "Wan response did not include output.task_id"));
+    return { jobId: taskId, status: normalizeStatus(String(response.output.task_status ?? "pending")), metadata: { provider: this.providerId, modelId: this.modelId, region: this.region, workspaceId: this.workspaceId } };
+  }
+  async poll(job: GenerationResult): Promise<GenerationResult> {
+    if (job.metadata?.provider !== this.providerId) throw new Error("Wan job belongs to a different provider adapter");
+    if (job.metadata?.workspaceId !== this.workspaceId || job.metadata?.region !== this.region) throw new Error("Wan job belongs to a different workspace or region");
+    const response = await this.request("GET", `${this.baseUrl}/api/v1/tasks/${encodeURIComponent(job.jobId)}`, this.headers());
+    const output = response.output;
+    if (!output || typeof output !== "object") throw new ProviderAPIError("Wan task response did not include output");
+    if (output.task_id !== undefined && output.task_id !== job.jobId) throw new ProviderAPIError("Wan task response ID did not match the requested job");
+    const rawStatus = String(output.task_status ?? "running");
+    const status = normalizeStatus(rawStatus);
+    if (status === "failed" || ["canceled","unknown"].includes(rawStatus.toLowerCase())) {
+      return { ...job, status: "failed", metadata: { ...job.metadata, error: response.message ?? response.code ?? rawStatus } };
+    }
+    if (status !== "succeeded") return { ...job, status };
+    const videoUrl = output.video_url;
+    if (typeof videoUrl !== "string" || !["https:","http:"].includes(new URL(videoUrl).protocol)) throw new ProviderAPIError("Wan task succeeded but did not include a valid output.video_url");
+    return { ...job, status: "succeeded", outputAssets: [{uri:videoUrl,kind:"video",mime_type:"video/mp4"}], metadata: { ...job.metadata, result: response } };
   }
 }
 
