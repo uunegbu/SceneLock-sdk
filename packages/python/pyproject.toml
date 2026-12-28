@@ -16,5 +16,8 @@ dev = ["pytest>=8.0", "ruff>=0.5"]
 [tool.hatch.build.targets.wheel]
 packages = ["src/scenelock"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"src/scenelock/contracts/v1" = "scenelock/contracts/v1"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
