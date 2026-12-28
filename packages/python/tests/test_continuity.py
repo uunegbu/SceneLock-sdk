@@ -330,6 +330,8 @@ def test_explicit_forbidden_smile_is_a_performance_hard_gate(tmp_path):
         "forbidden_expressions": ["smiling", "laughing"],
     }]
     project.update_shot(shot["id"], {"intent": intent})
+    compilation = project.compile_prompt(shot["id"])
+    assert "must not show smiling" in compilation["compiled_prompt"]
     payload = observed(shot, asset, people, positions)
     payload["entity_observations"][0]["attributes"]["observed_facial_expression"] = "smiling"
     state = pipeline.record_observed_state(payload)
