@@ -9,6 +9,7 @@ import {
   listProjects,
   ProjectAlreadyExistsError,
   ProjectDataError,
+  ProjectNotFoundError,
   EntityAlreadyExistsError,
   EntityInUseError,
   EntityNotFoundError
@@ -126,6 +127,28 @@ describe("SceneLock local project and entity management", () => {
 
     await expect(project.deleteEntity(String(entity.id))).rejects.toBeInstanceOf(EntityInUseError);
     expect((await project.getProject()).entity_ids).toContain(entity.id);
+  });
+
+
+  it("creates, updates, lists, and deletes scenes", async () => {
+    const project = await createProject(join(await root(), "scene-crud"), "Scene CRUD");
+    const sceneId = randomUUID();
+    const created = await project.createScene({ scene_id: sceneId, time_of_day: "night", environment: { interior: true } });
+    expect(created.scene_id).toBe(sceneId);
+    expect((await project.getProject()).scene_ids).toContain(sceneId);
+    expect((await project.getScene(sceneId)).time_of_day).toBe("night");
+    expect(await project.listScenes()).toHaveLength(1);
+    const updated = await project.updateScene(sceneId, { lighting: "warm practical lamps" });
+    expect(updated.lighting).toBe("warm practical lamps");
+    await project.deleteScene(sceneId);
+    expect((await project.getProject()).scene_ids).toEqual([]);
+    await expect(project.getScene(sceneId)).rejects.toBeInstanceOf(ProjectNotFoundError);
+  });
+
+  it("rejects a character as a scene location entity", async () => {
+    const project = await createProject(join(await root(), "scene-location"), "Scene Location");
+    const character = await project.createEntity(entityPayload(String((await project.getProject()).id)));
+    await expect(project.createScene({ location_entity_id: character.id })).rejects.toThrow("location entity");
   });
 
   it("rejects corrupt project data when reopening", async () => {
