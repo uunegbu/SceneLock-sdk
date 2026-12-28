@@ -4,29 +4,48 @@ import { describe, expect, it } from "vitest";
 import {
   ProjectStateSchema,
   ShotIntentSchema,
-  SceneInteractionStateSchema
+  SceneInteractionStateSchema,
+  validateContract,
+  type ContractName
 } from "../src/index.js";
 
 const fixture = (name: string) => JSON.parse(
   readFileSync(resolve(process.cwd(), "../../fixtures/contracts/v1", name), "utf8")
 );
 
-describe("SceneLock v1 Zod contracts", () => {
-  it("accepts the shared valid project fixture", () => {
-    expect(ProjectStateSchema.parse(fixture("project-state.valid.json")).name).toBe("Demo project");
+const contracts: ContractName[] = [
+  "AssetReference", "EntityBible", "WorldState", "SceneState",
+  "SceneInteractionState", "ShotIntent", "ShotRequest", "ObservedState",
+  "VisualEvidence", "ContinuityReport", "PromptCompilation",
+  "StateTransition", "ProjectState", "ProjectBundle"
+];
+
+const kebab = (value: string) => value.replace(/[A-Z]/g, (letter) => "-" + letter.toLowerCase()).replace(/^-/, "");
+
+describe("SceneLock v1 shared contracts", () => {
+  it.each(contracts)("accepts the shared valid %s fixture", (name) => {
+    expect(validateContract(name, fixture(kebab(name) + ".valid.json"))).toBeTruthy();
   });
 
-  it("rejects the shared invalid project fixture", () => {
-    expect(ProjectStateSchema.safeParse(fixture("project-state.invalid.json")).success).toBe(false);
+  it.each(contracts)("rejects the shared invalid %s fixture", (name) => {
+    expect(() => validateContract(name, fixture(kebab(name) + ".invalid.json"))).toThrow();
   });
 
-  it("accepts shared shot intent without inventing dialogue", () => {
-    const parsed = ShotIntentSchema.parse(fixture("shot-intent.valid.json"));
-    expect(parsed.action).toBe("A character enters the room.");
-    expect(parsed.dialogue).toEqual([]);
+  it("keeps the typed project schema aligned with the valid fixture", () => {
+    expect(ProjectStateSchema.parse(fixture("project-state.valid.json")).name).toBe("Fixture project");
   });
 
-  it("rejects an unknown interaction role from the shared fixture", () => {
-    expect(SceneInteractionStateSchema.safeParse(fixture("interaction-state.invalid.json")).success).toBe(false);
+  it("rejects an unknown interaction role in the Zod model", () => {
+    const result = SceneInteractionStateSchema.safeParse({
+      participants: [{
+        entity_id: "0f8fad5b-d9cb-469f-a165-708677289501",
+        role: "director"
+      }]
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("does not invent dialogue when parsing explicit shot intent", () => {
+    expect(ShotIntentSchema.parse({ action: "A character enters the room." }).dialogue).toBeUndefined();
   });
 });

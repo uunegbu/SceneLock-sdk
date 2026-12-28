@@ -1,0 +1,19 @@
+{
+  "id": "0f8fad5b-d9cb-469f-a165-708677289501",
+  "project_id": "0f8fad5b-d9cb-469f-a165-708677289502",
+  "scene_id": "0f8fad5b-d9cb-469f-a165-708677289503",
+  "original_prompt": "A character enters the room.",
+  "intent": {
+    "action": "A character enters the room.",
+    "dialogue": [],
+    "blocking": [],
+    "camera": {},
+    "gaze": [],
+    "intentional_changes": [],
+    "notes": []
+  },
+  "entity_ids": [],
+  "depends_on_shot_ids": [],
+  "reference_assets": [],
+  "world_state_id": "0f8fad5b-d9cb-469f-a165-708677289504"
+}

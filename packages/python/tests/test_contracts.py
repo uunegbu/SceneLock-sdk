@@ -6,27 +6,27 @@ import pytest
 from scenelock import validate_contract
 
 FIXTURES = Path(__file__).parents[3] / "fixtures" / "contracts" / "v1"
+CONTRACTS = [
+    "AssetReference", "EntityBible", "WorldState", "SceneState",
+    "SceneInteractionState", "ShotIntent", "ShotRequest", "ObservedState",
+    "VisualEvidence", "ContinuityReport", "PromptCompilation",
+    "StateTransition", "ProjectState", "ProjectBundle",
+]
 
 
-def fixture(name: str):
-    return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
+def fixture(contract: str, validity: str):
+    filename = contract.replace("State", "-state")
+    kebab = "".join(("-" + c.lower()) if c.isupper() else c for c in contract).lstrip("-")
+    return json.loads((FIXTURES / f"{kebab}.{validity}.json").read_text(encoding="utf-8"))
 
 
-def test_valid_project_state_is_accepted():
-    result = validate_contract("ProjectState", fixture("project-state.valid.json"))
-    assert result.root["name"] == "Demo project"
+@pytest.mark.parametrize("contract", CONTRACTS)
+def test_all_valid_contract_fixtures_are_accepted(contract: str):
+    result = validate_contract(contract, fixture(contract, "valid"))
+    assert isinstance(result.root, dict)
 
 
-def test_project_state_without_name_is_rejected():
-    with pytest.raises(ValueError, match="Invalid ProjectState"):
-        validate_contract("ProjectState", fixture("project-state.invalid.json"))
-
-
-def test_valid_shot_intent_is_accepted():
-    result = validate_contract("ShotIntent", fixture("shot-intent.valid.json"))
-    assert result.root["action"] == "A character enters the room."
-
-
-def test_scene_interaction_rejects_unknown_role():
-    with pytest.raises(ValueError, match="Invalid SceneInteractionState"):
-        validate_contract("SceneInteractionState", fixture("interaction-state.invalid.json"))
+@pytest.mark.parametrize("contract", CONTRACTS)
+def test_all_invalid_contract_fixtures_are_rejected(contract: str):
+    with pytest.raises(ValueError, match=f"Invalid {contract}"):
+        validate_contract(contract, fixture(contract, "invalid"))

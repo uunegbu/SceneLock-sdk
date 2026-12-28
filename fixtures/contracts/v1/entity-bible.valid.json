@@ -1,0 +1,14 @@
+{
+  "id": "0f8fad5b-d9cb-469f-a165-708677289501",
+  "project_id": "0f8fad5b-d9cb-469f-a165-708677289502",
+  "name": "Lead character",
+  "entity_type": "character",
+  "visual_traits": {
+    "kind": "character",
+    "description": "A person in a blue jacket."
+  },
+  "reference_assets": [],
+  "outfits": [],
+  "default_outfit_id": null,
+  "metadata": {}
+}

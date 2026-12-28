@@ -1,0 +1,9 @@
+{
+  "id": "0f8fad5b-d9cb-469f-a165-708677289501",
+  "dimension": "face_identity",
+  "asset_id": "0f8fad5b-d9cb-469f-a165-708677289502",
+  "frame_timestamp_seconds": 0,
+  "description": "Reference face frame.",
+  "confidence": 0.98,
+  "evaluator_version": "0.1.0"
+}
