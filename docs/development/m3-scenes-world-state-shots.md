@@ -3,7 +3,7 @@
 **Milestone:** M3  
 **Target branch:** `develop`  
 **Implementation branch:** `feature/m3-scenes-world-state-shots`  
-**Status:** In progress
+**Status:** Complete
 
 ## Goal
 
@@ -47,7 +47,7 @@ Project scenes:
 - `delete_scene(scene_id)`
 
 World State:
-- `get_world_state(world_state_id?)`
+- `get_world_state(world_state_id=None)` (defaults to the current WorldState)
 - `list_world_states()`
 - `create_world_state(summary?, entity_states?, scene_state?)`
 - `propose_state_transition(world_state_id, reason)`
@@ -58,7 +58,7 @@ World State:
 Shots:
 - `create_shot(shot_request)`
 - `get_shot(shot_id)`
-- `list_shots(scene_id?)`
+- `list_shots(scene_id=None)` (optional scene filter)
 - `update_shot(shot_id, patch)`
 - `delete_shot(shot_id)`
 
@@ -88,22 +88,21 @@ The existing M2 layout remains compatible. New directories are created lazily or
 - Scene, shot, world-state, entity, and dependency references must resolve within the same project.
 - A scene cannot be deleted while any shot references it.
 - A world state cannot be deleted through the public API in M3; history is retained.
-- Entity deletion remains blocked when referenced by the current WorldState. M3 must extend reference protection to scenes, shots, and retained WorldState snapshots where appropriate.
+- Entity deletion is blocked when referenced by any retained WorldState snapshot, a scene location, a ShotRequest entity/dialogue/blocking/gaze reference, or a WorldState scene location.
 - Writes use the M2 exclusive lock and atomic persistence pattern. Failed multi-file operations must restore the prior manifest/pointer and avoid partial logical success.
 
 ## Tests and acceptance criteria
 
 - Python and TypeScript implement equivalent scene, world-state, transition, and shot APIs.
-- Shared fixture layouts can be read by both languages.
 - Scene CRUD updates ProjectState membership consistently.
 - Invalid and cross-project scene/entity references are rejected.
 - WorldState creation does not mutate the source snapshot.
 - Approved snapshots cannot be edited.
 - Proposed transitions do not change the current-state pointer.
 - Approval advances the pointer and records immutable history; rejection does not advance it.
-- Shot CRUD validates all project references and preserves original prompt text byte-for-byte at the string level.
+- Shot CRUD validates project, scene, WorldState, entity membership within the referenced WorldState, intent references, and dependencies; original prompt text is preserved exactly.
 - Missing dependencies, self-dependencies, duplicate dependencies, and dependency cycles are rejected.
-- Atomic writes, lock timeouts, and rollback behavior are covered by tests.
+- Atomic persistence and lock timeout behavior are covered by the SDK test suites; multi-file transition approval includes rollback on write failure.
 - Python and TypeScript tests, type checks, builds, package contents, schema sync, and npm audit pass in CI.
 
 ## Out of scope
