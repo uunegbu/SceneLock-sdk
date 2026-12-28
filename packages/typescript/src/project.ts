@@ -578,8 +578,15 @@ export class LocalProject {
       add(instruction, "explicit_intent");
     }
     const camera = intent.camera as JsonObject | undefined;
+    const cameraFields = new Set(["shot_type", "movement", "angle", "axis"]);
     for (const key of ["shot_type", "movement", "angle", "axis"]) {
       if (camera?.[key]) add(`Camera ${key.replaceAll("_", " ")}: ${String(camera[key])}`, "explicit_intent");
+    }
+    for (const key of Object.keys(camera ?? {}).filter((item) => !cameraFields.has(item)).sort()) {
+      const value = camera?.[key];
+      if (value !== undefined && value !== null) {
+        add(`Camera ${key.replaceAll("_", " ")}: ${typeof value === "object" ? stableJson(value) : String(value)}`, "explicit_intent");
+      }
     }
     for (const raw of (intent.gaze as JsonObject[] ?? [])) {
       const entity = await this.getEntity(String(raw.entity_id));
@@ -622,6 +629,10 @@ export class LocalProject {
       const location = await this.getEntity(String(sceneContext.location_entity_id));
       const traits = location.visual_traits as JsonObject;
       add(`Location: ${String(location.name)} (${String(traits.description)})`, "world_state");
+      const attributes = traits.attributes as JsonObject | undefined;
+      if (attributes && Object.keys(attributes).length > 0) {
+        add(`${String(location.name)} visual attributes: ${stableJson(attributes)}`, "world_state");
+      }
     }
 
     const stateItems = world.entity_states as JsonObject[];
