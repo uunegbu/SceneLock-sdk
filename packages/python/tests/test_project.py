@@ -345,4 +345,5 @@ def test_prompt_compilation_warns_when_world_state_is_not_approved(tmp_path: Pat
     compiled = project.compile_prompt(shot["id"])
     assert compiled["warnings"]
     assert "draft" in compiled["warnings"][0]
-    assert "provider_id" not in compiled
+    assert compiled["provider_id"] == "provider-neutral"
+    assert compiled["provider_model"] == "unspecified"
