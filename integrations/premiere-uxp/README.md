@@ -4,7 +4,7 @@ This is the first functional UXP panel integration for SceneLock. It targets Pre
 
 ## Implemented panel actions
 
-1. Import local SceneLock media into the active Premiere project.
+1. Import selected local media files or recursively import supported media from a selected SceneLock assets folder (for example, the project's .scenelock/assets directory) into the active Premiere project.
 2. Create a sequence from the first imported media item.
 3. Place the first imported clip at a chosen start time and video track using Premiere's undoable sequence-editor transaction.
 4. Export the active sequence as OpenTimelineIO (.otio).
