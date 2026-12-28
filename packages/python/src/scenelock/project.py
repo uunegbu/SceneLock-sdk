@@ -114,6 +114,7 @@ class Project:
         self.path = Path(path).expanduser().resolve()
         self.metadata_path = self.path / _METADATA
         self.entities_path = self.metadata_path / "entities"
+        self.scenes_path = self.metadata_path / "scenes"
         self.world_states_path = self.metadata_path / "world-states"
         if not (self.metadata_path / "project.json").is_file():
             raise ProjectNotFoundError(f"No SceneLock project exists at {self.path}")
@@ -157,6 +158,418 @@ class Project:
                 raise ProjectDataError(f"Invalid project update: {exc}") from exc
             _atomic_write(self.metadata_path / "project.json", state)
             return state
+
+
+    def create_scene(self, scene_state: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            payload = dict(scene_state)
+            payload.setdefault("scene_id", str(uuid.uuid4()))
+            try:
+                validate_contract("SceneState", payload)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid SceneState: {exc}") from exc
+            scene_id = payload["scene_id"]
+            location_id = payload.get("location_entity_id")
+            if location_id is not None:
+                location = self.get_entity(location_id)
+                if location.get("entity_type") != "location":
+                    raise ProjectDataError("Scene location_entity_id must reference a location entity")
+            if scene_id in state["scene_ids"]:
+                raise EntityAlreadyExistsError(f"Scene already exists: {scene_id}")
+            scene_path = self.scenes_path / f"{scene_id}.json"
+            if scene_path.exists():
+                raise EntityAlreadyExistsError(f"Scene file already exists: {scene_id}")
+            next_state = dict(state)
+            next_state["scene_ids"] = [*state["scene_ids"], scene_id]
+            next_state["updated_at"] = _now()
+            _atomic_write(scene_path, payload)
+            try:
+                _atomic_write(self.metadata_path / "project.json", next_state)
+            except Exception:
+                scene_path.unlink(missing_ok=True)
+                raise
+            return payload
+
+    def get_scene(self, scene_id: str) -> dict[str, Any]:
+        state = self._read_project()
+        if scene_id not in state["scene_ids"]:
+            raise ProjectNotFoundError(f"Scene not found: {scene_id}")
+        scene = _json_read(self.scenes_path / f"{scene_id}.json")
+        try:
+            validate_contract("SceneState", scene)
+        except (TypeError, ValueError) as exc:
+            raise ProjectDataError(f"Invalid SceneState {scene_id}: {exc}") from exc
+        if scene.get("scene_id") != scene_id:
+            raise ProjectDataError(f"Scene file identity mismatch: {scene_id}")
+        location_id = scene.get("location_entity_id")
+        if location_id is not None:
+            location = self.get_entity(location_id)
+            if location.get("entity_type") != "location":
+                raise ProjectDataError("Scene location_entity_id must reference a location entity")
+        return scene
+
+    def list_scenes(self) -> list[dict[str, Any]]:
+        state = self._read_project()
+        return [self.get_scene(scene_id) for scene_id in state["scene_ids"]]
+
+    def update_scene(self, scene_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            if scene_id not in state["scene_ids"]:
+                raise ProjectNotFoundError(f"Scene not found: {scene_id}")
+            if "scene_id" in patch and patch["scene_id"] != scene_id:
+                raise ProjectDataError("Scene id cannot be changed")
+            current = self.get_scene(scene_id)
+            updated = {**current, **patch, "scene_id": scene_id}
+            try:
+                validate_contract("SceneState", updated)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid SceneState update: {exc}") from exc
+            location_id = updated.get("location_entity_id")
+            if location_id is not None:
+                location = self.get_entity(location_id)
+                if location.get("entity_type") != "location":
+                    raise ProjectDataError("Scene location_entity_id must reference a location entity")
+            scene_path = self.scenes_path / f"{scene_id}.json"
+            _atomic_write(scene_path, updated)
+            next_state = dict(state)
+            next_state["updated_at"] = _now()
+            try:
+                _atomic_write(self.metadata_path / "project.json", next_state)
+            except Exception:
+                _atomic_write(scene_path, current)
+                raise
+            return updated
+
+    def delete_scene(self, scene_id: str) -> None:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            if scene_id not in state["scene_ids"]:
+                raise ProjectNotFoundError(f"Scene not found: {scene_id}")
+            shots_path = self.metadata_path / "shots"
+            if shots_path.exists():
+                for shot_path in shots_path.glob("*.json"):
+                    shot = _json_read(shot_path)
+                    if shot.get("scene_id") == scene_id:
+                        raise EntityInUseError(f"Scene {scene_id} is referenced by shot {shot.get('id')}")
+            scene_path = self.scenes_path / f"{scene_id}.json"
+            _json_read(scene_path)
+            next_state = dict(state)
+            next_state["scene_ids"] = [value for value in state["scene_ids"] if value != scene_id]
+            next_state["updated_at"] = _now()
+            _atomic_write(self.metadata_path / "project.json", next_state)
+            try:
+                scene_path.unlink()
+            except OSError as exc:
+                _atomic_write(self.metadata_path / "project.json", state)
+                raise ProjectDataError(f"Could not delete scene {scene_id}") from exc
+
+    def _world_state_path(self, world_state_id: str) -> Path:
+        return self.world_states_path / f"{world_state_id}.json"
+
+    def list_world_states(self) -> list[dict[str, Any]]:
+        state = self._read_project()
+        result = []
+        for path in sorted(self.world_states_path.glob("*.json")):
+            item = _json_read(path)
+            try:
+                validate_contract("WorldState", item)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid WorldState {path.name}: {exc}") from exc
+            if item.get("project_id") != state["id"] or item.get("id") != path.stem:
+                raise ProjectDataError(f"WorldState identity mismatch: {path.name}")
+            result.append(item)
+        return sorted(result, key=lambda item: item["version"])
+
+    def get_world_state(self, world_state_id: str | None = None) -> dict[str, Any]:
+        state = self._read_project()
+        world_state_id = world_state_id or state["current_world_state_id"]
+        item = _json_read(self._world_state_path(world_state_id))
+        try:
+            validate_contract("WorldState", item)
+        except (TypeError, ValueError) as exc:
+            raise ProjectDataError(f"Invalid WorldState {world_state_id}: {exc}") from exc
+        if item.get("id") != world_state_id or item.get("project_id") != state["id"]:
+            raise ProjectDataError("WorldState belongs to a different project or has an invalid identity")
+        for ref in item.get("entity_states", []):
+            entity = self.get_entity(ref["entity_id"])
+            outfit_id = ref.get("outfit_id")
+            if outfit_id is not None:
+                outfits = entity.get("outfits", [])
+                if not any(isinstance(outfit, dict) and outfit.get("id") == outfit_id for outfit in outfits):
+                    raise ProjectDataError(f"Unknown outfit {outfit_id} for entity {ref['entity_id']}")
+        scene = item.get("scene_state")
+        if scene is not None and scene.get("location_entity_id") is not None:
+            location = self.get_entity(scene["location_entity_id"])
+            if location.get("entity_type") != "location":
+                raise ProjectDataError("WorldState scene location must reference a location entity")
+        return item
+
+    def create_world_state(self, *, summary: str = "", entity_states: list[dict[str, Any]] | None = None,
+                           scene_state: dict[str, Any] | None = None) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            current = self.get_world_state(state["current_world_state_id"])
+            payload: dict[str, Any] = {
+                "id": str(uuid.uuid4()), "project_id": state["id"],
+                "version": max(x["version"] for x in self.list_world_states()) + 1,
+                "status": "draft", "summary": summary,
+                "entity_states": entity_states if entity_states is not None else current.get("entity_states", []),
+                "supersedes_id": current["id"],
+            }
+            if scene_state is not None:
+                payload["scene_state"] = scene_state
+            elif "scene_state" in current:
+                payload["scene_state"] = current["scene_state"]
+            try:
+                validate_contract("WorldState", payload)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid WorldState: {exc}") from exc
+            for ref in payload["entity_states"]:
+                self.get_entity(ref["entity_id"])
+                if ref.get("outfit_id") is not None:
+                    entity = self.get_entity(ref["entity_id"])
+                    if not any(isinstance(o, dict) and o.get("id") == ref["outfit_id"] for o in entity.get("outfits", [])):
+                        raise ProjectDataError(f"Unknown outfit {ref['outfit_id']}")
+            if payload.get("scene_state", {}).get("location_entity_id"):
+                location = self.get_entity(payload["scene_state"]["location_entity_id"])
+                if location.get("entity_type") != "location":
+                    raise ProjectDataError("Scene location must reference a location entity")
+            path = self._world_state_path(payload["id"])
+            _atomic_write(path, payload)
+            return payload
+
+    def update_world_state(self, world_state_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            current = self.get_world_state(world_state_id)
+            if current["status"] != "draft":
+                raise ProjectDataError("Only draft WorldState snapshots can be updated")
+            if any(t["status"] == "proposed" and t["to_world_state_id"] == world_state_id
+                   for t in self.list_state_transitions()):
+                raise ProjectDataError("A proposed WorldState cannot be edited while awaiting a decision")
+            immutable = {"id", "project_id", "version", "status", "supersedes_id", "approved_at"}
+            if immutable.intersection(patch):
+                raise ProjectDataError("WorldState identity, version, and lifecycle fields cannot be changed")
+            updated = {**current, **patch}
+            try:
+                validate_contract("WorldState", updated)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid WorldState update: {exc}") from exc
+            for ref in updated.get("entity_states", []):
+                entity = self.get_entity(ref["entity_id"])
+                outfit_id = ref.get("outfit_id")
+                if outfit_id is not None and not any(
+                    isinstance(outfit, dict) and outfit.get("id") == outfit_id
+                    for outfit in entity.get("outfits", [])
+                ):
+                    raise ProjectDataError(f"Unknown outfit {outfit_id} for entity {ref['entity_id']}")
+            scene = updated.get("scene_state") or {}
+            if scene.get("location_entity_id"):
+                location = self.get_entity(scene["location_entity_id"])
+                if location.get("entity_type") != "location":
+                    raise ProjectDataError("WorldState scene location must reference a location entity")
+            _atomic_write(self._world_state_path(world_state_id), updated)
+            return updated
+
+    def list_state_transitions(self) -> list[dict[str, Any]]:
+        directory = self.metadata_path / "state-transitions"
+        if not directory.exists():
+            return []
+        result = []
+        project_id = self._read_project()["id"]
+        for path in sorted(directory.glob("*.json")):
+            item = _json_read(path)
+            try:
+                validate_contract("StateTransition", item)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid StateTransition {path.name}: {exc}") from exc
+            if item.get("id") != path.stem or item.get("project_id") != project_id:
+                raise ProjectDataError(f"StateTransition identity mismatch: {path.name}")
+            result.append(item)
+        return result
+
+    def propose_state_transition(self, world_state_id: str, reason: str) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            current = self.get_world_state(state["current_world_state_id"])
+            target = self.get_world_state(world_state_id)
+            if target["status"] != "draft" or target["id"] == current["id"]:
+                raise ProjectDataError("Only a non-current draft WorldState can be proposed")
+            if target.get("supersedes_id") != current["id"]:
+                raise ProjectDataError("Draft WorldState must supersede the current WorldState")
+            pending = [t for t in self.list_state_transitions() if t["status"] == "proposed"]
+            if pending:
+                raise ProjectDataError("A state transition is already awaiting a decision")
+            transition = {
+                "id": str(uuid.uuid4()), "project_id": state["id"],
+                "from_world_state_id": current["id"], "to_world_state_id": target["id"],
+                "reason": reason, "status": "proposed", "proposed_at": _now(),
+            }
+            try:
+                validate_contract("StateTransition", transition)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid StateTransition: {exc}") from exc
+            _atomic_write(self.metadata_path / "state-transitions" / f"{transition['id']}.json", transition)
+            return transition
+
+    def _transition_path(self, transition_id: str) -> Path:
+        return self.metadata_path / "state-transitions" / f"{transition_id}.json"
+
+    def approve_state_transition(self, transition_id: str, approved_by: str) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            transition = _json_read(self._transition_path(transition_id))
+            validate_contract("StateTransition", transition)
+            if transition["status"] != "proposed" or transition["project_id"] != state["id"]:
+                raise ProjectDataError("Transition is not pending for this project")
+            if transition["from_world_state_id"] != state["current_world_state_id"]:
+                raise ProjectDataError("Transition source is no longer the current WorldState")
+            target = self.get_world_state(transition["to_world_state_id"])
+            if target["status"] != "draft":
+                raise ProjectDataError("Only a draft WorldState can be approved")
+            old = self.get_world_state(transition["from_world_state_id"])
+            if target.get("supersedes_id") != old["id"]:
+                raise ProjectDataError("Transition target does not supersede its source WorldState")
+            timestamp = _now()
+            approved = {**target, "status": "approved", "approved_at": timestamp}
+            superseded = {**old, "status": "superseded"}
+            decided = {**transition, "status": "approved", "approved_at": timestamp, "approved_by": approved_by}
+            try:
+                validate_contract("StateTransition", decided)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid transition approval: {exc}") from exc
+            next_state = {**state, "current_world_state_id": target["id"], "updated_at": timestamp}
+            paths = [self._world_state_path(old["id"]), self._world_state_path(target["id"]),
+                     self._transition_path(transition_id), self.metadata_path / "project.json"]
+            originals = [old, target, transition, state]
+            replacements = [superseded, approved, decided, next_state]
+            written = []
+            try:
+                for path, value in zip(paths, replacements):
+                    _atomic_write(path, value)
+                    written.append(path)
+            except Exception:
+                for path, value in zip(paths[:len(written)], originals[:len(written)]):
+                    _atomic_write(path, value)
+                raise
+            return decided
+
+    def reject_state_transition(self, transition_id: str, rejected_by: str | None = None) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            transition = _json_read(self._transition_path(transition_id))
+            validate_contract("StateTransition", transition)
+            if transition["status"] != "proposed" or transition["project_id"] != state["id"]:
+                raise ProjectDataError("Transition is not pending for this project")
+            decided = {**transition, "status": "rejected", "approved_at": _now(), "approved_by": rejected_by}
+            try:
+                validate_contract("StateTransition", decided)
+            except (TypeError, ValueError) as exc:
+                raise ProjectDataError(f"Invalid transition rejection: {exc}") from exc
+            _atomic_write(self._transition_path(transition_id), decided)
+            return decided
+
+    def _validate_shot(self, shot: dict[str, Any], replacing_id: str | None = None) -> None:
+        state = self._read_project()
+        try:
+            validate_contract("ShotRequest", shot)
+        except (TypeError, ValueError) as exc:
+            raise ProjectDataError(f"Invalid ShotRequest: {exc}") from exc
+        if shot["project_id"] != state["id"]:
+            raise ProjectDataError("Shot belongs to a different project")
+        self.get_scene(shot["scene_id"])
+        world_state = self.get_world_state(shot["world_state_id"])
+        entity_ids = set(shot["entity_ids"])
+        world_entity_ids = {item["entity_id"] for item in world_state.get("entity_states", [])}
+        if not entity_ids.issubset(world_entity_ids):
+            raise ProjectDataError("Shot entities must be present in the referenced WorldState")
+        for entity_id in entity_ids:
+            self.get_entity(entity_id)
+        intent = shot["intent"]
+        referenced = []
+        referenced += [x["speaker_entity_id"] for x in intent.get("dialogue", [])]
+        referenced += [x["entity_id"] for x in intent.get("blocking", [])]
+        referenced += [x["entity_id"] for x in intent.get("gaze", [])]
+        referenced += [x["target_entity_id"] for x in intent.get("gaze", []) if x.get("target_entity_id")]
+        if any(entity_id not in entity_ids for entity_id in referenced):
+            raise ProjectDataError("ShotIntent references an entity not listed in entity_ids")
+        if shot["world_state_id"] != state["current_world_state_id"]:
+            # Historical approved snapshots remain valid for continuity references.
+            self.get_world_state(shot["world_state_id"])
+        deps = shot.get("depends_on_shot_ids", [])
+        if shot["id"] in deps or len(set(deps)) != len(deps):
+            raise ProjectDataError("Shot dependencies cannot contain self or duplicates")
+        shots_dir = self.metadata_path / "shots"
+        all_shots = {}
+        if shots_dir.exists():
+            for shot_path in shots_dir.glob("*.json"):
+                existing = _json_read(shot_path)
+                if existing.get("id") != replacing_id:
+                    all_shots[existing["id"]] = existing
+        for dep in deps:
+            if dep not in all_shots:
+                raise ProjectDataError(f"Unknown dependent shot: {dep}")
+        graph = {key: list(value.get("depends_on_shot_ids", [])) for key, value in all_shots.items()}
+        graph[shot["id"]] = deps
+        def visit(node: str, active: set[str], done: set[str]) -> None:
+            if node in active:
+                raise ProjectDataError("Shot dependency cycle detected")
+            if node in done:
+                return
+            active.add(node)
+            for child in graph.get(node, []):
+                visit(child, active, done)
+            active.remove(node)
+            done.add(node)
+        visit(shot["id"], set(), set())
+
+    def create_shot(self, shot_request: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            state = self._read_project()
+            payload = dict(shot_request)
+            payload.setdefault("id", str(uuid.uuid4()))
+            payload.setdefault("project_id", state["id"])
+            self._validate_shot(payload)
+            path = self.metadata_path / "shots" / f"{payload['id']}.json"
+            if path.exists():
+                raise EntityAlreadyExistsError(f"Shot already exists: {payload['id']}")
+            _atomic_write(path, payload)
+            return payload
+
+    def get_shot(self, shot_id: str) -> dict[str, Any]:
+        item = _json_read(self.metadata_path / "shots" / f"{shot_id}.json")
+        self._validate_shot(item, replacing_id=shot_id)
+        if item["id"] != shot_id:
+            raise ProjectDataError("Shot identity mismatch")
+        return item
+
+    def list_shots(self, scene_id: str | None = None) -> list[dict[str, Any]]:
+        directory = self.metadata_path / "shots"
+        if not directory.exists():
+            return []
+        shots = [self.get_shot(path.stem) for path in sorted(directory.glob("*.json"))]
+        return [shot for shot in shots if scene_id is None or shot["scene_id"] == scene_id]
+
+    def update_shot(self, shot_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        with _project_lock(self.metadata_path):
+            current = self.get_shot(shot_id)
+            if patch.get("id", shot_id) != shot_id or patch.get("project_id", current["project_id"]) != current["project_id"]:
+                raise ProjectDataError("Shot identity and project cannot be changed")
+            if patch.get("original_prompt", current["original_prompt"]) != current["original_prompt"]:
+                raise ProjectDataError("original_prompt is immutable")
+            updated = {**current, **patch, "id": shot_id, "project_id": current["project_id"],
+                       "original_prompt": current["original_prompt"]}
+            self._validate_shot(updated, replacing_id=shot_id)
+            _atomic_write(self.metadata_path / "shots" / f"{shot_id}.json", updated)
+            return updated
+
+    def delete_shot(self, shot_id: str) -> None:
+        with _project_lock(self.metadata_path):
+            self.get_shot(shot_id)
+            if any(shot_id in item.get("depends_on_shot_ids", []) for item in self.list_shots()):
+                raise EntityInUseError(f"Shot {shot_id} is referenced by another shot")
+            (self.metadata_path / "shots" / f"{shot_id}.json").unlink()
 
     def create_entity(self, entity: dict[str, Any]) -> dict[str, Any]:
         with _project_lock(self.metadata_path):
@@ -234,16 +647,29 @@ class Project:
             state = self._read_project()
             if entity_id not in state["entity_ids"]:
                 raise EntityNotFoundError(f"Entity not found: {entity_id}")
-            world_path = self.world_states_path / f"{state['current_world_state_id']}.json"
-            world = _json_read(world_path)
-            references = [
-                item for item in world.get("entity_states", [])
-                if item.get("entity_id") == entity_id
-            ]
-            if references:
-                raise EntityInUseError(
-                    f"Entity {entity_id} is referenced by the current WorldState"
-                )
+            for snapshot_path in self.world_states_path.glob("*.json"):
+                snapshot = _json_read(snapshot_path)
+                if any(item.get("entity_id") == entity_id for item in snapshot.get("entity_states", [])):
+                    raise EntityInUseError(f"Entity {entity_id} is referenced by WorldState {snapshot.get('id')}")
+                scene = snapshot.get("scene_state") or {}
+                if scene.get("location_entity_id") == entity_id:
+                    raise EntityInUseError("Entity is referenced as a WorldState scene location")
+            shots_dir = self.metadata_path / "shots"
+            if shots_dir.exists():
+                for shot_path in shots_dir.glob("*.json"):
+                    shot = _json_read(shot_path)
+                    intent = shot.get("intent", {})
+                    refs = set(shot.get("entity_ids", []))
+                    refs.update(x.get("speaker_entity_id") for x in intent.get("dialogue", []))
+                    refs.update(x.get("entity_id") for x in intent.get("blocking", []))
+                    refs.update(x.get("entity_id") for x in intent.get("gaze", []))
+                    refs.update(x.get("target_entity_id") for x in intent.get("gaze", []))
+                    if entity_id in refs:
+                        raise EntityInUseError(f"Entity {entity_id} is referenced by shot {shot.get('id')}")
+            for scene_path in self.scenes_path.glob("*.json"):
+                scene = _json_read(scene_path)
+                if scene.get("location_entity_id") == entity_id:
+                    raise EntityInUseError("Entity is referenced as a scene location")
             entity_path = self.entities_path / f"{entity_id}.json"
             entity = _json_read(entity_path)
             next_state = dict(state)
