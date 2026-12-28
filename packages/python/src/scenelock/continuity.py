@@ -255,6 +255,10 @@ class ContinuityPipeline:
             item["entity_id"]: item
             for item in (shot.get("intent") or {}).get("entity_performance", [])
         }
+        blocking_intent = {
+            item["entity_id"]: item
+            for item in (shot.get("intent") or {}).get("blocking", [])
+        }
         policy = shot.get("continuity_policy") or {}
         gates = set(
             policy.get(
@@ -454,20 +458,18 @@ class ContinuityPipeline:
             observed_expression = attributes.get("observed_facial_expression")
             expected_expression = intent.get("facial_expression")
             forbidden_expressions = set(intent.get("forbidden_expressions") or [])
-            if expected_expression and observed_expression is None:
+            if (expected_expression or forbidden_expressions) and observed_expression is None:
                 add(
                     "facial_expression_unverified", "performance", "medium",
                     f"Facial expression for {expected['name']} was not verified against the explicit shot direction.",
                 )
-            elif expected_expression and observed_expression != expected_expression:
+            elif (
+                (expected_expression and observed_expression != expected_expression)
+                or observed_expression in forbidden_expressions
+            ):
                 add(
                     "facial_expression_mismatch", "performance", "high",
-                    f"Observed facial expression for {expected['name']} differs from the filmmaker's explicit direction.",
-                )
-            if observed_expression in forbidden_expressions:
-                add(
-                    "facial_expression_mismatch", "performance", "high",
-                    f"Observed facial expression for {expected['name']} is explicitly forbidden by the filmmaker.",
+                    f"Observed facial expression for {expected['name']} conflicts with an explicit filmmaker constraint.",
                 )
             expected_delivery = intent.get("vocal_delivery")
             observed_delivery = attributes.get("observed_vocal_delivery")
@@ -481,10 +483,15 @@ class ContinuityPipeline:
                     "vocal_delivery_mismatch", "performance", "high",
                     f"Observed vocal delivery for {expected['name']} differs from the filmmaker's explicit direction.",
                 )
-            if attributes.get("blocking_match") is False:
+            if eid in blocking_intent and attributes.get("blocking_match") is False:
                 add(
                     "blocking_mismatch", "blocking", "high",
                     f"Observed blocking for {expected['name']} differs from the explicit shot blocking.",
+                )
+            elif eid in blocking_intent and attributes.get("blocking_match") is not True:
+                add(
+                    "blocking_unverified", "blocking", "medium",
+                    f"Blocking for {expected['name']} was not verified against the explicit shot blocking.",
                 )
             if float(item["confidence"]) < minimum_confidence:
                 add(
