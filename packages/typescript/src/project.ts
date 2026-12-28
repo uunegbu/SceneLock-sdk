@@ -602,6 +602,9 @@ export class LocalProject {
       throw new ProjectDataError("WorldState scene context does not match the ShotRequest scene");
     }
     const sceneContext: JsonObject = { ...scene, ...(worldScene ?? {}) };
+    lines.push("", "## Canonical WorldState");
+    add(`WorldState version: ${String(world.version)} (${String(world.status)})`, "world_state");
+    if (world.summary) add(`WorldState summary: ${String(world.summary)}`, "world_state");
     lines.push("", "## Canonical scene context");
     for (const [key, label] of [
       ["time_of_day", "Time of day"], ["weather", "Weather"], ["lighting", "Lighting"],
