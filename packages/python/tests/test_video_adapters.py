@@ -229,3 +229,82 @@ def test_seedance_requires_explicit_byok_key_and_safe_endpoint():
         SeedanceVideoProvider("key", base_url="http://ark.ap-southeast.bytepluses.com/api/v3")
     with pytest.raises(ValueError, match="HTTPS ModelArk"):
         SeedanceVideoProvider("key", base_url="https://ark.ap-southeast.bytepluses.com/proxy")
+
+
+class FakeWan(WanVideoProvider):
+    def __init__(self):
+        super().__init__("wan-test-key", workspace_id="workspace123")
+        self.calls = []
+        self.responses = [
+            {"output": {"task_id": "wan-job", "task_status": "PENDING"}},
+            {"output": {"task_id": "wan-job", "task_status": "SUCCEEDED",
+                        "video_url": "https://cdn.example/wan.mp4"},
+             "usage": {"served_model": "wan3.0-video"}},
+        ]
+
+    async def _request_json(self, method, url, headers, payload=None):
+        self.calls.append((method, url, headers, payload))
+        return self.responses.pop(0)
+
+
+@pytest.mark.asyncio
+async def test_wan_native_model_studio_submission_polling_and_output():
+    adapter = FakeWan()
+    job = await adapter.generate(GenerationRequest(
+        "A cinematic scene",
+        options={"resolution": "720P", "ratio": "16:9", "duration": 5, "audio": False},
+    ))
+    assert job.job_id == "wan-job" and job.status == "queued"
+    method, url, headers, payload = adapter.calls[0]
+    assert method == "POST"
+    assert url.endswith("/api/v1/services/aigc/video-generation/video-synthesis")
+    assert headers["Authorization"] == "Bearer wan-test-key"
+    assert headers["X-DashScope-Async"] == "enable"
+    assert payload == {
+        "model": "wan3.0-video",
+        "input": {"prompt": "A cinematic scene"},
+        "parameters": {"resolution": "720P", "ratio": "16:9", "duration": 5, "audio": False},
+    }
+    result = await adapter.poll(job)
+    assert result.status == "succeeded"
+    assert result.output_assets[0]["uri"] == "https://cdn.example/wan.mp4"
+    assert adapter.calls[1][1].endswith("/api/v1/tasks/wan-job")
+
+
+@pytest.mark.asyncio
+async def test_wan_maps_first_last_frames_and_reference_media():
+    adapter = FakeWan()
+    await adapter.generate(GenerationRequest("Use the references", reference_assets=(
+        {"url": "https://assets.example/first.png", "kind": "first_frame"},
+        {"url": "https://assets.example/last.png", "kind": "last_frame"},
+        {"url": "https://assets.example/character.png", "kind": "image"},
+        {"url": "https://assets.example/clip.mp4", "kind": "video"},
+        {"url": "https://assets.example/voice.mp3", "kind": "audio"},
+    )))
+    assert adapter.calls[0][3]["input"]["media"] == [
+        {"type": "first_frame", "url": "https://assets.example/first.png"},
+        {"type": "last_frame", "url": "https://assets.example/last.png"},
+        {"type": "reference_image", "url": "https://assets.example/character.png"},
+        {"type": "reference_video", "url": "https://assets.example/clip.mp4"},
+        {"type": "reference_audio", "url": "https://assets.example/voice.mp3"},
+    ]
+
+
+@pytest.mark.asyncio
+async def test_wan_rejects_foreign_workspace_jobs_and_mismatched_task_ids():
+    adapter = FakeWan()
+    job = await adapter.generate(GenerationRequest("prompt"))
+    with pytest.raises(ValueError, match="different workspace"):
+        await WanVideoProvider("wan-test-key", workspace_id="otherworkspace").poll(job)
+    adapter.responses = [{"output": {"task_id": "other-job", "task_status": "RUNNING"}}]
+    with pytest.raises(ProviderAPIError, match="did not match"):
+        await adapter.poll(job)
+
+
+def test_wan_requires_byok_workspace_and_region_matched_endpoint():
+    with pytest.raises(ValueError, match="DASHSCOPE_API_KEY"):
+        WanVideoProvider("", workspace_id="workspace123")
+    with pytest.raises(ValueError, match="WAN_WORKSPACE_ID"):
+        WanVideoProvider("key", workspace_id="")
+    with pytest.raises(ValueError, match="workspace and region"):
+        WanVideoProvider("key", workspace_id="workspace123", base_url="https://other.ap-southeast-1.maas.aliyuncs.com")
