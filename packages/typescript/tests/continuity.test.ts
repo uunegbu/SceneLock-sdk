@@ -153,7 +153,7 @@ describe("explicit performance continuity",()=>{
   it("fails when an explicitly forbidden facial expression is observed",async()=>{
     const x=await setupMarket();
     try {
-      const intent={...x.shot.intent,entity_performance:[{
+      const intent={...(x.shot.intent as Record<string,unknown>),entity_performance:[{
         entity_id:x.people[0].id,emotional_intent:"angry",forbidden_expressions:["smiling","laughing"]
       }]};
       await x.project.updateShot(String(x.shot.id),{intent});
@@ -170,7 +170,7 @@ describe("explicit performance continuity",()=>{
   it("does not infer expression rules from emotional intent alone",async()=>{
     const x=await setupMarket();
     try {
-      const intent={...x.shot.intent,entity_performance:[{entity_id:x.people[0].id,emotional_intent:"angry"}]};
+      const intent={...(x.shot.intent as Record<string,unknown>),entity_performance:[{entity_id:x.people[0].id,emotional_intent:"angry"}]};
       await x.project.updateShot(String(x.shot.id),{intent});
       const payload=observed(x.shot,x.asset,x.people,x.positions);
       payload.entity_observations[0].attributes.observed_facial_expression="smiling";
@@ -186,7 +186,7 @@ describe("blocking evidence completeness",()=>{
   it("routes missing explicit blocking evidence to review",async()=>{
     const x=await setupMarket();
     try {
-      const intent={...x.shot.intent,blocking:[{entity_id:x.people[0].id,action:"stands beside John"}]};
+      const intent={...(x.shot.intent as Record<string,unknown>),blocking:[{entity_id:x.people[0].id,action:"stands beside John"}]};
       await x.project.updateShot(String(x.shot.id),{intent});
       const state=await x.pipeline.recordObservedState(observed(x.shot,x.asset,x.people,x.positions));
       const report=await x.pipeline.evaluate(String(x.shot.id),String(state.id));
