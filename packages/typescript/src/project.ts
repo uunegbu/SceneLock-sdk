@@ -255,11 +255,12 @@ export class LocalProject {
     return result.sort((a, b) => Number(a.version) - Number(b.version));
   }
 
-  async getWorldState(id: string): Promise<JsonObject> {
+  async getWorldState(id?: string): Promise<JsonObject> {
     const state = await this.readProject();
-    const item = await readJson(this.worldStatePath(id));
+    const worldStateId = id ?? String(state.current_world_state_id);
+    const item = await readJson(this.worldStatePath(worldStateId));
     validate("WorldState", item);
-    if (item.id !== id || item.project_id !== state.id) throw new ProjectDataError("WorldState belongs to another project or has an invalid identity");
+    if (item.id !== worldStateId || item.project_id !== state.id) throw new ProjectDataError("WorldState belongs to another project or has an invalid identity");
     for (const ref of (item.entity_states as JsonObject[] ?? [])) {
       const entity = await this.getEntity(String(ref.entity_id));
       if (ref.outfit_id !== undefined && ref.outfit_id !== null) {
@@ -459,7 +460,7 @@ export class LocalProject {
     return item;
   }
 
-  async listShots(): Promise<JsonObject[]> {
+  async listShots(sceneId?: string): Promise<JsonObject[]> {
     const directory = join(this.metadataPath, "shots");
     let names: string[];
     try { names = await (await import("node:fs/promises")).readdir(directory); }
@@ -469,7 +470,7 @@ export class LocalProject {
     }
     const result: JsonObject[] = [];
     for (const name of names.filter((item) => item.endsWith(".json")).sort()) result.push(await this.getShot(name.slice(0, -5)));
-    return result;
+    return result.filter((shot) => sceneId === undefined || shot.scene_id === sceneId);
   }
 
   async updateShot(shotId: string, patch: JsonObject): Promise<JsonObject> {
