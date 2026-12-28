@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { z } from "zod";
@@ -119,7 +120,7 @@ addFormatsPlugin(ajv);
 const contractValidators = new Map<ContractName, SchemaValidator>();
 
 function loadCanonicalValidators(): void {
-  const directory = resolve(process.cwd(), "../../contracts/v1");
+  const directory = resolve(dirname(fileURLToPath(import.meta.url)), "../contracts/v1");
   const shared = JSON.parse(readFileSync(resolve(directory, "shared.schema.json"), "utf8"));
   ajv.addSchema(shared);
   for (const name of contractNames) {
