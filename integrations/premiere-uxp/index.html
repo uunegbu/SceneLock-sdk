@@ -2,7 +2,7 @@
 <html><head><meta charset="utf-8"><link rel="stylesheet" href="styles.css"><title>SceneLock</title></head>
 <body><main>
 <header><div class="eyebrow">CONTINUITY WORKSPACE</div><h1>SceneLock</h1><p>Bring approved SceneLock media and timelines into Premiere Pro.</p></header>
-<section class="panel"><h2>Media</h2><button id="import-media" class="primary">Import SceneLock media</button><p id="media-count" class="muted">No media imported yet.</p></section>
+<section class="panel"><h2>Media</h2><button id="import-media" class="primary">Import selected media files</button><button id="import-assets-folder">Import SceneLock assets folder</button><p id="media-count" class="muted">No media imported yet.</p></section>
 <section class="panel"><h2>Sequence</h2><label for="sequence-name">Sequence name</label><input id="sequence-name" type="text" value="SceneLock Sequence"><button id="create-sequence">Create sequence from imported media</button><p id="sequence-state" class="muted">No SceneLock sequence created.</p></section>
 <section class="panel"><h2>Place clip</h2><label for="start-seconds">Start time (seconds)</label><input id="start-seconds" type="number" min="0" step="0.1" value="0"><label for="video-track">Video track (zero-based)</label><input id="video-track" type="number" min="0" step="1" value="0"><button id="place-clip">Place first imported clip</button></section>
 <section class="panel"><h2>Export timeline</h2><p class="muted">Exports an editable OpenTimelineIO file from the active sequence.</p><button id="export-timeline">Export timeline (.otio)</button></section>
