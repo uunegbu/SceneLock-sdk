@@ -20,7 +20,7 @@ export const AssetReferenceSchema = z.object({
   width: z.number().int().positive().optional(),
   height: z.number().int().positive().optional(),
   duration_seconds: z.number().nonnegative().optional(),
-  metadata: z.record(z.unknown()).optional()
+  metadata: z.record(z.string(), z.unknown()).optional()
 }).strict();
 
 export const ProjectStateSchema = z.object({
