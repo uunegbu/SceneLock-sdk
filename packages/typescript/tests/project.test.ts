@@ -183,13 +183,17 @@ describe("SceneLock local project and entity management", () => {
     expect(draft.version).toBe(Number(initial.version) + 1);
     expect(draft.status).toBe("draft");
     expect((await project.getProject()).current_world_state_id).toBe(initial.id);
+    const edited = await project.updateWorldState(String(draft.id), { summary: "Updated continuity" });
+    expect(edited.summary).toBe("Updated continuity");
     const transition = await project.proposeStateTransition(String(draft.id), "Approve continuity update");
     expect(transition.status).toBe("proposed");
+    await expect(project.updateWorldState(String(draft.id), { summary: "Late edit" })).rejects.toThrow("awaiting a decision");
     const decided = await project.approveStateTransition(String(transition.id), randomUUID());
     expect(decided.status).toBe("approved");
     expect((await project.getProject()).current_world_state_id).toBe(draft.id);
     expect((await project.getWorldState(String(initial.id))).status).toBe("superseded");
     expect((await project.getWorldState(String(draft.id))).status).toBe("approved");
+    await expect(project.updateWorldState(String(draft.id), { summary: "Edit approved state" })).rejects.toThrow("Only draft");
   });
 
   it("rejects a proposed transition without changing the current state", async () => {
