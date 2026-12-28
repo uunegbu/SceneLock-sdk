@@ -127,7 +127,7 @@ export function validateContract(name: ContractName, payload: unknown): unknown 
   if (!validate) throw new Error("No validator registered for " + name);
   if (!validate(root)) {
     const details = (validate.errors ?? [])
-      .map((error) => (error.instancePath || "/") + ": " + (error.message ?? "invalid"))
+      .map((error: { instancePath?: string; message?: string }) => (error.instancePath || "/") + ": " + (error.message ?? "invalid"))
       .join("; ");
     throw new Error("Invalid " + name + " payload: " + details);
   }
