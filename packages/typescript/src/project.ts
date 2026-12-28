@@ -197,8 +197,14 @@ export class LocalProject {
       const current = await readJson(join(this.entitiesPath, `${entityId}.json`));
       const updated = { ...current, ...patch, id: entityId, project_id: state.id };
       validate("EntityBible", updated);
-      await atomicWrite(join(this.entitiesPath, `${entityId}.json`), updated);
-      await atomicWrite(join(this.metadataPath, "project.json"), { ...state, updated_at: now() });
+      const entityPath = join(this.entitiesPath, `${entityId}.json`);
+      await atomicWrite(entityPath, updated);
+      try {
+        await atomicWrite(join(this.metadataPath, "project.json"), { ...state, updated_at: now() });
+      } catch (error) {
+        await atomicWrite(entityPath, current);
+        throw error;
+      }
       return updated;
     });
   }
