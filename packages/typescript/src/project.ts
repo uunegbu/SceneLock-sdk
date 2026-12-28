@@ -308,6 +308,36 @@ export class LocalProject {
     });
   }
 
+  async updateWorldState(id: string, patch: JsonObject): Promise<JsonObject> {
+    return withProjectLock(this.metadataPath, async () => {
+      const current = await this.getWorldState(id);
+      if (current.status !== "draft") throw new ProjectDataError("Only draft WorldState snapshots can be updated");
+      if ((await this.listStateTransitions()).some((item) => item.status === "proposed" && item.to_world_state_id === id)) {
+        throw new ProjectDataError("A proposed WorldState cannot be edited while awaiting a decision");
+      }
+      const immutable = ["id", "project_id", "version", "status", "supersedes_id", "approved_at"];
+      if (immutable.some((key) => Object.prototype.hasOwnProperty.call(patch, key))) {
+        throw new ProjectDataError("WorldState identity, version, and lifecycle fields cannot be changed");
+      }
+      const updated: JsonObject = { ...current, ...patch };
+      validate("WorldState", updated);
+      for (const ref of updated.entity_states as JsonObject[]) {
+        const entity = await this.getEntity(String(ref.entity_id));
+        if (ref.outfit_id !== undefined && ref.outfit_id !== null) {
+          const outfits = Array.isArray(entity.outfits) ? entity.outfits as JsonObject[] : [];
+          if (!outfits.some((outfit) => outfit.id === ref.outfit_id)) throw new ProjectDataError(`Unknown outfit ${String(ref.outfit_id)}`);
+        }
+      }
+      const scene = updated.scene_state as JsonObject | undefined;
+      if (scene?.location_entity_id) {
+        const location = await this.getEntity(String(scene.location_entity_id));
+        if (location.entity_type !== "location") throw new ProjectDataError("WorldState scene location must reference a location entity");
+      }
+      await atomicWrite(this.worldStatePath(id), updated);
+      return updated;
+    });
+  }
+
   async listStateTransitions(): Promise<JsonObject[]> {
     const directory = join(this.metadataPath, "state-transitions");
     let entries: string[];
