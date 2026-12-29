@@ -48,15 +48,22 @@ class FusionEventEmitter:
             raise ValueError("event PTS moved backwards; reset stream epoch after clock discontinuity")
         self._last_pts[observation.stream_id] = observation.pts_ns
         previous = self._previous.setdefault(observation.stream_id, {})
+        missed = self._missed.setdefault(observation.stream_id, {})
+        events: list[FusionEvent] = []
+        if observation.scene_cut:
+            for track_id in sorted(previous):
+                events.append(FusionEvent("person.left", observation.stream_id,
+                                          observation.pts_ns, track_id, {"reason": "scene_cut"}))
+            previous.clear()
+            missed.clear()
+            events.append(FusionEvent("scene.cut", observation.stream_id,
+                                      observation.pts_ns, None, {}))
         all_current = {person.track_id: person.to_dict() for person in observation.people}
         current = {
             track_id: person for track_id, person in all_current.items()
             if not (person["track_lifecycle"] == "lost"
                     and person["missed_frames"] >= self.lost_after_frames)
         }
-        missed = self._missed.setdefault(observation.stream_id, {})
-        events: list[FusionEvent] = []
-
         for track_id, person in current.items():
             old = previous.get(track_id)
             if old is None:
