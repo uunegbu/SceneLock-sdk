@@ -56,6 +56,9 @@ class FusionEventEmitter:
         if observation.scene_cut:
             offscreen_previous.clear()
             for track_id in sorted(previous):
+                if previous[track_id].get("active_speaker") is not None:
+                    events.append(FusionEvent("speaker.ended", observation.stream_id,
+                                              observation.pts_ns, track_id, {"reason": "scene_cut"}))
                 events.append(FusionEvent("person.left", observation.stream_id,
                                           observation.pts_ns, track_id, {"reason": "scene_cut"}))
             previous.clear()
@@ -114,6 +117,10 @@ class FusionEventEmitter:
             else:
                 count = missed.get(track_id, 0) + 1
             if count >= self.lost_after_frames:
+                old_state = previous[track_id]
+                if old_state.get("active_speaker") is not None:
+                    events.append(FusionEvent("speaker.ended", observation.stream_id,
+                                              observation.pts_ns, track_id, {"reason": "track_left"}))
                 events.append(FusionEvent("person.left", observation.stream_id,
                                           observation.pts_ns, track_id, {}))
                 previous.pop(track_id, None)
