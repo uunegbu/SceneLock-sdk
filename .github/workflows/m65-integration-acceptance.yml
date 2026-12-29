@@ -58,7 +58,7 @@ jobs:
         working-directory: packages/python
         run: |
           python -m pip wheel . --no-deps --wheel-dir /tmp/scenelock-wheel
-          python -c 'import glob,zipfile; p=glob.glob("/tmp/scenelock-wheel/*.whl"); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert "scenelock/contracts/v1/shared.schema.json" in z.namelist()
+          python -c 'import glob,zipfile; p=glob.glob("/tmp/scenelock-wheel/*.whl"); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert "scenelock/contracts/v1/shared.schema.json" in z.namelist()'
 
   typescript-sdk:
     name: TypeScript SDK regression, types and package
