@@ -93,7 +93,7 @@ See [Getting started](docs/getting-started.md) for complete setup instructions.
 ### Python
 
 ```python
-from scenelock import create_project, export_project_bundle, open_project
+from scenelock import create_project, export_project_bundle, import_project_bundle, open_project
 
 project = create_project("./my-film", "My Film", "A local production workspace")
 print(project.get_project())
