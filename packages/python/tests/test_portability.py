@@ -110,3 +110,43 @@ def test_import_rejects_duplicate_record_identity(tmp_path: Path):
 
     with pytest.raises(ProjectDataError, match="Duplicate record identity"):
         import_project_bundle(bundle, tmp_path / "restored")
+
+
+def test_bundle_preserves_scenes_world_states_shots_transitions_and_prompts(tmp_path: Path) -> None:
+    project = create_project(tmp_path / "source", "Complete project")
+    project_id = project.get_project()["id"]
+    entity = project.create_entity({
+        "id": str(uuid4()),
+        "project_id": project_id,
+        "name": "Mara",
+        "entity_type": "character",
+        "visual_traits": {"kind": "character", "description": "Short dark hair."},
+        "reference_assets": [],
+        "outfits": [],
+        "metadata": {},
+    })
+    scene = project.create_scene({"time_of_day": "night", "environment": {"interior": True}})
+    draft = project.create_world_state(
+        summary="Mara arrives at the apartment",
+        entity_states=[{"entity_id": entity["id"], "state": {"position": "at the door"}}],
+        scene_state={"scene_id": scene["scene_id"], "lighting": "warm lamp"},
+    )
+    transition = project.propose_state_transition(draft["id"], "Approve scene state")
+    project.approve_state_transition(transition["id"], str(uuid4()))
+    shot = project.create_shot({
+        "scene_id": scene["scene_id"],
+        "world_state_id": draft["id"],
+        "original_prompt": "Mara enters the apartment.",
+        "intent": {"action": "Mara enters and closes the door"},
+        "entity_ids": [entity["id"]],
+    })
+    project.compile_prompt(shot["id"])
+
+    bundle = export_project_bundle(project, tmp_path / "complete-bundle")
+    restored = import_project_bundle(bundle, tmp_path / "restored")
+    assert restored.list_entities() == project.list_entities()
+    assert restored.list_scenes() == project.list_scenes()
+    assert restored.list_world_states() == project.list_world_states()
+    assert restored.list_state_transitions() == project.list_state_transitions()
+    assert restored.list_shots() == project.list_shots()
+    assert restored.list_prompt_compilations() == project.list_prompt_compilations()
