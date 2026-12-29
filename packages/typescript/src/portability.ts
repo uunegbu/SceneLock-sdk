@@ -134,13 +134,11 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
 
   const destinationPath = resolve(destination);
   const destinationInfo = await lstat(destinationPath).catch(() => null);
-  if (destinationInfo?.isSymbolicLink()) throw new ProjectDataError("Import destination must not be a symlink");
+  if (destinationInfo?.isSymbolicLink()) throw new ProjectDataError("Import destination must not be a symbolic link");
   const importRelative = relative(bundlePath, destinationPath);
   if (importRelative === "" || (!importRelative.startsWith(".." + sep) && importRelative !== ".." && !isAbsolute(importRelative))) {
     throw new ProjectDataError("Import destination cannot be inside the bundle");
   }
-  const destinationInfo = await lstat(destinationPath).catch(() => null);
-  if (destinationInfo?.isSymbolicLink()) throw new ProjectDataError("Import destination must not be a symbolic link");
   if (destinationInfo) {
     if (!destinationInfo.isDirectory()) throw new ProjectDataError("Import destination is not a directory: " + destinationPath);
     const entries = await readdir(destinationPath);
