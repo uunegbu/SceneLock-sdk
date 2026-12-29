@@ -219,7 +219,7 @@ class OpenAICompatibleFrameAnalyzer:
             def tri_state(value: Any) -> bool | None:
                 return value if isinstance(value, bool) else None
             position = item.get("screen_position")
-            if not isinstance(position, str) or position not in {"far_left", "left", "center", "right", "far_left", "far_right", "off_screen"}:
+            if not isinstance(position, str) or position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
                 position = None
             attributes = {
                 "observed_facial_expression": expression,
@@ -250,7 +250,7 @@ class OpenAICompatibleFrameAnalyzer:
             if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
                 confidence = 0.0
             position = item.get("screen_position")
-            if position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
+            if not isinstance(position, str) or position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
                 position = None
             description = item.get("evidence_description")
             unregistered.append({
