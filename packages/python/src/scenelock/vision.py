@@ -11,8 +11,8 @@ import json
 import math
 import os
 import urllib.error
-import urllib.request
 import urllib.parse
+import urllib.request
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -74,7 +74,11 @@ class OpenAICompatibleFrameAnalyzer:
         choices = response.get("choices")
         if not isinstance(choices, list) or not choices:
             raise ProjectDataError("Vision model response has no choices")
+        if not isinstance(choices[0], dict):
+            raise ProjectDataError("Vision model response choice must be an object")
         message = choices[0].get("message", {})
+        if not isinstance(message, dict):
+            raise ProjectDataError("Vision model response message must be an object")
         content = message.get("content")
         if isinstance(content, str):
             return content
@@ -110,6 +114,8 @@ class OpenAICompatibleFrameAnalyzer:
     def analyze(
         self, frame: Any, timestamp_seconds: float, shot: dict[str, Any]
     ) -> dict[str, Any]:
+        if not math.isfinite(timestamp_seconds) or timestamp_seconds < 0:
+            raise ProjectDataError("Frame timestamp must be a finite non-negative number")
         try:
             import cv2
         except ImportError as exc:
