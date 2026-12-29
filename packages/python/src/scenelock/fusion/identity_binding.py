@@ -121,6 +121,7 @@ class IdentityGallery:
         ttl_seconds: float = 86_400.0,
         match_threshold: float = 0.82,
         ambiguity_margin: float = 0.04,
+        decay_half_life_seconds: float = 3_600.0,
         clock_ns: Callable[[], int] = time.time_ns,
     ) -> None:
         if not math.isfinite(ttl_seconds) or ttl_seconds <= 0:
@@ -128,9 +129,12 @@ class IdentityGallery:
         _unit(match_threshold, "match_threshold")
         if not math.isfinite(ambiguity_margin) or not 0 <= ambiguity_margin <= 1:
             raise ValueError("ambiguity_margin must be between 0 and 1")
+        if not math.isfinite(decay_half_life_seconds) or decay_half_life_seconds <= 0:
+            raise ValueError("decay_half_life_seconds must be positive")
         self.ttl_ns = int(ttl_seconds * 1_000_000_000)
         self.match_threshold = float(match_threshold)
         self.ambiguity_margin = float(ambiguity_margin)
+        self.decay_half_life_ns = int(decay_half_life_seconds * 1_000_000_000)
         self._clock_ns = clock_ns
         if storage_path is not None:
             Path(storage_path).parent.mkdir(parents=True, exist_ok=True)
@@ -141,6 +145,7 @@ class IdentityGallery:
                 global_person_id TEXT NOT NULL,
                 entity_id TEXT,
                 vector_json TEXT NOT NULL,
+                approved_by TEXT NOT NULL,
                 updated_at_ns INTEGER NOT NULL
             )
         """)
@@ -182,8 +187,8 @@ class IdentityGallery:
         now = self._clock_ns()
         self._prune(now)
         self._db.execute(
-            "INSERT INTO identity_embeddings VALUES (?, ?, ?, ?)",
-            (global_person_id, entity_id, json.dumps(vector), now),
+            "INSERT INTO identity_embeddings VALUES (?, ?, ?, ?, ?)",
+            (global_person_id, entity_id, json.dumps(vector), approved_by.strip(), now),
         )
         self._db.commit()
 
@@ -217,14 +222,17 @@ class IdentityGallery:
                                  reason="explicitly_confirmed_binding")
 
         rows = self._db.execute(
-            "SELECT global_person_id, entity_id, vector_json FROM identity_embeddings"
+            "SELECT global_person_id, entity_id, vector_json, updated_at_ns FROM identity_embeddings"
         ).fetchall()
         best_by_identity: dict[str, tuple[float, str | None]] = {}
-        for global_id, entity_id, vector_json in rows:
+        for global_id, entity_id, vector_json, updated_at_ns in rows:
             stored = tuple(json.loads(vector_json))
             if len(stored) != len(vector):
                 continue
-            score = max(0.0, _cosine(vector, stored))
+            raw_score = max(0.0, _cosine(vector, stored))
+            age_ns = max(0, now - updated_at_ns)
+            decay = math.exp(-math.log(2) * age_ns / self.decay_half_life_ns)
+            score = raw_score * decay
             previous = best_by_identity.get(global_id)
             if previous is None or score > previous[0]:
                 best_by_identity[global_id] = (score, entity_id)
@@ -283,8 +291,8 @@ class IdentityGallery:
         if embedding is not None:
             vector = _embedding(embedding)
             self._db.execute(
-                "INSERT INTO identity_embeddings VALUES (?, ?, ?, ?)",
-                (global_id, match.candidate_entity_id, json.dumps(vector), now),
+                "INSERT INTO identity_embeddings VALUES (?, ?, ?, ?, ?)",
+                (global_id, match.candidate_entity_id, json.dumps(vector), approved_by.strip(), now),
             )
         self._db.commit()
         return IdentityMatch(match.stream_id, match.track_id, match.pts_ns,
