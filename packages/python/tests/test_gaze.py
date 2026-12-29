@@ -1,18 +1,24 @@
 import pytest
 
 from scenelock.gaze import (
-    CalibratedGazePipeline, CameraCalibration, DwellTracker, GazeDataError,
-    GazeTarget, HeadObservation, L2CSNetAdapter, raycast_targets,
+    CalibratedGazePipeline,
+    CameraCalibration,
+    DwellTracker,
+    GazeDataError,
+    GazeTarget,
+    HeadObservation,
+    L2CSNetAdapter,
+    raycast_targets,
 )
 
 
 def calibration(**overrides):
-    values = dict(
-        calibration_id="cam-a", version="2026-01", image_width=640, image_height=480,
-        intrinsic=((500.0, 0.0, 320.0), (0.0, 500.0, 240.0), (0.0, 0.0, 1.0)),
-        rotation_camera_to_world=((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
-        translation_camera_to_world=(0.0, 0.0, 0.0),
-    )
+    values = {
+        "calibration_id": "cam-a", "version": "2026-01", "image_width": 640, "image_height": 480,
+        "intrinsic": ((500.0, 0.0, 320.0), (0.0, 500.0, 240.0), (0.0, 0.0, 1.0)),
+        "rotation_camera_to_world": ((1.0, 0.0, 0.0), (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)),
+        "translation_camera_to_world": (0.0, 0.0, 0.0),
+    }
     values.update(overrides)
     return CameraCalibration(**values)
 
