@@ -26,4 +26,8 @@ jobs:
 
       - name: Check timeline builder wiring
         run: |
-          node -e 'const fs=require("fs"); const h=fs.readFileSync("integrations/premiere-uxp/index.html","utf8"); const j=fs.readFileSync("integrations/premiere-uxp/main.js","utf8"); for (const id of ["timeline-json","build-timeline"]) if (!h.includes('"' + 'id="' + id + '"')) process.exit(1); if (!j.includes("parseTimelineManifest") || !j.includes("createInsertProjectItemAction") || !j.includes("executeTransaction")) process.exit(1);'
+          grep -q 'id="timeline-json"' integrations/premiere-uxp/index.html
+          grep -q 'id="build-timeline"' integrations/premiere-uxp/index.html
+          grep -q "function parseTimelineManifest" integrations/premiere-uxp/main.js
+          grep -q "createInsertProjectItemAction" integrations/premiere-uxp/main.js
+          grep -q "executeTransaction" integrations/premiere-uxp/main.js
