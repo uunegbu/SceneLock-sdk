@@ -84,7 +84,7 @@ async function createSequence() {
 }
 
 function normalizeMediaPath(value) {
-  return String(value).replace(/\\\\/g, "/").replace(/\\/+$/, "").toLowerCase();
+  return String(value).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 }
 function resolveMediaReference(media, records) {
   const requested = normalizeMediaPath(media);
