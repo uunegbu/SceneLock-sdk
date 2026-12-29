@@ -55,12 +55,16 @@ class IdentityMatch:
         if self.status == IdentityStatus.CONFIRMED:
             if not self.global_person_id or self.candidate_global_person_id is not None:
                 raise ValueError("confirmed identity requires global_person_id only")
-        elif self.global_person_id is not None:
-            raise ValueError("unconfirmed identity must not expose global_person_id")
+            if self.candidate_entity_id is not None:
+                raise ValueError("confirmed identity cannot expose candidate_entity_id")
+        elif self.global_person_id is not None or self.entity_id is not None:
+            raise ValueError("unconfirmed identity must not expose global_person_id or entity_id")
         if self.status == IdentityStatus.CANDIDATE and not self.candidate_global_person_id:
             raise ValueError("candidate identity requires candidate_global_person_id")
-        if self.status != IdentityStatus.CANDIDATE and self.candidate_global_person_id is not None:
-            raise ValueError("only candidate matches may expose candidate_global_person_id")
+        if self.status != IdentityStatus.CANDIDATE and (
+            self.candidate_global_person_id is not None or self.candidate_entity_id is not None
+        ):
+            raise ValueError("only candidate matches may expose candidate identity fields")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -124,12 +128,12 @@ class IdentityGallery:
         decay_half_life_seconds: float = 3_600.0,
         clock_ns: Callable[[], int] = time.time_ns,
     ) -> None:
-        if not math.isfinite(ttl_seconds) or ttl_seconds <= 0:
+        if isinstance(ttl_seconds, bool) or not math.isfinite(ttl_seconds) or ttl_seconds <= 0:
             raise ValueError("ttl_seconds must be positive")
         _unit(match_threshold, "match_threshold")
-        if not math.isfinite(ambiguity_margin) or not 0 <= ambiguity_margin <= 1:
+        if isinstance(ambiguity_margin, bool) or not math.isfinite(ambiguity_margin) or not 0 <= ambiguity_margin <= 1:
             raise ValueError("ambiguity_margin must be between 0 and 1")
-        if not math.isfinite(decay_half_life_seconds) or decay_half_life_seconds <= 0:
+        if isinstance(decay_half_life_seconds, bool) or not math.isfinite(decay_half_life_seconds) or decay_half_life_seconds <= 0:
             raise ValueError("decay_half_life_seconds must be positive")
         self.ttl_ns = int(ttl_seconds * 1_000_000_000)
         self.match_threshold = float(match_threshold)
@@ -207,7 +211,8 @@ class IdentityGallery:
         embedding: Sequence[float],
     ) -> IdentityMatch:
         """Return confirmed, candidate, unknown or ambiguous identity evidence."""
-        if not stream_id.strip() or not track_id.strip():
+        if (not isinstance(stream_id, str) or not stream_id.strip()
+                or not isinstance(track_id, str) or not track_id.strip()):
             raise ValueError("stream_id and track_id are required")
         if isinstance(pts_ns, bool) or not isinstance(pts_ns, int) or pts_ns < 0:
             raise ValueError("pts_ns must be a non-negative integer")
