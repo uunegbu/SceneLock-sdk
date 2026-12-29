@@ -1,0 +1,99 @@
+name: M6.5-H7 production acceptance
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - "contracts/**"
+      - "fixtures/**"
+      - "packages/python/**"
+      - "packages/typescript/**"
+      - "scripts/m65_h7_benchmark.py"
+      - "docs/development/m6.5-h7-production-acceptance.md"
+      - ".github/workflows/m65-h7-production-acceptance.yml"
+  push:
+    branches: [develop]
+    paths:
+      - "contracts/**"
+      - "fixtures/**"
+      - "packages/python/**"
+      - "packages/typescript/**"
+      - "scripts/m65_h7_benchmark.py"
+      - "docs/development/m6.5-h7-production-acceptance.md"
+      - ".github/workflows/m65-h7-production-acceptance.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: m65-h7-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python-production-acceptance:
+    name: Python regression, privacy and performance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install SDK test dependencies
+        working-directory: packages/python
+        run: python -m pip install -e ".[dev]"
+      - name: Verify shared schema copies
+        run: python scripts/sync_contracts.py --check
+      - name: Run full Python regression suite
+        working-directory: packages/python
+        run: pytest -q
+      - name: Run H7 recovery and privacy regression tests
+        working-directory: packages/python
+        run: pytest -q tests/test_production_acceptance.py tests/test_streaming.py tests/test_gaze.py tests/test_audio_alignment.py tests/test_fusion.py
+      - name: Lint production acceptance code
+        working-directory: packages/python
+        run: ruff check src/scenelock/tracking.py src/scenelock/motion_tracking.py src/scenelock/streaming src/scenelock/gaze.py src/scenelock/audio src/scenelock/fusion tests/test_production_acceptance.py tests/test_streaming.py tests/test_gaze.py tests/test_audio_alignment.py tests/test_fusion.py
+      - name: Run CPU synthetic performance gate
+        env:
+          PYTHONPATH: packages/python/src
+        run: python scripts/m65_h7_benchmark.py --frames 600 --streams 4 --tracks 8 --drop-every 7
+
+  typescript-production-acceptance:
+    name: TypeScript shared v2 contract parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify shared schema copies
+        run: python scripts/sync_contracts.py --check
+      - name: Install locked dependencies
+        working-directory: packages/typescript
+        run: npm ci
+      - name: Run TypeScript fixture parity tests
+        working-directory: packages/typescript
+        run: npm test
+      - name: Typecheck, build and package
+        working-directory: packages/typescript
+        run: |
+          npm run typecheck
+          npm run build
+          npm pack --dry-run
+
+  acceptance-summary:
+    name: H7 production acceptance gate
+    runs-on: ubuntu-latest
+    needs: [python-production-acceptance, typescript-production-acceptance]
+    steps:
+      - name: Record acceptance result
+        run: |
+          echo "## M6.5-H7 production acceptance" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Python regression, streaming recovery, gaze, speaker, fusion and privacy tests: passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Shared v2 fixtures validated by Python and TypeScript: passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- CPU synthetic multi-stream latency and update-rate gate: passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- GPU and real-camera certification remains a separately recorded workstation validation." >> "$GITHUB_STEP_SUMMARY"
+          echo "- No provider credentials, hosted inference or billable generation jobs are used." >> "$GITHUB_STEP_SUMMARY"
