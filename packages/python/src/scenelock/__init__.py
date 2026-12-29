@@ -1,7 +1,7 @@
 """Public SceneLock Python SDK."""
 
 from .audio import (
-    AudioBuffer, AudioChunk, AudioPacketIngestor, AudioVideoSpeakerAligner,
+    AudioBuffer, AudioChunk, AudioPacketIngestor, AudioVisualSpeakerAligner,
     AudioVideoSyncMonitor, FaceTrackSample, SessionDiarizer, SileroVADAdapter,
     SpeakerAlignment, SpeakerEmbedding, SpeechInterval, TalkNetAdapter,
     TranscriptWord, WavLMAdapter, align_transcript,
@@ -56,7 +56,7 @@ from .providers import (
 
 __all__ = [
     "AVSynchronizer", "AudioBuffer", "AudioChunk", "AudioPacketIngestor",
-    "AudioVideoSpeakerAligner", "AudioVideoSyncMonitor", "BoundingBox",
+    "AudioVisualSpeakerAligner", "AudioVideoSyncMonitor", "BoundingBox",
     "FaceTrackSample", "IoUTracker", "PersonDetection", "PersonDetector",
     "PersonTrack", "PersonTracker", "PersonTrackingPipeline", "TrackLifecycle",
     "UltralyticsPersonTracker", "intersection_over_union", "AdaptiveFrameRouter",
