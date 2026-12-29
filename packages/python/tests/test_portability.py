@@ -97,10 +97,7 @@ def test_import_rejects_unsafe_asset_path_and_non_empty_destination(tmp_path: Pa
         import_project_bundle(bundle, existing)
 
 
-def test_import_rejects_duplicate_record_identity(tmp_path: Path):
-    import pytest
-    from scenelock import ProjectDataError
-
+def test_import_rejects_duplicate_record_identity(tmp_path: Path) -> None:
     project = create_project(tmp_path / "source", "Duplicate test")
     bundle = export_project_bundle(project, tmp_path / "bundle")
     manifest_path = bundle / "manifest.json"
