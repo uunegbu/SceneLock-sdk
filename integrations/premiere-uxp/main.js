@@ -73,6 +73,65 @@ async function createSequence() {
   document.getElementById("sequence-state").textContent = "Created: " + activeSequence.name + " with " + importedItems.length + " imported media item(s).";
   status("Sequence created using all imported media. Use the timeline placement controls to arrange shots.");
 }
+
+function parseTimelineManifest() {
+  const raw = document.getElementById("timeline-json").value.trim();
+  if (!raw) throw new Error("Paste a SceneLock timeline manifest first.");
+  let manifest;
+  try { manifest = JSON.parse(raw); } catch (_) { throw new Error("Timeline manifest must be valid JSON."); }
+  if (!manifest || manifest.schema_version !== "1.0" || !Array.isArray(manifest.shots) || !manifest.shots.length) {
+    throw new Error("Expected schema_version 1.0 and a non-empty shots array.");
+  }
+  const ids = new Set();
+  const shots = manifest.shots.map((shot, index) => {
+    if (!shot || typeof shot.shot_id !== "string" || !shot.shot_id.trim() ||
+        typeof shot.media !== "string" || !shot.media.trim()) throw new Error("Shot " + (index + 1) + " requires shot_id and media.");
+    if (ids.has(shot.shot_id)) throw new Error("Duplicate shot_id: " + shot.shot_id);
+    ids.add(shot.shot_id);
+    const start = Number(shot.start_seconds);
+    const video = shot.video_track === undefined ? 0 : Number(shot.video_track);
+    const audio = shot.audio_track === undefined ? 0 : Number(shot.audio_track);
+    if (!Number.isFinite(start) || start < 0 || !Number.isInteger(video) || video < 0 ||
+        !Number.isInteger(audio) || audio < 0) throw new Error("Invalid timing or track index for " + shot.shot_id);
+    return { shot_id: shot.shot_id, media: shot.media, start_seconds: start, video_track: video, audio_track: audio };
+  });
+  return { sequence_name: String(manifest.sequence_name || "SceneLock Sequence"), shots };
+}
+async function buildTimelineFromManifest() {
+  if (!importedItems.length) throw new Error("Import SceneLock media before building the timeline.");
+  const manifest = parseTimelineManifest();
+  const byName = new Map();
+  for (const item of importedItems) {
+    const key = String(item.name).toLowerCase();
+    if (byName.has(key)) throw new Error("Duplicate imported filename: " + item.name);
+    byName.set(key, item);
+  }
+  const resolved = manifest.shots.map(shot => {
+    const item = byName.get(shot.media.split(/[\\/]/).pop().toLowerCase());
+    if (!item) throw new Error("Missing imported media for " + shot.shot_id + ": " + shot.media);
+    return { shot, item };
+  }).sort((a, b) => a.shot.start_seconds - b.shot.start_seconds);
+  const project = await activeProject();
+  const root = await project.getRootItem();
+  activeSequence = await project.createSequenceFromMedia(manifest.sequence_name, resolved.map(entry => entry.item), root);
+  if (!activeSequence) throw new Error("Premiere could not create the sequence.");
+  await project.setActiveSequence(activeSequence);
+  const editor = ppro.SequenceEditor.getEditor(activeSequence);
+  project.lockedAccess(() => {
+    project.executeTransaction(compound => {
+      for (const entry of resolved) {
+        compound.addAction(editor.createInsertProjectItemAction(
+          entry.item, ppro.TickTime.createWithSeconds(entry.shot.start_seconds),
+          entry.shot.video_track, entry.shot.audio_track, false
+        ));
+      }
+    }, "Build SceneLock timeline");
+  });
+  await project.save();
+  document.getElementById("sequence-state").textContent = "Created: " + manifest.sequence_name + " (" + resolved.length + " shots)";
+  status("Placed " + resolved.length + " shots. Review the sequence and resolve any editorial overlaps.");
+}
+
 async function placeClip() {
   if (importedItems.length === 0) throw new Error("Import media before placing a clip.");
   const project = await activeProject();
@@ -114,5 +173,6 @@ function bind(id, action) {
 bind("import-media", importMedia);
 bind("import-assets-folder", importSceneLockFolder);
 bind("create-sequence", createSequence);
+bind("build-timeline", buildTimelineFromManifest);
 bind("place-clip", placeClip);
 bind("export-timeline", exportTimeline);
