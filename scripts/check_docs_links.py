@@ -14,7 +14,7 @@ MARKDOWN = [
     ROOT / "packages" / "typescript" / "README.md",
     *sorted((ROOT / "docs").rglob("*.md")),
 ]
-LINK = re.compile(r"!\[[^\]]*\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)")
+LINK = re.compile(r"!?\[[^\]]*\]\((?:<([^>]+)>|([^\s)]+))(?:\s+[^)]*)?\)")
 
 
 def check_file(path: Path) -> list[str]:
