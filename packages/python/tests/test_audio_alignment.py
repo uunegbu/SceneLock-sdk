@@ -11,17 +11,19 @@ from scenelock.audio import (
 from scenelock.streaming import MediaPacket
 
 
-def chunk(pts: int = 1_000_000_000, samples=None) -> AudioChunk:
-    return AudioChunk("stream-1", pts, 1_000_000_000, 16_000, 1,
+def chunk(pts: int = 1_000_000_000, samples=None, stream_id: str = "stream-1") -> AudioChunk:
+    return AudioChunk(stream_id, pts, 1_000_000_000, 16_000, 1,
                       samples if samples is not None else [0.0] * 16000)
 
 
-def interval(start: int = 1_100_000_000, end: int = 1_500_000_000) -> SpeechInterval:
-    return SpeechInterval("stream-1", start, end, 0.95, "speech-1")
+def interval(start: int = 1_100_000_000, end: int = 1_500_000_000,
+             stream_id: str = "stream-1") -> SpeechInterval:
+    return SpeechInterval(stream_id, start, end, 0.95, "speech-1")
 
 
-def face(person_id: str, pts: int = 1_300_000_000) -> FaceTrackSample:
-    return FaceTrackSample(person_id, "track-7", pts, (0.1, 0.2, 0.3), 0.9)
+def face(person_id: str, pts: int = 1_300_000_000,
+         stream_id: str = "stream-1") -> FaceTrackSample:
+    return FaceTrackSample(stream_id, person_id, "track-7", pts, (0.1, 0.2, 0.3), 0.9)
 
 
 def test_audio_ingest_uses_source_pts_and_validates_payload() -> None:
@@ -43,6 +45,8 @@ def test_audio_buffer_is_bounded_pts_ordered_and_windowed() -> None:
     assert buffer.stats.dropped_overflow == 1
     assert [item.pts_ns for item in buffer.window(0, 2_000_000_000)] == [20, 30]
     assert buffer.discard_before(2_000_000_030) == 2
+    with pytest.raises(ValueError):
+        buffer.add(chunk(stream_id="another-stream"))
 
 
 def test_audio_buffer_rejects_late_chunks() -> None:
@@ -98,7 +102,7 @@ def test_active_speaker_binds_to_upstream_person_id_when_confident() -> None:
 
 
 def test_offscreen_and_low_confidence_speech_remain_unbound() -> None:
-    aligner = AudioVideoSpeakerAligner(TalkNetAdapter(lambda *_args: 0.2))
+    aligner = AudioVisualSpeakerAligner(TalkNetAdapter(lambda *_args: 0.2))
     result = aligner.align(chunk(), interval(), [face("person-42")])
     assert result.off_screen
     assert result.person_id is None and result.track_id is None
@@ -106,10 +110,11 @@ def test_offscreen_and_low_confidence_speech_remain_unbound() -> None:
     assert no_face.align(chunk(), interval(), []).off_screen
 
 
-def test_active_speaker_ignores_faces_outside_pts_window() -> None:
+def test_active_speaker_ignores_faces_outside_pts_window_and_other_streams() -> None:
     aligner = AudioVisualSpeakerAligner(TalkNetAdapter(lambda *_args: 0.99),
                                         max_av_offset_ms=20)
     assert aligner.align(chunk(), interval(), [face("person-42", pts=0)]).off_screen
+    assert aligner.align(chunk(), interval(), [face("other-camera")]).off_screen
 
 
 def test_transcript_alignment_uses_timestamps_without_running_asr() -> None:
