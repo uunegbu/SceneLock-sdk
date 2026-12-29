@@ -1,8 +1,8 @@
 """Optional alignment of externally timestamped transcript words to speech intervals."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from .vad import SpeechInterval
 
