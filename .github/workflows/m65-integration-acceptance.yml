@@ -48,9 +48,9 @@ jobs:
       - name: Run full Python regression suite
         working-directory: packages/python
         run: pytest -q
-      - name: Lint provider, vision, continuity, streaming, gaze and audio code
+      - name: Lint provider, vision, continuity, streaming, gaze, audio and fusion code
         working-directory: packages/python
-        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/streaming src/scenelock/tracking.py src/scenelock/motion_tracking.py src/scenelock/gaze.py src/scenelock/audio tests/test_gaze.py tests/test_tracking.py tests/test_motion_tracking.py tests/test_video_adapters.py tests/test_vision_model.py tests/test_streaming.py tests/test_audio_alignment.py
+        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/streaming src/scenelock/tracking.py src/scenelock/motion_tracking.py src/scenelock/gaze.py src/scenelock/audio src/scenelock/fusion tests/test_gaze.py tests/test_tracking.py tests/test_motion_tracking.py tests/test_video_adapters.py tests/test_vision_model.py tests/test_streaming.py tests/test_audio_alignment.py tests/test_fusion.py
       - name: Run streaming and audio alignment regression tests
         working-directory: packages/python
         run: pytest -q tests/test_streaming.py tests/test_audio_alignment.py
@@ -58,7 +58,7 @@ jobs:
         working-directory: packages/python
         run: |
           python -m pip wheel . --no-deps --wheel-dir /tmp/scenelock-wheel
-          python -c 'import glob,zipfile; p=glob.glob("/tmp/scenelock-wheel/*.whl"); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert "scenelock/contracts/v1/shared.schema.json" in z.namelist()'
+          python -c 'import glob,zipfile; p=glob.glob("/tmp/scenelock-wheel/*.whl"); assert len(p)==1; z=zipfile.ZipFile(p[0]); n=z.namelist(); assert "scenelock/contracts/v1/shared.schema.json" in n; assert "scenelock/contracts/v1/v2/multimodal-observation.schema.json" in n'
 
   typescript-sdk:
     name: TypeScript SDK regression, types and package
@@ -96,7 +96,7 @@ jobs:
         working-directory: packages/typescript
         run: |
           npm pack --dry-run --json > /tmp/scenelock-pack.json
-          node -e 'const p=require("/tmp/scenelock-pack.json")[0]; if (!p.files.some(f=>f.path==="contracts/v1/shared.schema.json")) process.exit(1)'
+          node -e 'const p=require("/tmp/scenelock-pack.json")[0]; if (!p.files.some(f=>f.path==="contracts/v1/shared.schema.json") || !p.files.some(f=>f.path==="contracts/v1/v2/multimodal-observation.schema.json")) process.exit(1)'
 
   premiere-uxp:
     name: Premiere UXP manifest, syntax and timeline acceptance
