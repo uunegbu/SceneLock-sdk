@@ -220,3 +220,54 @@ export {
   SeedanceVideoProvider,
   WanVideoProvider
 } from "./video-adapters.js";
+
+
+const multimodalObservationSchema = JSON.parse(readFileSync(
+  resolve(dirname(fileURLToPath(import.meta.url)), "../contracts/v1/v2/multimodal-observation.schema.json"),
+  "utf8"
+));
+const multimodalObservationValidator = ajv.compile(multimodalObservationSchema);
+
+/** Validate the shared H6 frame-level v2 contract and its cross-field safety invariants. */
+export function validateMultimodalObservation(payload: unknown): unknown {
+  const root = z.record(z.string(), z.unknown()).parse(payload);
+  if (!multimodalObservationValidator(root)) {
+    const details = (multimodalObservationValidator.errors ?? [])
+      .map((error) => (error.instancePath || "/") + ": " + (error.message ?? "invalid"))
+      .join("; ");
+    throw new Error("Invalid MultimodalObservation v2 payload: " + details);
+  }
+
+  const people = root.people as Array<Record<string, unknown>>;
+  const trackIds = new Set<string>();
+  for (const person of people) {
+    const trackId = person.track_id as string;
+    if (trackIds.has(trackId)) throw new Error("Invalid MultimodalObservation: duplicate track_id");
+    trackIds.add(trackId);
+
+    const bbox = person.bbox_xyxy as number[];
+    if (!bbox.every(Number.isFinite) || bbox[2] <= bbox[0] || bbox[3] <= bbox[1]) {
+      throw new Error("Invalid MultimodalObservation: invalid bbox_xyxy bounds");
+    }
+
+    const identity = person.identity as Record<string, unknown>;
+    if (identity.status === "confirmed") {
+      if (typeof person.global_person_id !== "string" || !person.global_person_id
+        || person.entity_id !== identity.entity_id) {
+        throw new Error("Invalid MultimodalObservation: confirmed identity fields disagree");
+      }
+    } else if (person.global_person_id !== null || person.entity_id !== null) {
+      throw new Error("Invalid MultimodalObservation: unconfirmed identity cannot bind a global person or entity");
+    }
+
+    const gaze = person.gaze as Record<string, unknown> | null;
+    if (gaze && gaze.track_id !== trackId) {
+      throw new Error("Invalid MultimodalObservation: gaze track_id mismatch");
+    }
+    const speaker = person.active_speaker as Record<string, unknown> | null;
+    if (speaker && Number(speaker.end_pts_ns) <= Number(speaker.start_pts_ns)) {
+      throw new Error("Invalid MultimodalObservation: invalid speaker interval");
+    }
+  }
+  return root;
+}
