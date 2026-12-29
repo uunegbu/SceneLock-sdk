@@ -7,8 +7,12 @@ from dataclasses import dataclass
 from ..audio.active_speaker import SpeakerAlignment
 from .identity_binding import IdentityMatch, IdentityStatus
 from .temporal_state import (
-    AVSyncObservation, MultimodalObservation, PersonTemporalState,
-    TemporalFusionError, TimedGazeObservation, TrackObservation,
+    AVSyncObservation,
+    MultimodalObservation,
+    PersonTemporalState,
+    TemporalFusionError,
+    TimedGazeObservation,
+    TrackObservation,
 )
 
 
