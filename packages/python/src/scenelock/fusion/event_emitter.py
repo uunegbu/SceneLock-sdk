@@ -18,16 +18,14 @@ class FusionEvent:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "event_type": self.event_type,
-            "stream_id": self.stream_id,
-            "pts_ns": self.pts_ns,
-            "track_id": self.track_id,
+            "event_type": self.event_type, "stream_id": self.stream_id,
+            "pts_ns": self.pts_ns, "track_id": self.track_id,
             "payload": dict(self.payload),
         }
 
 
 class FusionEventEmitter:
-    """Emit state transitions without inventing identity or changing project state."""
+    """Emit lifecycle and modality transitions without changing project state."""
 
     def __init__(self, *, lost_after_frames: int = 1) -> None:
         if lost_after_frames < 1:
@@ -35,10 +33,12 @@ class FusionEventEmitter:
         self.lost_after_frames = lost_after_frames
         self._previous: dict[str, dict[str, dict[str, Any]]] = {}
         self._last_pts: dict[str, int] = {}
+        self._sync_status: dict[str, str | None] = {}
 
     def reset_stream(self, stream_id: str) -> None:
         self._previous.pop(stream_id, None)
         self._last_pts.pop(stream_id, None)
+        self._sync_status.pop(stream_id, None)
 
     def emit(self, observation: MultimodalObservation) -> tuple[FusionEvent, ...]:
         previous_pts = self._last_pts.get(observation.stream_id)
@@ -46,7 +46,12 @@ class FusionEventEmitter:
             raise ValueError("event PTS moved backwards; reset stream epoch after clock discontinuity")
         self._last_pts[observation.stream_id] = observation.pts_ns
         previous = self._previous.setdefault(observation.stream_id, {})
-        current = {person.track_id: person.to_dict() for person in observation.people}
+        all_current = {person.track_id: person.to_dict() for person in observation.people}
+        current = {
+            track_id: person for track_id, person in all_current.items()
+            if not (person["track_lifecycle"] == "lost"
+                    and person["missed_frames"] >= self.lost_after_frames)
+        }
         events: list[FusionEvent] = []
 
         for track_id, person in current.items():
@@ -66,7 +71,7 @@ class FusionEventEmitter:
             ):
                 events.append(FusionEvent("identity.confirmed", observation.stream_id,
                                           observation.pts_ns, track_id, identity))
-            old_target = (old or {}).get("gaze", {}).get("gaze_target_id")
+            old_target = ((old or {}).get("gaze") or {}).get("gaze_target_id")
             new_target = (person.get("gaze") or {}).get("gaze_target_id")
             if new_target != old_target and new_target is not None:
                 events.append(FusionEvent("gaze.target_changed", observation.stream_id,
@@ -87,20 +92,25 @@ class FusionEventEmitter:
                                               "temporal_confidence": person["temporal_confidence"],
                                           }))
 
-        for track_id in sorted(set(previous) - set(current)):
-            events.append(FusionEvent("person.left", observation.stream_id,
-                                      observation.pts_ns, track_id, {}))
+        gone = set(previous) - set(current)
+        lost_now = {
+            track_id for track_id, person in all_current.items()
+            if person["track_lifecycle"] == "lost"
+            and person["missed_frames"] >= self.lost_after_frames
+        }
+        for track_id in sorted(gone | lost_now):
+            if track_id in previous:
+                events.append(FusionEvent("person.left", observation.stream_id,
+                                          observation.pts_ns, track_id, {}))
 
         sync_status = (observation.av_sync or {}).get("status")
-        previous_sync = getattr(self, "_sync_status", {}).get(observation.stream_id)
+        previous_sync = self._sync_status.get(observation.stream_id)
         if sync_status == "drifted" and previous_sync != "drifted":
             events.append(FusionEvent("av_sync.drifted", observation.stream_id,
                                       observation.pts_ns, None, observation.av_sync or {}))
         if sync_status == "within_tolerance" and previous_sync == "drifted":
             events.append(FusionEvent("av_sync.recovered", observation.stream_id,
                                       observation.pts_ns, None, observation.av_sync or {}))
-        if not hasattr(self, "_sync_status"):
-            self._sync_status: dict[str, str | None] = {}
         self._sync_status[observation.stream_id] = sync_status
         self._previous[observation.stream_id] = current
         return tuple(events)
