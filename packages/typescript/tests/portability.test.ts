@@ -65,6 +65,17 @@ describe("SceneLock portable project bundles", () => {
     await expect(restoredMedia.resolveUri(asset.uri)).rejects.toThrow();
   });
 
+  it("rejects duplicate record identities in a bundle", async () => {
+    const base = await root();
+    const project = await createProject(join(base, "source"), "Duplicate test");
+    const bundle = await exportProjectBundle(project, join(base, "bundle"));
+    const manifestPath = join(bundle, "manifest.json");
+    const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+    manifest.world_states.push(manifest.world_states[0]);
+    await writeFile(manifestPath, JSON.stringify(manifest));
+    await expect(importProjectBundle(bundle, join(base, "restored"))).rejects.toThrow(/duplicate record identity/i);
+  });
+
   it("rejects an included asset whose checksum has changed", async () => {
     const base = await root();
     const project = await createProject(join(base, "source"), "Tamper test");
