@@ -271,9 +271,13 @@ def build_observed_state(
     for frame in frame_results:
         timestamp = float(frame.get("timestamp_seconds", 0))
         for item in frame.get("entities", []):
-            if item.get("present") is False:
+            if item.get("present") is False or not isinstance(item.get("entity_id"), str):
                 continue
-            grouped.setdefault(item["entity_id"], []).append({**item, "_timestamp": timestamp})
+            confidence = item.get("confidence", 0)
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence):
+                confidence = 0.0
+            confidence = min(1.0, max(0.0, float(confidence)))
+            grouped.setdefault(item["entity_id"], []).append({**item, "confidence": confidence, "_timestamp": timestamp})
             description = item.get("evidence_description")
             if description:
                 evidence.append({
@@ -285,6 +289,8 @@ def build_observed_state(
                     "evaluator_version": evaluator_version,
                 })
         for item in frame.get("unregistered_entities", []):
+            if not isinstance(item.get("track_id"), str) or not item["track_id"]:
+                continue
             key = item["track_id"]
             unregistered.setdefault(key, []).append({**item, "_timestamp": timestamp})
             evidence.append({
@@ -306,7 +312,7 @@ def build_observed_state(
             if item.get("attributes", {}).get("observed_facial_expression")
         ]
         if expressions:
-            attributes["observed_facial_expression"] = max(set(expressions), key=expressions.count)
+            attributes["observed_facial_expression"] = max(dict.fromkeys(expressions), key=expressions.count)
             attributes["expression_samples"] = [
                 {"timestamp_seconds": item["_timestamp"],
                  "expression": item.get("attributes", {}).get("observed_facial_expression"),
@@ -321,10 +327,16 @@ def build_observed_state(
         emotion = str(performance.get("emotional_intent") or "").strip().lower()
         forbidden = set(performance.get("forbidden_expressions") or [])
         expected_expression = performance.get("facial_expression")
+        reliable_expressions = [
+            item.get("attributes", {}).get("observed_facial_expression")
+            for item in samples
+            if item.get("confidence", 0) >= 0.65
+            and item.get("attributes", {}).get("observed_facial_expression")
+        ]
         expression_conflict = (
-            emotion == "angry" and any(value in {"smiling", "laughing", "grinning"} for value in expressions)
-        ) or any(value in forbidden for value in expressions) or (
-            bool(expected_expression) and any(value != expected_expression for value in expressions)
+            emotion == "angry" and any(value in {"smiling", "laughing", "grinning"} for value in reliable_expressions)
+        ) or any(value in forbidden for value in reliable_expressions) or (
+            bool(expected_expression) and any(value != expected_expression for value in reliable_expressions)
         )
         attributes["performance_consistency_match"] = False if expression_conflict else None
         for flag in ("identity_match", "appearance_match", "gaze_match"):
