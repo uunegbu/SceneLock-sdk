@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from typing import Generic, TypeVar
 
 from .models import MediaPacket
+
 T = TypeVar("T", bound=MediaPacket)
 
 @dataclass(order=True)
