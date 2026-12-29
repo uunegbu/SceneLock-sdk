@@ -31,3 +31,6 @@ jobs:
           grep -q "function parseTimelineManifest" integrations/premiere-uxp/main.js
           grep -q "createInsertProjectItemAction" integrations/premiere-uxp/main.js
           grep -q "executeTransaction" integrations/premiere-uxp/main.js
+
+      - name: Run Premiere UXP timeline tests
+        run: node integrations/premiere-uxp/tests.js
