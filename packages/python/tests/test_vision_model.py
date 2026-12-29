@@ -158,3 +158,15 @@ def test_expression_tie_break_is_deterministic():
     frames = [{"timestamp_seconds": t, "entities": [{"entity_id": entity_id, "present": True, "confidence": 0.9, "attributes": {"observed_facial_expression": expression}}], "unregistered_entities": []} for t, expression in [(0.0, "frowning"), (1.0, "smiling")]]
     result = build_observed_state(shot, asset, frames, "vision-test-1.1")
     assert result["observed_state"]["entity_observations"][0]["attributes"]["observed_facial_expression"] == "frowning"
+
+def test_analyzer_discards_malformed_untrusted_entity_ids_and_positions(monkeypatch):
+    fake_cv2 = types.SimpleNamespace(IMWRITE_JPEG_QUALITY=1, imencode=lambda *args: (True, types.SimpleNamespace(tobytes=lambda: b"jpeg-bytes")))
+    monkeypatch.setitem(sys.modules, "cv2", fake_cv2)
+    entity_id = str(uuid.uuid4())
+    analyzer = FakeVisionAnalyzer({
+        "entities": [{"entity_id": ["not", "hashable"], "present": True}],
+        "unregistered_entities": [{"track_id": "extra-1", "confidence": 0.9, "screen_position": ["invalid"]}],
+    })
+    result = analyzer.analyze(object(), 0.0, {"id": "shot-1", "entity_ids": [entity_id]})
+    assert result["entities"] == []
+    assert result["unregistered_entities"][0]["screen_position"] is None
