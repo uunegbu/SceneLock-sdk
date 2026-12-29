@@ -1,4 +1,3 @@
-import { createHash, randomUUID } from "node:crypto";
 import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +7,6 @@ import {
   exportProjectBundle,
   importProjectBundle,
   MediaLibrary,
-  ProjectDataError
 } from "../src/index.js";
 
 const roots: string[] = [];
