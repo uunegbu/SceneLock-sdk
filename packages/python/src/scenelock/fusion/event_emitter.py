@@ -1,0 +1,106 @@
+"""Deterministic lifecycle and multimodal transition events."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from .identity_binding import IdentityStatus
+from .temporal_state import MultimodalObservation
+
+
+@dataclass(frozen=True, slots=True)
+class FusionEvent:
+    event_type: str
+    stream_id: str
+    pts_ns: int
+    track_id: str | None
+    payload: dict[str, Any]
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "event_type": self.event_type,
+            "stream_id": self.stream_id,
+            "pts_ns": self.pts_ns,
+            "track_id": self.track_id,
+            "payload": dict(self.payload),
+        }
+
+
+class FusionEventEmitter:
+    """Emit state transitions without inventing identity or changing project state."""
+
+    def __init__(self, *, lost_after_frames: int = 1) -> None:
+        if lost_after_frames < 1:
+            raise ValueError("lost_after_frames must be positive")
+        self.lost_after_frames = lost_after_frames
+        self._previous: dict[str, dict[str, dict[str, Any]]] = {}
+        self._last_pts: dict[str, int] = {}
+
+    def reset_stream(self, stream_id: str) -> None:
+        self._previous.pop(stream_id, None)
+        self._last_pts.pop(stream_id, None)
+
+    def emit(self, observation: MultimodalObservation) -> tuple[FusionEvent, ...]:
+        previous_pts = self._last_pts.get(observation.stream_id)
+        if previous_pts is not None and observation.pts_ns < previous_pts:
+            raise ValueError("event PTS moved backwards; reset stream epoch after clock discontinuity")
+        self._last_pts[observation.stream_id] = observation.pts_ns
+        previous = self._previous.setdefault(observation.stream_id, {})
+        current = {person.track_id: person.to_dict() for person in observation.people}
+        events: list[FusionEvent] = []
+
+        for track_id, person in current.items():
+            old = previous.get(track_id)
+            if old is None:
+                events.append(FusionEvent("person.entered", observation.stream_id,
+                                          observation.pts_ns, track_id,
+                                          {"person_id": person["person_id"]}))
+            identity = person["identity"]
+            if identity["status"] == IdentityStatus.CANDIDATE.value and (
+                old is None or old["identity"] != identity
+            ):
+                events.append(FusionEvent("identity.candidate", observation.stream_id,
+                                          observation.pts_ns, track_id, identity))
+            if identity["status"] == IdentityStatus.CONFIRMED.value and (
+                old is None or old["identity"] != identity
+            ):
+                events.append(FusionEvent("identity.confirmed", observation.stream_id,
+                                          observation.pts_ns, track_id, identity))
+            old_target = (old or {}).get("gaze", {}).get("gaze_target_id")
+            new_target = (person.get("gaze") or {}).get("gaze_target_id")
+            if new_target != old_target and new_target is not None:
+                events.append(FusionEvent("gaze.target_changed", observation.stream_id,
+                                          observation.pts_ns, track_id,
+                                          {"from": old_target, "to": new_target}))
+            old_speaker = (old or {}).get("active_speaker") is not None
+            new_speaker = person.get("active_speaker") is not None
+            if new_speaker and not old_speaker:
+                events.append(FusionEvent("speaker.started", observation.stream_id,
+                                          observation.pts_ns, track_id,
+                                          person["active_speaker"]))
+            elif old_speaker and not new_speaker:
+                events.append(FusionEvent("speaker.ended", observation.stream_id,
+                                          observation.pts_ns, track_id, {}))
+            if old is not None and old != person:
+                events.append(FusionEvent("person.updated", observation.stream_id,
+                                          observation.pts_ns, track_id, {
+                                              "temporal_confidence": person["temporal_confidence"],
+                                          }))
+
+        for track_id in sorted(set(previous) - set(current)):
+            events.append(FusionEvent("person.left", observation.stream_id,
+                                      observation.pts_ns, track_id, {}))
+
+        sync_status = (observation.av_sync or {}).get("status")
+        previous_sync = getattr(self, "_sync_status", {}).get(observation.stream_id)
+        if sync_status == "drifted" and previous_sync != "drifted":
+            events.append(FusionEvent("av_sync.drifted", observation.stream_id,
+                                      observation.pts_ns, None, observation.av_sync or {}))
+        if sync_status == "within_tolerance" and previous_sync == "drifted":
+            events.append(FusionEvent("av_sync.recovered", observation.stream_id,
+                                      observation.pts_ns, None, observation.av_sync or {}))
+        if not hasattr(self, "_sync_status"):
+            self._sync_status: dict[str, str | None] = {}
+        self._sync_status[observation.stream_id] = sync_status
+        self._previous[observation.stream_id] = current
+        return tuple(events)
