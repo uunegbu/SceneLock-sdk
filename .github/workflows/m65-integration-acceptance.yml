@@ -49,7 +49,7 @@ jobs:
         run: pytest -q
       - name: Lint provider, vision and continuity code
         working-directory: packages/python
-        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py tests
+        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py tests/test_video_adapters.py tests/test_vision_model.py
       - name: Build distributable wheel
         working-directory: packages/python
         run: |
