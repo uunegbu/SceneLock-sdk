@@ -318,6 +318,14 @@
         },
         "status": {
           "const": "off_screen_or_unbound"
+        },
+        "reason": {
+          "enum": [
+            "off_screen",
+            "unbound",
+            "track_not_in_frame",
+            "person_id_mismatch"
+          ]
         }
       },
       "required": [
@@ -325,7 +333,8 @@
         "end_pts_ns",
         "diarized_speaker_id",
         "confidence",
-        "status"
+        "status",
+        "reason"
       ]
     },
     "AVSync": {
