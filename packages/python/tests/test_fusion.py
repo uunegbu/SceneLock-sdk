@@ -7,8 +7,8 @@ import pytest
 
 from scenelock.audio.active_speaker import SpeakerAlignment
 from scenelock.fusion import (
-    AVSyncObservation,
     AsyncMultimodalFusion,
+    AVSyncObservation,
     FusionEventEmitter,
     IdentityGallery,
     IdentityStatus,
@@ -20,7 +20,6 @@ from scenelock.fusion import (
     attach_to_observed_state,
 )
 from scenelock.gaze import GazeObservation
-
 
 ENTITY_ID = "0f8fad5b-d9cb-469f-a165-708677289501"
 
