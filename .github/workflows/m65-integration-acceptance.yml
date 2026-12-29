@@ -7,6 +7,7 @@ on:
       - "contracts/**"
       - "fixtures/**"
       - "packages/python/**"
+      - "docs/development/m6.5-h1-streaming.md"
       - "packages/typescript/**"
       - "integrations/premiere-uxp/**"
       - "scripts/sync_contracts.py"
@@ -47,9 +48,12 @@ jobs:
       - name: Run full Python regression suite
         working-directory: packages/python
         run: pytest -q
-      - name: Lint provider, vision and continuity code
+      - name: Lint provider, vision, continuity and streaming code
         working-directory: packages/python
-        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py tests/test_video_adapters.py tests/test_vision_model.py
+        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/streaming tests/test_video_adapters.py tests/test_vision_model.py tests/test_streaming.py
+      - name: Run streaming regression tests
+        working-directory: packages/python
+        run: pytest -q tests/test_streaming.py
       - name: Build distributable wheel
         working-directory: packages/python
         run: |
@@ -117,7 +121,7 @@ jobs:
       - name: Record acceptance result
         run: |
           echo "## M6.5 integration acceptance" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Python SDK tests, lint and wheel build: passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Python SDK tests, lint, streaming regression and wheel build: passed" >> "$GITHUB_STEP_SUMMARY"
           echo "- TypeScript SDK tests, typecheck, build, audit and package check: passed" >> "$GITHUB_STEP_SUMMARY"
           echo "- Premiere UXP manifest, syntax and timeline tests: passed" >> "$GITHUB_STEP_SUMMARY"
           echo "- Provider calls use mocked responses; no generation credits are consumed." >> "$GITHUB_STEP_SUMMARY"

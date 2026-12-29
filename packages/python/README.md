@@ -85,3 +85,26 @@ report = pipeline.evaluate(shot_id, observed["id"])
 ```
 
 A caller-supplied `ObservationProvider` can automate observation. M6 does not include a built-in video detector; the observer must supply normalized ObservedState and optional frame evidence. See [M6 implementation requirements and limitations](../../docs/development/m6-continuity-pipeline-requirements.md).
+
+## Optional real-time streaming foundation (M6.5-H1)
+
+The SDK exposes transport-neutral asynchronous stream interfaces, bounded PTS jitter buffering, audio/video packet synchronization, reconnect supervision, and an adaptive bounded frame router:
+
+```python
+from scenelock.streaming import (
+    AVSynchronizer, AdaptiveFrameRouter, StreamConfig,
+    StreamIngestor, StreamProtocol,
+)
+
+config = StreamConfig(
+    stream_id="camera-01",
+    uri="rtsp://camera.example/live",
+    protocol=StreamProtocol.RTSP,
+)
+router = AdaptiveFrameRouter(maxsize=90, video_stride=1)
+sync = AVSynchronizer(tolerance_ms=50)
+```
+
+A transport-specific StreamSource is supplied by the application. The optional GStreamer bridge is available from scenelock.streaming.gstreamer and requires GStreamer, PyGObject and the appropriate system plugins. WebRTC signaling and camera credentials remain host-application responsibilities. No camera stream is opened automatically and no footage is uploaded by the SDK.
+
+See [M6.5-H1 streaming foundation](../../docs/development/m6.5-h1-streaming.md) for transport boundaries, overload behaviour and validation.
