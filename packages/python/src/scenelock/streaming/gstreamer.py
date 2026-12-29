@@ -82,8 +82,8 @@ class GStreamerPipelineSource:
             if message is None:
                 continue
             if message.type == self._gst.MessageType.ERROR:
-                error, _debug = message.parse_error()
-                failure: BaseException = RuntimeError(f"GStreamer stream error: {error}")
+                message.parse_error()
+                failure: BaseException = RuntimeError("GStreamer stream error")
             else:
                 failure = ConnectionError("GStreamer stream reached end-of-stream")
             if self._queue.full():
