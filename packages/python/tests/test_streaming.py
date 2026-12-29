@@ -146,3 +146,13 @@ def test_stream_config_redacts_uri_from_repr() -> None:
     config = StreamConfig("cam-1", uri, StreamProtocol.RTSP)
     assert uri not in repr(config)
     assert "camera-secret" not in repr(config)
+
+
+def test_router_adapts_video_stride_to_gpu_load_with_hysteresis() -> None:
+    router = AdaptiveFrameRouter()
+    assert router.adapt_to_gpu_load(0.96) == 4
+    assert router.adapt_to_gpu_load(0.85) == 2
+    assert router.adapt_to_gpu_load(0.75) == 2
+    assert router.adapt_to_gpu_load(0.65) == 1
+    with pytest.raises(ValueError):
+        router.adapt_to_gpu_load(1.1)
