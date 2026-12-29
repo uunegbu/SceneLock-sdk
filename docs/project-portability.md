@@ -72,7 +72,7 @@ The bundle preserves the original project and record IDs. Import does not merge 
 - Included assets are checked against their recorded SHA-256 checksums during export and import.
 - Asset paths must be local SceneLock asset references. Unsafe path names, symlinked bundle assets and duplicate record/asset identities are rejected.
 - The destination must be new or empty.
-- Provider API keys, access tokens and other secrets are never exported.
+- Built-in provider adapters do not persist their credential values in project records. However, bundles copy user-authored metadata, prompts and other project fields as-is. Do not put secrets in those fields; audit custom metadata before sharing.
 - Runtime caches, local model weights, camera credentials and transient stream buffers are not part of a project bundle.
 
 Keep a backup of the source project before moving or deleting it. A successful export does not remove or modify the original project.
