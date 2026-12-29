@@ -6,6 +6,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Any
 
+
 class StreamProtocol(str, Enum):
     RTSP = "rtsp"
     WEBRTC = "webrtc"
