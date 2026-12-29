@@ -1,4 +1,3 @@
-import math
 import pytest
 
 from scenelock.gaze import (
@@ -135,3 +134,25 @@ def test_output_serialization_is_versioned_and_explicit():
     assert payload["calibration"] == {"id": "cam-a", "version": "2026-01"}
     assert payload["gaze_target_id"] == "roi"
     assert payload["coordinate_frame"] == "world"
+
+def test_dwell_is_independent_per_person_and_counts_short_invalid_gap():
+    dwell = DwellTracker(interruption_tolerance_ms=150)
+    assert dwell.update("p1", "a", 0.0, True) == 0
+    assert dwell.update("p2", "a", 0.0, True) == 0
+    assert dwell.update("p1", None, 0.1, False) == pytest.approx(100)
+    assert dwell.update("p1", "a", 0.2, True) == pytest.approx(200)
+    assert dwell.update("p2", "a", 0.1, True) == pytest.approx(100)
+
+
+def test_invalid_dwell_gap_longer_than_tolerance_resets_immediately():
+    dwell = DwellTracker(interruption_tolerance_ms=100)
+    dwell.update("p", "a", 0.0, True)
+    assert dwell.update("p", None, 0.2, False) == 0
+    assert dwell.update("p", "a", 0.25, True) == 0
+
+
+def test_target_geometry_rejects_non_finite_and_inverted_bounds():
+    with pytest.raises(GazeDataError):
+        GazeTarget("bad", (0, 0, 0), (float("nan"), 1, 1))
+    with pytest.raises(GazeDataError):
+        GazeTarget("bad", (2, 0, 0), (1, 1, 1))
