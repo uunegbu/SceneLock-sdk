@@ -273,5 +273,3 @@ export function validateMultimodalObservation(payload: unknown): unknown {
 }
 
 export { exportProjectBundle, importProjectBundle } from "./portability.js";
-
-export { exportProjectBundle, importProjectBundle } from "./project-bundle.js";
