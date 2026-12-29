@@ -3,12 +3,23 @@ from __future__ import annotations
 import pytest
 
 from scenelock.audio import (
-    AudioBuffer, AudioChunk, AudioPacketIngestor, AudioVisualSpeakerAligner,
-    AudioVideoSyncMonitor, FaceTrackSample, SessionDiarizer, SileroVADAdapter,
-    SpeakerEmbedding, SpeechInterval, TalkNetAdapter, TranscriptWord,
-    WavLMAdapter, align_transcript,
+    AudioBuffer,
+    AudioChunk,
+    AudioPacketIngestor,
+    AudioVideoSyncMonitor,
+    AudioVisualSpeakerAligner,
+    FaceTrackSample,
+    SessionDiarizer,
+    SileroVADAdapter,
+    SpeakerEmbedding,
+    SpeechInterval,
+    TalkNetAdapter,
+    TranscriptWord,
+    WavLMAdapter,
+    align_transcript,
 )
 from scenelock.streaming import MediaPacket
+
 
 
 def chunk(pts: int = 1_000_000_000, samples=None, stream_id: str = "stream-1") -> AudioChunk:
