@@ -66,7 +66,11 @@ def test_distant_detection_does_not_reactivate_occluded_track() -> None:
     tracker = MotionAwareTracker(min_hits=1, max_age_seconds=1.0)
     original = tracker.update([person(0)], 0)[0]
     current = tracker.update([person(300)], 100_000_000)
-    assert current[0].track_id != original.track_id
+    assert len(current) == 2
+    assert any(
+        item.track_id != original.track_id and item.lifecycle == TrackLifecycle.CONFIRMED
+        for item in current
+    )
     assert any(
         item.track_id == original.track_id and item.lifecycle == TrackLifecycle.LOST
         for item in current
