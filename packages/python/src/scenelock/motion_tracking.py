@@ -17,9 +17,7 @@ class _MotionState:
     track_id: int
     bbox: BoundingBox
     confidence: float
-    first_pts_ns: int
     last_observed_pts_ns: int
-    last_update_pts_ns: int
     age: int = 1
     hits: int = 1
     missed_frames: int = 0
@@ -99,7 +97,7 @@ class MotionAwareTracker:
             or max_age_seconds <= 0
         ):
             raise ValueError("Invalid track lifecycle configuration")
-        if max_center_distance <= 0 or not 0 <= min_iou <= 1:
+        if max_center_distance <= 0 or not 0 < min_iou <= 1:
             raise ValueError("Invalid motion association thresholds")
         if not 0 <= min_confidence <= 1 or not 0 <= velocity_smoothing < 1:
             raise ValueError("Invalid confidence or velocity smoothing")
@@ -152,7 +150,6 @@ class MotionAwareTracker:
         state.bbox = detection.bbox
         state.confidence = detection.confidence
         state.last_observed_pts_ns = pts_ns
-        state.last_update_pts_ns = pts_ns
         state.age += 1
         state.hits += 1
         state.missed_frames = 0
@@ -214,9 +211,7 @@ class MotionAwareTracker:
                 track_id=track_id,
                 bbox=detection.bbox,
                 confidence=detection.confidence,
-                first_pts_ns=pts_ns,
                 last_observed_pts_ns=pts_ns,
-                last_update_pts_ns=pts_ns,
                 lifecycle=(
                     TrackLifecycle.CONFIRMED
                     if self.min_hits == 1 else TrackLifecycle.TENTATIVE
