@@ -29,6 +29,8 @@ class MultimodalFrameInput:
             raise TemporalFusionError("stream_id is required")
         if isinstance(self.pts_ns, bool) or not isinstance(self.pts_ns, int) or self.pts_ns < 0:
             raise TemporalFusionError("frame PTS must be a non-negative integer")
+        if not isinstance(self.scene_cut, bool):
+            raise TemporalFusionError("scene_cut must be a boolean")
         if isinstance(self.frame_duration_ns, bool) or not isinstance(self.frame_duration_ns, int) or self.frame_duration_ns <= 0:
             raise TemporalFusionError("frame_duration_ns must be a positive integer")
         if any(track.stream_id != self.stream_id or track.pts_ns != self.pts_ns for track in self.tracks):
@@ -41,9 +43,9 @@ class MultimodalFusion:
     """Pure deterministic fusion; source PTS, not arrival time, is authoritative."""
 
     def __init__(self, *, gaze_tolerance_ms: float = 100.0, identity_tolerance_ms: float = 100.0) -> None:
-        if not math.isfinite(gaze_tolerance_ms) or gaze_tolerance_ms < 0:
+        if isinstance(gaze_tolerance_ms, bool) or not math.isfinite(gaze_tolerance_ms) or gaze_tolerance_ms < 0:
             raise ValueError("gaze_tolerance_ms must be finite and non-negative")
-        if not math.isfinite(identity_tolerance_ms) or identity_tolerance_ms < 0:
+        if isinstance(identity_tolerance_ms, bool) or not math.isfinite(identity_tolerance_ms) or identity_tolerance_ms < 0:
             raise ValueError("identity_tolerance_ms must be finite and non-negative")
         self.gaze_tolerance_ns = int(gaze_tolerance_ms * 1_000_000)
         self.identity_tolerance_ns = int(identity_tolerance_ms * 1_000_000)
