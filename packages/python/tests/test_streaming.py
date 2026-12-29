@@ -16,6 +16,7 @@ from scenelock.streaming import (
     StreamStatus,
 )
 
+
 def packet(kind: str, pts: int, seq: int = 0) -> MediaPacket:
     return MediaPacket("cam-1", kind, pts, payload={"seq": seq}, sequence=seq)
 
