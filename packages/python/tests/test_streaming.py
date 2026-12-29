@@ -139,3 +139,10 @@ async def test_ingestor_stop_interrupts_a_blocked_source_read() -> None:
     assert await asyncio.wait_for(pending, timeout=0.2) is None
     assert source.closed
     assert ingestor.health.status is StreamStatus.STOPPED
+
+
+def test_stream_config_redacts_uri_from_repr() -> None:
+    uri = "rtsp://camera-user:camera-secret@camera.invalid/live"
+    config = StreamConfig("cam-1", uri, StreamProtocol.RTSP)
+    assert uri not in repr(config)
+    assert "camera-secret" not in repr(config)
