@@ -187,50 +187,69 @@ class OpenAICompatibleFrameAnalyzer:
             raise ProjectDataError("Vision model did not return valid JSON") from exc
         if not isinstance(result, dict):
             raise ProjectDataError("Vision model output must be a JSON object")
+        if not isinstance(result.get("entities", []), list) or not isinstance(result.get("unregistered_entities", []), list):
+            raise ProjectDataError("Vision model entities and unregistered_entities must be arrays")
         expected = set(entity_ids)
         entities = []
+        seen_entities: set[str] = set()
         for item in result.get("entities", []):
             if not isinstance(item, dict) or item.get("entity_id") not in expected:
                 continue
+            entity_id = item["entity_id"]
+            if entity_id in seen_entities:
+                continue
+            seen_entities.add(entity_id)
             confidence = item.get("confidence", 0)
-            if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
                 confidence = 0.0
             expression = item.get("observed_facial_expression")
             if isinstance(expression, str):
                 normalized = expression.strip().lower().replace("-", "_").replace(" ", "_")
-                expression = {
-                    "smile": "smiling", "grin": "smiling", "grinning": "smiling",
-                    "laugh": "laughing", "frown": "frowning", "open_mouth": "mouth_open",
-                }.get(normalized, normalized)
+                expression = {"smile": "smiling", "grin": "smiling", "grinning": "smiling", "laugh": "laughing", "frown": "frowning", "open_mouth": "mouth_open"}.get(normalized, normalized)
+                if expression not in {"smiling", "laughing", "frowning", "mouth_open", "neutral", "eyes_closed", "obscured"}:
+                    expression = None
+            else:
+                expression = None
+            def tri_state(value: Any) -> bool | None:
+                return value if isinstance(value, bool) else None
+            position = item.get("screen_position")
+            if position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
+                position = None
             attributes = {
                 "observed_facial_expression": expression,
-                "identity_match": item.get("identity_match"),
-                "appearance_match": item.get("appearance_match"),
-                "blocking_match": item.get("blocking_match"),
-                "gaze_match": item.get("gaze_match"),
-                "screen_position": item.get("screen_position"),
-                "body_orientation": item.get("body_orientation"),
-                "head_orientation": item.get("head_orientation"),
+                "identity_match": tri_state(item.get("identity_match")),
+                "appearance_match": tri_state(item.get("appearance_match")),
+                "blocking_match": tri_state(item.get("blocking_match")),
+                "gaze_match": tri_state(item.get("gaze_match")),
+                "screen_position": position,
+                "body_orientation": item.get("body_orientation") if isinstance(item.get("body_orientation"), str) else None,
+                "head_orientation": item.get("head_orientation") if isinstance(item.get("head_orientation"), str) else None,
             }
+            description = item.get("evidence_description")
             entities.append({
-                "entity_id": item["entity_id"],
-                "present": item.get("present"),
-                "confidence": float(confidence),
-                "attributes": attributes,
-                "evidence_description": str(item.get("evidence_description") or "Frame inspected; no additional visual detail supplied."),
+                "entity_id": entity_id, "present": tri_state(item.get("present")),
+                "confidence": float(confidence), "attributes": attributes,
+                "evidence_description": description[:500] if isinstance(description, str) else "Frame inspected; no additional visual detail supplied.",
             })
         unregistered = []
+        seen_tracks: set[str] = set()
         for item in result.get("unregistered_entities", []):
-            if not isinstance(item, dict) or not item.get("track_id"):
+            if not isinstance(item, dict) or not isinstance(item.get("track_id"), str) or not item["track_id"].strip():
                 continue
+            track_id = item["track_id"][:128]
+            if track_id in seen_tracks:
+                continue
+            seen_tracks.add(track_id)
             confidence = item.get("confidence", 0)
-            if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
                 confidence = 0.0
+            position = item.get("screen_position")
+            if position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
+                position = None
+            description = item.get("evidence_description")
             unregistered.append({
-                "track_id": str(item["track_id"]),
-                "confidence": float(confidence),
-                "screen_position": item.get("screen_position"),
-                "evidence_description": str(item.get("evidence_description") or "Unregistered person detected."),
+                "track_id": track_id, "confidence": float(confidence), "screen_position": position,
+                "evidence_description": description[:500] if isinstance(description, str) else "Unregistered person detected.",
             })
         return {
             "timestamp_seconds": float(timestamp_seconds),
