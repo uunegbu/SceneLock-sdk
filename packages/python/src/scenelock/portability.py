@@ -1,7 +1,7 @@
 """Portable SceneLock project bundle export and import.
 
 Bundles are directories containing a validated manifest.json and optional
-content-addressed assets. No credentials or runtime caches are exported.
+content-addressed assets. SDK-managed credentials and runtime caches are not exported.
 """
 from __future__ import annotations
 
