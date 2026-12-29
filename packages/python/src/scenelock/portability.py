@@ -79,6 +79,8 @@ def export_project_bundle(
     destination_path = Path(destination).expanduser().resolve()
     if opened.path == destination_path or opened.path in destination_path.parents:
         raise ProjectDataError("Bundle destination cannot be inside the source project")
+    if opened.path == destination_path or opened.path in destination_path.parents:
+        raise ProjectDataError("Bundle destination cannot be inside the source project")
     if destination_path.exists():
         raise ProjectDataError(f"Bundle destination already exists: {destination_path}")
     destination_path.parent.mkdir(parents=True, exist_ok=True)
@@ -170,12 +172,19 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
         for field, directory in collections:
             target_dir = root / directory
             target_dir.mkdir(parents=True, exist_ok=True)
+            seen: set[str] = set()
             for record in payload.get(field, []):
-                if field in {"entities", "state_transitions", "continuity_baselines"} and record.get("project_id") != project_id:
+                if record.get("project_id") is not None and record["project_id"] != project_id:
                     raise ProjectDataError(f"Bundle contains a {field} record from another project")
                 filename = record.get("scene_id") if field == "continuity_baselines" else record.get("id") or record.get("scene_id")
-                if not isinstance(filename, str) or Path(filename).name != filename:
+                if (
+                    not isinstance(filename, str) or filename in {"", ".", ".."}
+                    or "/" in filename or "\\" in filename or "\x00" in filename
+                ):
                     raise ProjectDataError(f"Invalid record identity in {field}")
+                if filename in seen:
+                    raise ProjectDataError(f"Duplicate record identity in {field}: {filename}")
+                seen.add(filename)
                 _write_json(target_dir / f"{filename}.json", record)
 
         all_assets = []
@@ -205,6 +214,7 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
         restored.list_shots()
         restored.list_world_states()
         restored.list_state_transitions()
+        restored.list_prompt_compilations()
         restored.list_prompt_compilations()
         restored_pipeline = ContinuityPipeline(restored)
         restored_pipeline.list_baselines()
