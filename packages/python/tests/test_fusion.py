@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import asyncio
-import json
 from pathlib import Path
 
 import pytest
@@ -294,3 +292,14 @@ def test_wire_schema_rejects_unconfirmed_global_identity() -> None:
     from scenelock.fusion import validate_multimodal_observation
     with pytest.raises(TemporalFusionError):
         validate_multimodal_observation(payload)
+
+
+
+def test_event_emitter_graces_missing_frames_from_adaptive_frame_drops() -> None:
+    emitter = FusionEventEmitter(lost_after_frames=2)
+    fusion = MultimodalFusion()
+    emitter.emit(fusion.fuse(frame()))
+    empty_one = fusion.fuse(MultimodalFrameInput("camera-1", 1_033_333_333, ()))
+    assert "person.left" not in {event.event_type for event in emitter.emit(empty_one)}
+    empty_two = fusion.fuse(MultimodalFrameInput("camera-1", 1_066_666_666, ()))
+    assert "person.left" in {event.event_type for event in emitter.emit(empty_two)}
