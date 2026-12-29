@@ -13,6 +13,7 @@ dependencies = ["pydantic>=2.7,<3", "jsonschema[format]>=4.22,<5"]
 [project.optional-dependencies]
 dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5"]
 vision = ["opencv-python-headless>=4.10"]
+realtime = []  # GStreamer/PyGObject are installed as system dependencies.
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/scenelock"]
