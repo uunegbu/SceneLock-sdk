@@ -1,8 +1,10 @@
 """Optional GStreamer appsink bridge. GStreamer/GI are loaded lazily."""
 from __future__ import annotations
+
 import asyncio
 from collections.abc import AsyncIterator
 from typing import Any
+
 from .models import MediaPacket, StreamConfig
 
 class GStreamerPipelineSource:
