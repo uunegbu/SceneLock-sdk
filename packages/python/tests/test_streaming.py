@@ -126,10 +126,16 @@ async def test_ingestor_stop_interrupts_a_blocked_source_read() -> None:
     source = BlockingSource()
     ingestor = StreamIngestor(config, lambda _: source)
     iterator = ingestor.packets()
-    pending = asyncio.create_task(anext(iterator))
+
+    async def read_next() -> MediaPacket | None:
+        try:
+            return await anext(iterator)
+        except StopAsyncIteration:
+            return None
+
+    pending = asyncio.create_task(read_next())
     await asyncio.wait_for(source.started.wait(), timeout=0.2)
     ingestor.stop()
-    with pytest.raises(StopAsyncIteration):
-        await asyncio.wait_for(pending, timeout=0.2)
+    assert await asyncio.wait_for(pending, timeout=0.2) is None
     assert source.closed
     assert ingestor.health.status is StreamStatus.STOPPED
