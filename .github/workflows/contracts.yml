@@ -35,7 +35,7 @@ jobs:
       - run: python ../../scripts/sync_contracts.py --check
       - run: python -m pip install -e ".[dev]"
       - run: pytest
-      - run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/audio src/scenelock/fusion tests/test_video_adapters.py tests/test_vision_model.py tests/test_audio_alignment.py tests/test_fusion.py
+      - run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/audio src/scenelock/fusion src/scenelock/portability.py tests/test_video_adapters.py tests/test_vision_model.py tests/test_audio_alignment.py tests/test_fusion.py tests/test_portability.py
       - run: python -m pip wheel . --no-deps --wheel-dir /tmp/scenelock-wheel
       - run: python -c 'import glob, zipfile; wheel = glob.glob("/tmp/scenelock-wheel/*.whl")[0]; names = zipfile.ZipFile(wheel).namelist(); assert "scenelock/contracts/v1/shared.schema.json" in names; assert "scenelock/contracts/v1/v2/multimodal-observation.schema.json" in names'
 
