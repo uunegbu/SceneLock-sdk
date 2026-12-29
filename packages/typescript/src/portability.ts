@@ -41,7 +41,7 @@ function assetFilename(uri: string): string {
   const prefix = "scenelock://assets/";
   if (!uri.startsWith(prefix)) throw new ProjectDataError("Only local SceneLock assets can be bundled: " + uri);
   const name = uri.slice(prefix.length);
-  if (!name || name !== basename(name) || name === "." || name === "..") {
+  if (!name || name !== basename(name) || name === "." || name === ".." || name.includes("/") || name.includes("\\") || name.includes("\0")) {
     throw new ProjectDataError("Invalid SceneLock asset URI: " + uri);
   }
   return name;
@@ -58,6 +58,10 @@ export async function exportProjectBundle(
 ): Promise<string> {
   const project = typeof projectOrPath === "string" ? await openProject(projectOrPath) : projectOrPath;
   const destinationPath = resolve(destination);
+  const projectRoot = resolve(project.path);
+  if (destinationPath === projectRoot || destinationPath.startsWith(projectRoot + "/")) {
+    throw new ProjectDataError("Bundle destination cannot be inside the source project");
+  }
   if (await exists(destinationPath)) throw new ProjectDataError("Bundle destination already exists: " + destinationPath);
   await mkdir(dirname(destinationPath), { recursive: true });
   const staging = join(dirname(destinationPath), "." + basename(destinationPath) + "." + randomUUID() + ".tmp");
@@ -110,13 +114,25 @@ export async function exportProjectBundle(
 /** Restore a bundle into a new directory. Existing non-empty destinations are rejected. */
 export async function importProjectBundle(bundleDirectory: string, destination: string): Promise<LocalProject> {
   const bundlePath = resolve(bundleDirectory);
+  const bundleInfo = await lstat(bundlePath).catch(() => null);
+  if (!bundleInfo || !bundleInfo.isDirectory() || bundleInfo.isSymbolicLink()) {
+    throw new ProjectDataError("Bundle path must be a regular directory");
+  }
+  const manifestPath = join(bundlePath, MANIFEST);
+  const manifestInfo = await lstat(manifestPath).catch(() => null);
+  if (!manifestInfo || !manifestInfo.isFile() || manifestInfo.isSymbolicLink()) {
+    throw new ProjectDataError("Bundle manifest must be a regular file");
+  }
   let payload: Json;
-  try { payload = JSON.parse(await readFile(join(bundlePath, MANIFEST), "utf8")) as Json; }
+  try { payload = JSON.parse(await readFile(manifestPath, "utf8")) as Json; }
   catch (error) { throw new ProjectDataError("Could not read SceneLock bundle manifest: " + String(error)); }
   validateContract("ProjectBundle", payload);
   if (payload.bundle_version !== BUNDLE_VERSION) throw new ProjectDataError("Unsupported bundle version: " + payload.bundle_version);
 
   const destinationPath = resolve(destination);
+  if (destinationPath === bundlePath || destinationPath.startsWith(bundlePath + "/")) {
+    throw new ProjectDataError("Import destination cannot be inside the bundle");
+  }
   if (await exists(destinationPath)) {
     const entries = await readdir(destinationPath);
     if (entries.length > 0) throw new ProjectDataError("Import destination is not empty: " + destinationPath);
@@ -143,13 +159,18 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
       ["observed_states", "observed-states", "ObservedState"]
     ];
     for (const [field, directory, contract] of collections) {
+      const seen = new Set<string>();
       for (const record of (payload[field] ?? []) as Json[]) {
         validateContract(contract as any, record);
-        if (["entities", "state_transitions", "continuity_baselines"].includes(field) && record.project_id !== projectId) {
+        if (record.project_id !== undefined && record.project_id !== projectId) {
           throw new ProjectDataError("Bundle contains a record from another project: " + field);
         }
         const id = String(field === "continuity_baselines" ? record.scene_id : (record.id ?? record.scene_id ?? ""));
-        if (!id || id !== basename(id)) throw new ProjectDataError("Invalid record identity in " + field);
+        if (!id || id !== basename(id) || id.includes("/") || id.includes("\\") || id === "." || id === ".." || id.includes("\0")) {
+          throw new ProjectDataError("Invalid record identity in " + field);
+        }
+        if (seen.has(id)) throw new ProjectDataError("Duplicate record identity in " + field + ": " + id);
+        seen.add(id);
         await writeObject(join(root, directory, id + ".json"), record);
       }
     }
@@ -158,13 +179,14 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     for (const record of (payload.continuity_baselines ?? []) as Json[]) validateContract("SceneContinuityBaseline", record);
     for (const record of (payload.observed_states ?? []) as Json[]) validateContract("ObservedState", record);
 
-    const importedAssets: Json[] = [];
+    const allAssets: Json[] = [];
     const assetsDirectory = join(bundlePath, "assets");
     if (await exists(assetsDirectory) && (await lstat(assetsDirectory)).isSymbolicLink()) {
       throw new ProjectDataError("Bundle assets directory must not be a symlink");
     }
     for (const entry of payload.asset_manifest as Json[]) {
       const asset = entry.asset as Json;
+      allAssets.push(asset);
       if (!entry.included) continue;
       const filename = assetFilename(String(asset.uri));
       const source = join(bundlePath, "assets", filename);
@@ -175,9 +197,8 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
         throw new ProjectDataError("Asset checksum mismatch: " + filename);
       }
       await copyFile(source, join(root, "assets", filename));
-      importedAssets.push(asset);
     }
-    if (importedAssets.length > 0) await writeObject(join(root, "assets", "index.json"), importedAssets);
+    if (allAssets.length > 0) await writeObject(join(root, "assets", "index.json"), allAssets);
 
     const restored = await openProject(staging);
     await restored.listEntities();
@@ -185,6 +206,7 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     await restored.listShots();
     await restored.listWorldStates();
     await restored.listStateTransitions();
+    await restored.listPromptCompilations();
     const restoredPipeline = new ContinuityPipeline(restored);
     await restoredPipeline.listBaselines();
     await restoredPipeline.listObservedStates();
