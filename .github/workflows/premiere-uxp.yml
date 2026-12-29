@@ -6,7 +6,7 @@ on:
       - "integrations/premiere-uxp/**"
       - ".github/workflows/premiere-uxp.yml"
   push:
-    branches: [develop, main]
+    branches: [develop, main, 'feature/**']
     paths:
       - "integrations/premiere-uxp/**"
       - ".github/workflows/premiere-uxp.yml"
