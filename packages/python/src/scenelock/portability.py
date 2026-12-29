@@ -107,6 +107,9 @@ def export_project_bundle(
             "world_states": opened.list_world_states(),
             "prompt_compilations": opened.list_prompt_compilations(),
             "continuity_reports": ContinuityPipeline(opened).list_reports(),
+            "state_transitions": opened.list_state_transitions(),
+            "continuity_baselines": ContinuityPipeline(opened).list_baselines(),
+            "observed_states": ContinuityPipeline(opened).list_observed_states(),
             "asset_manifest": asset_manifest,
         }
         validate_contract("ProjectBundle", bundle)
@@ -159,9 +162,9 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
             target_dir = root / directory
             target_dir.mkdir(parents=True, exist_ok=True)
             for record in payload.get(field, []):
-                if field == "entities" and record.get("project_id") != project_id:
-                    raise ProjectDataError("Bundle contains an entity from another project")
-                filename = record.get("id") or record.get("scene_id")
+                if field in {"entities", "state_transitions", "continuity_baselines"} and record.get("project_id") != project_id:
+                    raise ProjectDataError(f"Bundle contains a {field} record from another project")
+                filename = record.get("scene_id") if field == "continuity_baselines" else record.get("id") or record.get("scene_id")
                 if not isinstance(filename, str) or Path(filename).name != filename:
                     raise ProjectDataError(f"Invalid record identity in {field}")
                 _write_json(target_dir / f"{filename}.json", record)
@@ -190,6 +193,12 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
         restored.list_shots()
         for report in payload.get("continuity_reports", []):
             validate_contract("ContinuityReport", report)
+        for record in payload.get("state_transitions", []):
+            validate_contract("StateTransition", record)
+        for record in payload.get("continuity_baselines", []):
+            validate_contract("SceneContinuityBaseline", record)
+        for record in payload.get("observed_states", []):
+            validate_contract("ObservedState", record)
         if destination_path.exists() and any(destination_path.iterdir()):
             raise ProjectDataError(f"Import destination changed during import: {destination_path}")
         if destination_path.exists():
