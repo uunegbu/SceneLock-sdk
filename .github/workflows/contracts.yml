@@ -35,9 +35,9 @@ jobs:
       - run: python ../../scripts/sync_contracts.py --check
       - run: python -m pip install -e ".[dev]"
       - run: pytest
-      - run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/audio tests/test_video_adapters.py tests/test_vision_model.py tests/test_audio_alignment.py
+      - run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/audio src/scenelock/fusion tests/test_video_adapters.py tests/test_vision_model.py tests/test_audio_alignment.py tests/test_fusion.py
       - run: python -m pip wheel . --no-deps --wheel-dir /tmp/scenelock-wheel
-      - run: python -c 'import glob, zipfile; wheel = glob.glob("/tmp/scenelock-wheel/*.whl")[0]; names = zipfile.ZipFile(wheel).namelist(); assert "scenelock/contracts/v1/shared.schema.json" in names'
+      - run: python -c 'import glob, zipfile; wheel = glob.glob("/tmp/scenelock-wheel/*.whl")[0]; names = zipfile.ZipFile(wheel).namelist(); assert "scenelock/contracts/v1/shared.schema.json" in names; assert "scenelock/contracts/v1/v2/multimodal-observation.schema.json" in names'
 
   typescript:
     runs-on: ubuntu-latest
@@ -62,4 +62,4 @@ jobs:
       - run: npm run build
       - run: node --input-type=module -e 'import("./dist/index.js").then((sdk) => { if (typeof sdk.createProject !== "function") process.exit(1); })'
       - run: npm pack --dry-run --json > /tmp/scenelock-pack.json
-      - run: node -e 'const p = require("/tmp/scenelock-pack.json")[0]; if (!p.files.some((f) => f.path === "contracts/v1/shared.schema.json")) process.exit(1)'
+      - run: node -e 'const p = require("/tmp/scenelock-pack.json")[0]; if (!p.files.some((f) => f.path === "contracts/v1/shared.schema.json") || !p.files.some((f) => f.path === "contracts/v1/v2/multimodal-observation.schema.json")) process.exit(1)'

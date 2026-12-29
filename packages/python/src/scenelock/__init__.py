@@ -7,6 +7,13 @@ from .audio import (
     TranscriptWord, WavLMAdapter, align_transcript,
 )
 from .continuity import ContinuityPipeline, ObservationProvider
+from .fusion import (
+    AVSyncObservation, AVSyncStatus, AsyncMultimodalFusion, FusionEvent,
+    FusionEventEmitter, IdentityGallery, IdentityMatch, IdentityStatus,
+    MultimodalFrameInput, MultimodalFusion, MultimodalObservation,
+    PersonTemporalState, TemporalFusionError, TimedGazeObservation,
+    TrackObservation, attach_to_observed_state, validate_multimodal_observation,
+)
 from .contracts import ContractPayload, validate_contract
 from .gaze import (
     CalibratedGazePipeline, CameraCalibration, DwellTracker, GazeDataError,
@@ -55,6 +62,11 @@ from .providers import (
 )
 
 __all__ = [
+    "AVSyncObservation", "AVSyncStatus", "AsyncMultimodalFusion", "FusionEvent",
+    "FusionEventEmitter", "IdentityGallery", "IdentityMatch", "IdentityStatus",
+    "MultimodalFrameInput", "MultimodalFusion", "MultimodalObservation",
+    "PersonTemporalState", "TemporalFusionError", "TimedGazeObservation",
+    "TrackObservation", "attach_to_observed_state", "validate_multimodal_observation",
     "AVSynchronizer", "AudioBuffer", "AudioChunk", "AudioPacketIngestor",
     "AudioVisualSpeakerAligner", "AudioVideoSyncMonitor", "BoundingBox",
     "FaceTrackSample", "IoUTracker", "PersonDetection", "PersonDetector",

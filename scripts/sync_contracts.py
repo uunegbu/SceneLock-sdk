@@ -1,5 +1,4 @@
-"""Synchronize packaged SDK schema copies from the canonical contracts directory."""
-
+"""Synchronize canonical JSON contracts into the Python and TypeScript packages."""
 from __future__ import annotations
 
 import argparse
@@ -13,31 +12,42 @@ TARGETS = [
     ROOT / "packages" / "typescript" / "contracts" / "v1",
 ]
 
+
+def _files(root: Path) -> dict[Path, bytes]:
+    return {path.relative_to(root): path.read_bytes() for path in root.rglob("*.json")}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    source_files = {path.name: path.read_bytes() for path in SOURCE.glob("*.json")}
+    source_files = _files(SOURCE)
     if not source_files:
         print("No canonical JSON schemas found.", file=sys.stderr)
         return 1
     failed = False
     for target in TARGETS:
-        target_files = {path.name: path.read_bytes() for path in target.glob("*.json")} if target.exists() else {}
+        target_files = _files(target) if target.exists() else {}
         if args.check:
-            if target_files != source_files:
-                missing = sorted(set(source_files) - set(target_files))
-                extra = sorted(set(target_files) - set(source_files))
-                changed = sorted(name for name in set(source_files) & set(target_files) if source_files[name] != target_files[name])
+            missing = sorted(str(path) for path in set(source_files) - set(target_files))
+            extra = sorted(str(path) for path in set(target_files) - set(source_files))
+            changed = sorted(str(path) for path in set(source_files) & set(target_files)
+                             if source_files[path] != target_files[path])
+            if missing or extra or changed:
                 print(f"Schema bundle out of sync: {target} (missing={missing}, extra={extra}, changed={changed})")
                 failed = True
         else:
             target.mkdir(parents=True, exist_ok=True)
-            for name, content in source_files.items():
-                (target / name).write_bytes(content)
+            for relative, content in source_files.items():
+                destination = target / relative
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(content)
+            for relative in set(target_files) - set(source_files):
+                (target / relative).unlink()
     if args.check and not failed:
-        print("Both SDK schema bundles match contracts/v1.")
+        print("Both SDK schema bundles match contracts/v1, including nested versions.")
     return 1 if failed else 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
