@@ -73,19 +73,31 @@ export async function exportProjectBundle(
     await mkdir(staging, { recursive: true });
     const library = new MediaLibrary(project.path);
     const assetManifest: Json[] = [];
+    const seenAssetIds = new Set<string>();
+    const seenAssetUris = new Set<string>();
+    const seenAssetFiles = new Set<string>();
     for (const asset of await library.listAssets()) {
+      const filename = assetFilename(asset.uri);
+      if (seenAssetIds.has(String(asset.id)) || seenAssetUris.has(String(asset.uri)) || seenAssetFiles.has(filename)) {
+        throw new ProjectDataError("Project contains duplicate asset identities or paths");
+      }
+      seenAssetIds.add(String(asset.id));
+      seenAssetUris.add(String(asset.uri));
+      seenAssetFiles.add(filename);
+      const assetRecord: Json = { ...asset };
       let included = false;
       if (includeAssets) {
         const source = await library.resolveUri(asset.uri);
-        const filename = assetFilename(asset.uri);
-        if (asset.sha256 && await sha256File(source) !== asset.sha256) {
+        const digest = await sha256File(source);
+        if (asset.sha256 && digest !== asset.sha256) {
           throw new ProjectDataError("Project asset checksum mismatch: " + filename);
         }
+        assetRecord.sha256 = digest;
         await mkdir(join(staging, "assets"), { recursive: true });
         await copyFile(source, join(staging, "assets", filename));
         included = true;
       }
-      assetManifest.push({ asset, included });
+      assetManifest.push({ asset: assetRecord, included });
     }
 
     const pipeline = new ContinuityPipeline(project);
