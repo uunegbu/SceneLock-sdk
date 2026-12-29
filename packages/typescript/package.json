@@ -1,9 +1,9 @@
 {
   "name": "@scenelock/contracts",
   "version": "0.1.0",
-  "private": false,
+  "private": true,
   "type": "module",
-  "description": "TypeScript contract validation for SceneLock.",
+  "description": "TypeScript SDK, provider adapters and shared contracts for SceneLock.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -31,5 +31,21 @@
     "README.md"
   ],
   "main": "./dist/index.js",
-  "types": "./dist/index.d.ts"
+  "types": "./dist/index.d.ts",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/uunegbu/SceneLock-sdk.git",
+    "directory": "packages/typescript"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "scenelock",
+    "video-continuity",
+    "video-production",
+    "multimodal",
+    "sdk"
+  ]
 }

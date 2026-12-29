@@ -4,7 +4,7 @@ The files in `contracts/v1` define the public JSON wire format. JSON Schema Draf
 
 ## v1 contracts
 
-AssetReference, EntityBible, WorldState, SceneState, SceneInteractionState, ShotIntent, ShotRequest, ObservedState, VisualEvidence, ContinuityReport, PromptCompilation, StateTransition, ProjectState, and ProjectBundle.
+AssetReference, EntityBible, WorldState, SceneState, SceneInteractionState, ShotIntent, ShotRequest, ObservedState, VisualEvidence, ContinuityReport, PromptCompilation, StateTransition, ProjectState, and ProjectBundle. A ProjectBundle carries project records, State Transitions, continuity baselines, observed states, reports and an asset manifest with inclusion flags.
 
 ## Compatibility rules
 

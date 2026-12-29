@@ -29,4 +29,4 @@ Please allow maintainers a reasonable opportunity to investigate and release a f
 
 ## Secret handling
 
-Never commit provider API keys, access tokens, private keys, passwords, or production credentials. If a secret is exposed, revoke or rotate it immediately and report the incident. Removing a secret from a later commit does not make an exposed credential safe.
+Never commit provider API keys, access tokens, private keys, passwords, or production credentials. Built-in provider adapters do not save their credential values to project records. Portable bundles do preserve user-authored project fields, including free-form metadata and prompt text, so applications must never place secrets in those fields. If a secret is exposed, revoke or rotate it immediately and report the incident. Removing a secret from a later commit does not make an exposed credential safe.

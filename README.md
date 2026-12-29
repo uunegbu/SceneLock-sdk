@@ -1,176 +1,149 @@
 # SceneLock SDK
 
-**Stateful visual continuity for multi-shot AI video production.**
+**Stateful visual continuity for multi-shot video production.**
 
-SceneLock is an open-source SDK for building, managing, and validating visual continuity across AI-generated and live-action video. It helps production teams preserve character identity, performance, wardrobe, props, blocking, locations, spatial relationships, gaze, and scene state across shots and takes.
+SceneLock helps production teams keep characters, outfits, props, locations, blocking and scene state consistent across shots and takes. It works alongside video tools such as Veo, Seedance, Kling and Wan, and editorial tools such as Adobe Premiere Pro. It does not replace them or generate video itself.
 
-SceneLock is continuity infrastructure. It is not a video-generation model and does not replace providers such as Veo, Kling, Seedance, or Wan. Instead, it provides a consistent project model and orchestration layer around external generation tools, imported media, and continuity evaluation.
+SceneLock is continuity infrastructure around your existing production workflow.
 
-> **Project status:** M6.5 integration acceptance is being completed on `develop`. Native fal.ai, Kling, BytePlus ModelArk Seedance, and Alibaba Model Studio Wan adapters, the model-backed visual observer, and the Premiere Pro UXP timeline workflow are implemented. The automated cross-component acceptance gate is being added. Premiere-host and billable provider smoke tests still require local production environments and customer-owned credentials.
+## What it helps you do
 
-## Why SceneLock?
+- Keep a structured record of characters, locations and props.
+- Separate a character's identity from changeable details such as wardrobe.
+- Record approved scene state and shot intent.
+- Compile provider-ready prompts while preserving the original creative instructions.
+- Submit generation jobs through supported provider adapters using your own API keys.
+- Import generated or live-action media and inspect it for continuity.
+- Track people, movement, gaze and audio/video speaker alignment.
+- Compare observed footage with the intended state and produce reviewable continuity reports.
+- Export a portable project bundle and restore it on another machine.
+- Move approved local media and shot timelines into Premiere Pro.
 
-Generating individual clips is only part of making a coherent video. Across multiple shots, characters can change appearance, props can disappear, locations can drift, gaze can point in the wrong direction, and dialogue blocking can become inconsistent.
+## How SceneLock fits your workflow
 
-SceneLock is designed to help developers:
+1. Build your project and Entity Bible.
+2. Define scenes, approved World State and shot intent.
+3. Generate with Veo, Seedance, Kling, Wan or another supported workflow.
+4. Import the resulting media or submit it through a provider adapter.
+5. Inspect the footage and compare observed state with the approved intent.
+6. Review discrepancies, then decide whether to accept, retry or approve a state change.
+7. Continue editing in Premiere Pro or your preferred editor.
 
-- Maintain a canonical record of the intended story world.
-- Keep character identity separate from changeable details such as outfits.
-- Describe shot intent, dialogue roles, gaze, blocking, and camera relationships.
-- Compile prompts using project context without silently changing the creator's intent.
-- Orchestrate external video-generation providers through adapters.
-- Import videos generated elsewhere and inspect their continuity.
-- Compare intended state with what is actually visible in video.
-- Record evidence, continuity decisions, and approved state changes.
-- Export portable project data for use in other production tools.
+The generator makes the video. SceneLock keeps track of what should remain consistent.
 
-These are the project's design goals. Individual capabilities will become available as their implementation and tests are completed.
+## Public SDK boundary
 
-## Repository scope
+This repository contains the open-source, MIT-licensed SDK. It is designed to work locally and does not require a SceneLock Cloud account.
 
-This repository contains the **public, MIT-licensed SceneLock SDK**. It is intended to be independently useful and must not require a SceneLock Cloud account or private platform service.
-
-The public SDK is expected to own:
-
+Included:
 - Python and TypeScript SDKs.
-- Public data contracts and JSON Schemas.
-- Project, scene, entity, world-state, and shot models.
-- Provider adapter interfaces and public integrations.
-- Local prompt compilation and media-processing interfaces.
-- Local continuity workflow components.
-- CLI tools, examples, documentation, and tests.
+- Shared JSON Schema contracts and cross-language fixtures.
+- Local project, entity, scene, shot and World State management.
+- Provider adapters for fal.ai, Kling, BytePlus ModelArk Seedance and Alibaba Cloud Model Studio Wan.
+- Local media library and continuity workflows.
+- Model-backed visual observation interfaces, streaming and multimodal tracking components.
+- Adobe Premiere Pro UXP integration.
+- Portable project bundle export/import.
+- Documentation, tests and examples.
 
-Hosted services such as multi-tenant account management, hosted GPU workers, BYOK credential vaults, billing, and the commercial SceneLock Studio belong in a separate private repository. The public SDK must not depend on private source code or private services to perform its documented local functions.
+Not included:
+- Hosted multi-tenant accounts or administration.
+- A hosted BYOK credential vault or billing system.
+- Hosted GPU workers or hosted inference.
+- A full video editor.
+- A video-generation model.
+- The commercial SceneLock Studio or SceneLock Cloud application.
 
-## Core concepts
+Those hosted services belong in a separate private product layer. A customer can build their own orchestration layer around this SDK and connect their own provider credentials.
 
-| Concept | Meaning |
-|---|---|
-| **Project** | A complete production workspace and its configuration. |
-| **Entity Bible** | Canonical identity records for characters, locations, and props. |
-| **World State** | The approved state of the story world at a particular point. |
-| **Shot Intent** | What a shot is meant to show, including action, dialogue, blocking, and camera intent. |
-| **Observed State** | What the video analysis detects in the actual media. |
-| **Prompt Compilation** | A traceable transformation of the original prompt into provider-ready instructions. |
-| **Continuity Report** | Scores, violations, evidence, and a decision about a shot's continuity. |
-| **State Transition** | An explicit proposed or approved change to canonical world state. |
-| **Project Bundle** | A portable export of project data and its asset manifest. |
+## BYOK and local-first
 
-### Canonical state and observed state
+You provide the API keys for any external generation provider you use. Keys are supplied through protected environment variables or adapter configuration. The built-in adapters do not persist those credential values. Project bundles copy user-authored metadata and prompt text as-is, so keep secrets out of project data.
 
-SceneLock keeps two things separate:
+The SDK does not silently download model weights or upload footage. You provision optional model weights and transport dependencies locally. Your application controls camera access, retention, permissions and any remote asset transfer.
 
-1. **Canonical state:** what the creator intends to be true.
-2. **Observed state:** what the generated or imported footage appears to show.
+## Install from source
 
-Analysis must not silently rewrite the canonical state. A detected difference is evidence for review, not automatic permission to change the story.
+### Python
 
-### Creative intent comes first
+Requires Python 3.10 or later.
 
-Continuity is not a rule that every shot must look identical. A creator may intentionally change an outfit, move a character, change the location, cross the camera axis, or alter the lighting. SceneLock must represent intentional changes explicitly and distinguish them from unintended drift.
-
-The original user prompt must remain traceable. The compiler must not invent dialogue or silently change the creator's instructions.
-
-## Architecture principles
-
-- **Local-first public SDK:** useful without SceneLock Cloud.
-- **Provider-neutral core:** provider-specific behavior stays behind adapters and capability descriptions.
-- **Explicit state:** canonical state, observed state, and proposed changes remain distinct.
-- **Traceability:** prompts, decisions, evidence, and repairs retain provenance.
-- **Portable projects:** exports should not depend on private platform infrastructure.
-- **Safe credentials:** raw provider secrets must never be stored in ordinary project records, logs, or job payloads.
-- **Human control:** consequential state changes and destructive repair actions require explicit policy and approval.
-- **Versioned contracts:** shared schemas evolve with compatibility rules and tests.
-
-## Planned repository layout
-
-The exact package layout will be finalized during implementation. The intended organization is:
-
-```text
-SceneLock-sdk/
-├── packages/
-│   ├── python/             # Python SDK
-│   └── typescript/         # TypeScript SDK
-├── schemas/                # Public JSON Schema contracts
-├── docs/
-│   ├── architecture/
-│   ├── concepts/
-│   └── guides/
-├── examples/
-├── tests/
-├── CONTRIBUTING.md
-├── CODE_OF_CONDUCT.md
-├── SECURITY.md
-├── LICENSE
-└── README.md
+```bash
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+python -m pip install -e "packages/python[dev]"
 ```
 
-Do not create a package or import path based only on this proposed tree. Follow the package documentation added with the implementation.
+### TypeScript
 
-## Providers and media
+Requires Node.js 20 or later.
 
-Concrete Python and TypeScript adapters are available for fal.ai, native Kling, native BytePlus ModelArk Seedance, and native Alibaba Cloud Model Studio Wan. They normalize asynchronous job submission, status polling, and output assets. Seedance uses the customer's `ARK_API_KEY` with the native ModelArk `/api/v3/contents/generations/tasks` API. Wan uses the customer's `DASHSCOPE_API_KEY` and `WAN_WORKSPACE_ID` with the native Model Studio task API. fal.ai uses `FAL_KEY`.
+```bash
+cd packages/typescript
+npm ci
+npm run build
+npm test
+```
 
-Model capabilities are derived from the configured endpoint. Remote reference assets must be publicly accessible HTTPS URLs; local SceneLock URIs are not silently submitted. Provider credentials stay in environment variables or constructor arguments and are never placed in project records. Configure `FAL_KEY`, `KLING_API_KEY`, `ARK_API_KEY`, or the matching Model Studio key and workspace for the adapter being used. Never commit or log these values. Provider APIs, model versions, media limits, and pricing can change.
+See [Getting started](docs/getting-started.md) for complete setup instructions.
 
-## Development status and roadmap
+## Quick example
 
-The architecture and shared contract specification are approved. M1-M6.5-F are merged to `develop`; M6.5-G adds the cross-component regression and acceptance gate before M7.
+### Python
 
-1. **Repository foundation:** documentation, contribution rules, and branch workflow.
-2. **Shared contracts:** standalone schemas, language parity, fixtures, and validation.
-3. **Core project model:** projects, entities, scenes, world state, and shot intent.
-4. **Prompt compilation:** traceable, intent-preserving compilation.
-5. **Provider and media interfaces:** adapters, imports, and media handling.
-6. **Continuity pipeline:** observed state, evidence, reports, and review decisions.
-7. **Project portability:** export/import bundles, examples, and release readiness.
+```python
+from scenelock import create_project, export_project_bundle, import_project_bundle, open_project
 
-The roadmap is directional. Each stage will be implemented, tested, and documented before being described as complete.
+project = create_project("./my-film", "My Film", "A local production workspace")
+print(project.get_project())
+
+bundle = export_project_bundle(project, "./exports/my-film.scenelock")
+restored = import_project_bundle(bundle, "./restored/my-film")
+```
+
+### TypeScript
+
+```ts
+import { createProject, exportProjectBundle, importProjectBundle } from "@scenelock/contracts";
+
+const project = await createProject("./my-film", "My Film");
+const bundle = await exportProjectBundle(project, "./exports/my-film.scenelock");
+const restored = await importProjectBundle(bundle, "./restored/my-film");
+```
+
+## Documentation
+
+Start at the [SceneLock SDK documentation index](docs/index.md).
+
+- [Getting started](docs/getting-started.md)
+- [Core concepts](docs/concepts.md)
+- [Project portability](docs/project-portability.md)
+- [Provider integrations and BYOK](docs/provider-integrations.md)
+- [Live continuity and multimodal tracking](docs/live-continuity.md)
+- [Premiere Pro integration](docs/premiere-pro.md)
+- [Python API reference](docs/reference/python.md)
+- [TypeScript API reference](docs/reference/typescript.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [M7 release-readiness checklist](docs/release-readiness.md)
+
+## Current status
+
+M1 through M6.5-H7 are implemented on `develop`. M6.5-H7 adds cross-language acceptance, recovery/privacy regression checks and a synthetic CPU performance gate. M7 is the current project portability and release-readiness milestone.
+
+The H7 CPU benchmark is a regression baseline. It is not certification of NVIDIA GPU performance or real production camera feeds. Billable provider smoke tests and an in-Premiere host test require the relevant external accounts, hardware and customer-owned credentials.
+
+The Python and TypeScript package metadata currently use version `0.1.0`. A stable `1.0.0` release will only be announced after the release checklist is complete and the maintainer approves the release.
 
 ## Contributing
 
-Contributions are welcome. Before opening a pull request:
-
-1. Read [CONTRIBUTING.md](CONTRIBUTING.md).
-2. Check existing issues and discussions to avoid duplicate work.
-3. Keep changes focused and explain the problem they solve.
-4. Add or update tests and documentation with behavior changes.
-5. Never commit credentials, private user media, or generated secrets.
-6. Submit changes against `develop`, not `main`.
-
-By contributing, you agree that your contributions are submitted under the repository's MIT license, subject to applicable law.
-
-## Branch workflow
-
-- `main` is the protected, release-ready branch.
-- `develop` is the integration and validation target.
-- Use short-lived branches such as `feature/<name>`, `fix/<name>`, and `docs/<name>`.
-- Open pull requests into `develop`.
-- Do not push implementation work directly to `main`.
-- Releases are prepared from reviewed and tested work. Merging to `main` requires maintainer approval.
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request. Normal implementation work targets `develop`. Do not merge to `main` without explicit maintainer approval.
 
 ## License
 
-SceneLock SDK is released under the [MIT License](LICENSE).
+SceneLock SDK is licensed under the [MIT License](LICENSE).
 
-## Project links
+## Links
 
-- **Repository:** https://github.com/uunegbu/SceneLock-sdk
-- **Issues:** https://github.com/uunegbu/SceneLock-sdk/issues
-
-More documentation and project resources will be added as the SDK takes shape.
-
-## Implementation status
-
-- **M1: Shared Contract Foundation:** complete on `develop`. The v1 JSON Schemas, Python and TypeScript validators, shared valid/invalid fixtures, and CI checks are in place.
-- **M2: Core Project and Entity Management:** complete and merged to `develop`. Python and TypeScript local project/entity APIs, portable storage, validation, and package checks are in place.
-- **M3: Scenes, World State, and Shot Intent:** complete and merged to `develop`. Python and TypeScript support scene CRUD, editable draft and immutable approved WorldState snapshots, explicit transition decisions, and validated ShotRequest CRUD. See [M3 implementation notes](docs/development/m3-scenes-world-state-shots.md).
-- **M4: Prompt Compilation:** complete and merged to `develop`. Python and TypeScript produce matching, traceable, intent-preserving, provider-neutral prompt artifacts from M3 project context. See [M4 implementation notes](docs/development/m4-prompt-compilation.md).
-- **M5: Provider and Media Interfaces:** complete and merged to `develop`. Python and TypeScript expose provider/editor adapter contracts, a provider registry, and local content-addressed media import. Premiere Pro is an editorial integration target through Adobe UXP, not a generation provider. See [M5 implementation notes](docs/development/m5-provider-media-interfaces.md).
-- **M6: Continuity Pipeline:** includes immutable scene baselines, market-crowd retention, explicit performance and blocking checks, model-backed frame observation, frame evidence, and discrepancy reports. Emotion is never inferred from pixels; filmmaker direction remains canonical. See [M6 continuity pipeline](docs/development/m6-continuity-pipeline-requirements.md) and [M6 production integrations](docs/development/m6-integrations-live-continuity.md).
-- **M6.5-A through M6.5-F:** provider hardening, native Kling/Seedance/Wan adapters, model-backed vision hardening, and Premiere Pro UXP timeline integration are merged to `develop`.
-- **M6.5-G:** cross-component acceptance workflow and reproducible integration test guidance are being added. See [M6.5-G acceptance](docs/development/m6.5-g-integration-acceptance.md).
-- The public SDK remains local-first and independent of SceneLock Cloud.
-- Hosted API, BYOK vault, GPU workers, billing, and Studio are out of scope for this repository.
-
-See [M1 implementation notes](docs/development/m1-contract-foundation.md).
+- Repository: https://github.com/uunegbu/SceneLock-sdk
+- Issues: https://github.com/uunegbu/SceneLock-sdk/issues

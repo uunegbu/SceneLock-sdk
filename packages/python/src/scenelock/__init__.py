@@ -21,6 +21,7 @@ from .gaze import (
     raycast_targets,
 )
 from .media import MediaLibrary
+from .portability import export_project_bundle, import_project_bundle
 from .project import (
     EntityAlreadyExistsError,
     EntityInUseError,
@@ -82,9 +83,11 @@ __all__ = [
     "ProjectDataError", "ProjectLockTimeoutError", "ProjectNotFoundError", "ProviderAPIError",
     "ProviderCapabilities", "ProviderRegistry", "SceneLockError", "SeedanceVideoProvider",
     "create_project", "list_projects", "open_project", "validate_contract", "WanVideoProvider",
+    "export_project_bundle", "import_project_bundle",
     "CalibratedGazePipeline", "CameraCalibration", "DwellTracker", "GazeDataError",
     "GazeEstimator", "GazeObservation", "GazeTarget", "HeadObservation", "L2CSNetAdapter",
     "raycast_targets", "SessionDiarizer", "SileroVADAdapter", "SpeakerAlignment",
     "SpeakerEmbedding", "SpeechInterval", "TalkNetAdapter", "TranscriptWord",
     "WavLMAdapter", "align_transcript",
 ]
+
