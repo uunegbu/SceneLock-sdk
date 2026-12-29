@@ -200,11 +200,10 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
       seenAssetUris.add(String(asset.uri));
       allAssets.push(asset);
       const filename = assetFilename(String(asset.uri));
-      if (seenAssetIds.has(String(asset.id)) || seenAssetUris.has(String(asset.uri)) || seenAssetFiles.has(filename)) {
+      if (seenAssetIds.has(String(asset.id)) || seenAssetFiles.has(filename)) {
         throw new ProjectDataError("Bundle contains duplicate asset identities or paths");
       }
       seenAssetIds.add(String(asset.id));
-      seenAssetUris.add(String(asset.uri));
       seenAssetFiles.add(filename);
       if (!entry.included) continue;
       const source = join(bundlePath, "assets", filename);
