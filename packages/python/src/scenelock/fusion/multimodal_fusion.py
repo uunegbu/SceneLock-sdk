@@ -144,7 +144,7 @@ class MultimodalFusion:
                     "diarized_speaker_id": speaker.diarized_speaker_id,
                 }
             evidence = [track.detection_confidence, track.tracking_confidence]
-            if gaze_sample is not None:
+            if gaze_sample is not None and gaze_sample.observation.valid:
                 evidence.append(gaze_sample.observation.confidence)
             if speaker is not None:
                 evidence.append(speaker.confidence)
