@@ -66,25 +66,26 @@ class GStreamerPipelineSource:
             if self._queue is None or self._closed:
                 return
             if self._queue.full():
-                # Keep audio when possible; stale video is the first item evicted.
-                retained, removed = [], False
+                queued = []
                 while not self._queue.empty():
                     item = self._queue.get_nowait()
                     self._queue.task_done()
-                    if not removed and isinstance(item, MediaPacket) and item.media_kind == "video":
-                        removed = True
-                        break
-                    retained.append(item)
-                for item in retained:
-                    self._queue.put_nowait(item)
-                if not removed:
+                    queued.append(item)
+                remove_index = next(
+                    (index for index, item in enumerate(queued)
+                     if isinstance(item, MediaPacket) and item.media_kind == "video"),
+                    None,
+                )
+                if remove_index is None:
                     if media_kind == "video":
+                        for item in queued:
+                            self._queue.put_nowait(item)
                         return
-                    try:
-                        self._queue.get_nowait()
-                        self._queue.task_done()
-                    except asyncio.QueueEmpty:
-                        pass
+                    # All queued items are audio. Keep the newest audio window.
+                    remove_index = 0
+                queued.pop(remove_index)
+                for item in queued:
+                    self._queue.put_nowait(item)
             self._queue.put_nowait(packet)
         self._loop.call_soon_threadsafe(enqueue)
         return 0
