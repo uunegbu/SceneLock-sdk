@@ -82,3 +82,5 @@ def test_tracker_rejects_non_finite_configuration() -> None:
         MotionAwareTracker(max_age_seconds=float("nan"))
     with pytest.raises(ValueError):
         MotionAwareTracker(velocity_smoothing=float("inf"))
+    with pytest.raises(ValueError):
+        MotionAwareTracker(min_iou=0)
