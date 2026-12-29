@@ -67,7 +67,7 @@ async function createSequence() {
   const project = await activeProject();
   const name = document.getElementById("sequence-name").value.trim() || "SceneLock Sequence";
   const root = await project.getRootItem();
-  activeSequence = await project.createSequenceFromMedia(name, importedItems.map(entry => entry.item), root);
+  activeSequence = await project.createSequenceFromMedia(name, importedItems, root);
   if (!activeSequence) throw new Error("Premiere could not create the sequence.");
   await project.setActiveSequence(activeSequence);
   document.getElementById("sequence-state").textContent = "Created: " + activeSequence.name + " with " + importedItems.length + " imported media item(s).";
@@ -113,7 +113,7 @@ async function buildTimelineFromManifest() {
   }).sort((a, b) => a.shot.start_seconds - b.shot.start_seconds);
   const project = await activeProject();
   const root = await project.getRootItem();
-  activeSequence = await project.createSequenceFromMedia(manifest.sequence_name, resolved.map(entry => entry.item), root);
+  activeSequence = await project.createSequence(manifest.sequence_name);
   if (!activeSequence) throw new Error("Premiere could not create the sequence.");
   await project.setActiveSequence(activeSequence);
   const editor = ppro.SequenceEditor.getEditor(activeSequence);
