@@ -32,11 +32,6 @@ from .tracking import (
     UltralyticsPersonTracker,
     intersection_over_union,
 )
-from .tracking import (
-    BoundingBox, IoUTracker, PersonDetection, PersonDetector, PersonTrack,
-    PersonTracker, PersonTrackingPipeline, TrackLifecycle,
-    UltralyticsPersonTracker, intersection_over_union,
-)
 from .providers import (
     EditorCapabilities,
     EditorialAdapter,
@@ -49,16 +44,6 @@ from .providers import (
 
 __all__ = [
     "AVSynchronizer",
-    "BoundingBox",
-    "IoUTracker",
-    "PersonDetection",
-    "PersonDetector",
-    "PersonTrack",
-    "PersonTracker",
-    "PersonTrackingPipeline",
-    "TrackLifecycle",
-    "UltralyticsPersonTracker",
-    "intersection_over_union",
     "BoundingBox",
     "IoUTracker",
     "PersonDetection",
