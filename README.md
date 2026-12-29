@@ -6,7 +6,7 @@ SceneLock is an open-source SDK for building, managing, and validating visual co
 
 SceneLock is continuity infrastructure. It is not a video-generation model and does not replace providers such as Veo, Kling, Seedance, or Wan. Instead, it provides a consistent project model and orchestration layer around external generation tools, imported media, and continuity evaluation.
 
-> **Project status:** M6 implementation is being completed on `develop`. Concrete video-provider adapters, a model-backed visual observer, and the first Premiere Pro UXP panel are now in the integration test phase. Premiere-host and billable provider smoke tests require local production environments and credentials.
+> **Project status:** M6.5 integration acceptance is being completed on `develop`. Native fal.ai, Kling, BytePlus ModelArk Seedance, and Alibaba Model Studio Wan adapters, the model-backed visual observer, and the Premiere Pro UXP timeline workflow are implemented. The automated cross-component acceptance gate is being added. Premiere-host and billable provider smoke tests still require local production environments and customer-owned credentials.
 
 ## Why SceneLock?
 
@@ -109,13 +109,13 @@ Do not create a package or import path based only on this proposed tree. Follow 
 
 ## Providers and media
 
-Concrete Python and TypeScript adapters are available for fal.ai, native Kling, native BytePlus ModelArk Seedance, and Wan through fal.ai. They normalize asynchronous job submission, status polling, and output assets. Seedance uses the customer's `ARK_API_KEY` with the native ModelArk `/api/v3/contents/generations/tasks` API. Wan continues to use fal.ai and `FAL_KEY`.
+Concrete Python and TypeScript adapters are available for fal.ai, native Kling, native BytePlus ModelArk Seedance, and native Alibaba Cloud Model Studio Wan. They normalize asynchronous job submission, status polling, and output assets. Seedance uses the customer's `ARK_API_KEY` with the native ModelArk `/api/v3/contents/generations/tasks` API. Wan uses the customer's `DASHSCOPE_API_KEY` and `WAN_WORKSPACE_ID` with the native Model Studio task API. fal.ai uses `FAL_KEY`.
 
-Model capabilities are derived from the configured endpoint. Remote reference assets must be publicly accessible HTTPS URLs; local SceneLock URIs are not silently submitted. Provider credentials stay in environment variables or constructor arguments. For Seedance, configure `ARK_API_KEY`; for fal.ai and Wan, configure `FAL_KEY`. Never commit or log these values. Provider APIs, model versions, media limits, and pricing can change.
+Model capabilities are derived from the configured endpoint. Remote reference assets must be publicly accessible HTTPS URLs; local SceneLock URIs are not silently submitted. Provider credentials stay in environment variables or constructor arguments and are never placed in project records. Configure `FAL_KEY`, `KLING_API_KEY`, `ARK_API_KEY`, or the matching Model Studio key and workspace for the adapter being used. Never commit or log these values. Provider APIs, model versions, media limits, and pricing can change.
 
 ## Development status and roadmap
 
-The architecture and shared contract specification are approved. The SDK implementation is beginning in stages.
+The architecture and shared contract specification are approved. M1-M6.5-F are merged to `develop`; M6.5-G adds the cross-component regression and acceptance gate before M7.
 
 1. **Repository foundation:** documentation, contribution rules, and branch workflow.
 2. **Shared contracts:** standalone schemas, language parity, fixtures, and validation.
@@ -168,6 +168,8 @@ More documentation and project resources will be added as the SDK takes shape.
 - **M4: Prompt Compilation:** complete and merged to `develop`. Python and TypeScript produce matching, traceable, intent-preserving, provider-neutral prompt artifacts from M3 project context. See [M4 implementation notes](docs/development/m4-prompt-compilation.md).
 - **M5: Provider and Media Interfaces:** complete and merged to `develop`. Python and TypeScript expose provider/editor adapter contracts, a provider registry, and local content-addressed media import. Premiere Pro is an editorial integration target through Adobe UXP, not a generation provider. See [M5 implementation notes](docs/development/m5-provider-media-interfaces.md).
 - **M6: Continuity Pipeline:** includes immutable scene baselines, market-crowd retention, explicit performance and blocking checks, model-backed frame observation, frame evidence, and discrepancy reports. Emotion is never inferred from pixels; filmmaker direction remains canonical. See [M6 continuity pipeline](docs/development/m6-continuity-pipeline-requirements.md) and [M6 production integrations](docs/development/m6-integrations-live-continuity.md).
+- **M6.5-A through M6.5-F:** provider hardening, native Kling/Seedance/Wan adapters, model-backed vision hardening, and Premiere Pro UXP timeline integration are merged to `develop`.
+- **M6.5-G:** cross-component acceptance workflow and reproducible integration test guidance are being added. See [M6.5-G acceptance](docs/development/m6.5-g-integration-acceptance.md).
 - The public SDK remains local-first and independent of SceneLock Cloud.
 - Hosted API, BYOK vault, GPU workers, billing, and Studio are out of scope for this repository.
 
