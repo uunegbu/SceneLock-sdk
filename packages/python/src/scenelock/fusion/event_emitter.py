@@ -131,7 +131,7 @@ class FusionEventEmitter:
             else:
                 missed[track_id] = count
                 current[track_id] = previous[track_id]
-        for track_id in current:
+        for track_id in all_current:
             missed.pop(track_id, None)
 
         offscreen_current = {
