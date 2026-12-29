@@ -1,5 +1,6 @@
 """Typed media-stream records. PTS values are expressed in nanoseconds."""
 from __future__ import annotations
+
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
