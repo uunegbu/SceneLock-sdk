@@ -63,7 +63,10 @@ def test_tracker_rejects_pts_regression_and_resets_epoch() -> None:
     with pytest.raises(ValueError):
         tracker.update([], 99)
     tracker.reset()
-    assert tracker.update([detection(0)], 1) == []
+    restarted = tracker.update([detection(0)], 1)
+    assert len(restarted) == 1
+    assert restarted[0].track_id == 1
+    assert restarted[0].pts_ns == 1
 
 
 class FakeDetector:
