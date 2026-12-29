@@ -101,18 +101,28 @@ class MultimodalFusion:
             overlaps = speaker.start_pts_ns < frame_end and speaker.end_pts_ns > frame.pts_ns
             if not overlaps:
                 continue
-            if speaker.off_screen or speaker.track_id is None:
+            unbound_reason = None
+            if speaker.off_screen:
+                unbound_reason = "off_screen"
+            elif speaker.track_id is None:
+                unbound_reason = "unbound"
+            else:
+                track = track_by_id.get(speaker.track_id)
+                if track is None:
+                    unbound_reason = "track_not_in_frame"
+                elif track.person_id is not None and speaker.person_id != track.person_id:
+                    unbound_reason = "person_id_mismatch"
+            if unbound_reason is not None:
                 offscreen.append({
                     "start_pts_ns": speaker.start_pts_ns,
                     "end_pts_ns": speaker.end_pts_ns,
                     "diarized_speaker_id": speaker.diarized_speaker_id,
                     "confidence": speaker.confidence,
                     "status": "off_screen_or_unbound",
+                    "reason": unbound_reason,
                 })
                 continue
-            track = track_by_id.get(speaker.track_id)
-            if track is None or (track.person_id is not None and speaker.person_id != track.person_id):
-                continue
+            track = track_by_id[speaker.track_id]
             current = speakers_by_track.get(speaker.track_id)
             if current is None or speaker.confidence > current.confidence:
                 speakers_by_track[speaker.track_id] = speaker
