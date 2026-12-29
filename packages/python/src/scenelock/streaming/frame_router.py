@@ -31,6 +31,33 @@ class AdaptiveFrameRouter:
             raise ValueError("video stride must be >= 1")
         self.video_stride = stride
 
+    def adapt_to_gpu_load(
+        self,
+        utilization: float,
+        *,
+        high_watermark: float = 0.80,
+        critical_watermark: float = 0.95,
+        recovery_margin: float = 0.10,
+    ) -> int:
+        """Adjust sampling stride from externally measured GPU utilization.
+
+        The recovery margin adds hysteresis so small load fluctuations do not
+        rapidly toggle sampling frequency. Utilization is a fraction in [0, 1].
+        """
+        if not 0 <= utilization <= 1:
+            raise ValueError("GPU utilization must be between 0 and 1")
+        if not 0 < high_watermark < critical_watermark <= 1:
+            raise ValueError("invalid GPU load watermarks")
+        if not 0 < recovery_margin < high_watermark:
+            raise ValueError("recovery_margin must be between 0 and high_watermark")
+        if utilization >= critical_watermark:
+            self.set_video_stride(4)
+        elif utilization >= high_watermark:
+            self.set_video_stride(2)
+        elif utilization <= high_watermark - recovery_margin:
+            self.set_video_stride(1)
+        return self.video_stride
+
     def route(self, packet: MediaPacket) -> bool:
         if packet.media_kind == "video":
             self._video_seen += 1
