@@ -1,5 +1,11 @@
 """Public SceneLock Python SDK."""
 
+from .audio import (
+    AudioBuffer, AudioChunk, AudioPacketIngestor, AudioVideoSpeakerAligner,
+    AudioVideoSyncMonitor, FaceTrackSample, SessionDiarizer, SileroVADAdapter,
+    SpeakerAlignment, SpeakerEmbedding, SpeechInterval, TalkNetAdapter,
+    TranscriptWord, WavLMAdapter, align_transcript,
+)
 from .continuity import ContinuityPipeline, ObservationProvider
 from .contracts import ContractPayload, validate_contract
 from .gaze import (
@@ -49,7 +55,9 @@ from .providers import (
 )
 
 __all__ = [
-    "AVSynchronizer", "BoundingBox", "IoUTracker", "PersonDetection", "PersonDetector",
+    "AVSynchronizer", "AudioBuffer", "AudioChunk", "AudioPacketIngestor",
+    "AudioVideoSpeakerAligner", "AudioVideoSyncMonitor", "BoundingBox",
+    "FaceTrackSample", "IoUTracker", "PersonDetection", "PersonDetector",
     "PersonTrack", "PersonTracker", "PersonTrackingPipeline", "TrackLifecycle",
     "UltralyticsPersonTracker", "intersection_over_union", "AdaptiveFrameRouter",
     "JitterBuffer", "MediaPacket", "StreamConfig", "StreamHealth", "StreamIngestor",
@@ -64,5 +72,7 @@ __all__ = [
     "create_project", "list_projects", "open_project", "validate_contract", "WanVideoProvider",
     "CalibratedGazePipeline", "CameraCalibration", "DwellTracker", "GazeDataError",
     "GazeEstimator", "GazeObservation", "GazeTarget", "HeadObservation", "L2CSNetAdapter",
-    "raycast_targets",
+    "raycast_targets", "SessionDiarizer", "SileroVADAdapter", "SpeakerAlignment",
+    "SpeakerEmbedding", "SpeechInterval", "TalkNetAdapter", "TranscriptWord",
+    "WavLMAdapter", "align_transcript",
 ]
