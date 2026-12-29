@@ -115,7 +115,8 @@ class IdentityGallery:
     A match is always a candidate until confirm() is called. Only explicitly
     enrolled/confirmed descriptors enter the gallery, preventing candidate
     feedback from silently poisoning future matches. PTS orders observations
-    within a stream; wall-clock time is used only for cross-stream TTL expiry.
+    within a stream; wall-clock time is used for cross-stream TTL expiry and
+    configurable exponential confidence decay.
     """
 
     def __init__(
