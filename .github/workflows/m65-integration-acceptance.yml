@@ -48,17 +48,17 @@ jobs:
       - name: Run full Python regression suite
         working-directory: packages/python
         run: pytest -q
-      - name: Lint provider, vision, continuity and streaming code
+      - name: Lint provider, vision, continuity, streaming, gaze and audio code
         working-directory: packages/python
-        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/streaming src/scenelock/tracking.py src/scenelock/motion_tracking.py src/scenelock/gaze.py tests/test_gaze.py tests/test_tracking.py tests/test_motion_tracking.py tests/test_video_adapters.py tests/test_vision_model.py tests/test_streaming.py
-      - name: Run streaming regression tests
+        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/streaming src/scenelock/tracking.py src/scenelock/motion_tracking.py src/scenelock/gaze.py src/scenelock/audio tests/test_gaze.py tests/test_tracking.py tests/test_motion_tracking.py tests/test_video_adapters.py tests/test_vision_model.py tests/test_streaming.py tests/test_audio_alignment.py
+      - name: Run streaming and audio alignment regression tests
         working-directory: packages/python
-        run: pytest -q tests/test_streaming.py
+        run: pytest -q tests/test_streaming.py tests/test_audio_alignment.py
       - name: Build distributable wheel
         working-directory: packages/python
         run: |
           python -m pip wheel . --no-deps --wheel-dir /tmp/scenelock-wheel
-          python -c 'import glob,zipfile; p=glob.glob("/tmp/scenelock-wheel/*.whl"); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert "scenelock/contracts/v1/shared.schema.json" in z.namelist()'
+          python -c 'import glob,zipfile; p=glob.glob("/tmp/scenelock-wheel/*.whl"); assert len(p)==1; z=zipfile.ZipFile(p[0]); assert "scenelock/contracts/v1/shared.schema.json" in z.namelist()
 
   typescript-sdk:
     name: TypeScript SDK regression, types and package
@@ -121,7 +121,7 @@ jobs:
       - name: Record acceptance result
         run: |
           echo "## M6.5 integration acceptance" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Python SDK tests, lint, streaming regression and wheel build: passed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Python SDK tests, lint, streaming/audio regression and wheel build: passed" >> "$GITHUB_STEP_SUMMARY"
           echo "- TypeScript SDK tests, typecheck, build, audit and package check: passed" >> "$GITHUB_STEP_SUMMARY"
           echo "- Premiere UXP manifest, syntax and timeline tests: passed" >> "$GITHUB_STEP_SUMMARY"
           echo "- Provider calls use mocked responses; no generation credits are consumed." >> "$GITHUB_STEP_SUMMARY"
