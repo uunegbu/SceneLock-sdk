@@ -37,6 +37,9 @@
           "$ref": "#/$defs/AVSync"
         }
       ]
+    },
+    "scene_cut": {
+      "type": "boolean"
     }
   },
   "required": [
@@ -45,7 +48,8 @@
     "pts_ns",
     "people",
     "offscreen_speakers",
-    "av_sync"
+    "av_sync",
+    "scene_cut"
   ],
   "$defs": {
     "Confidence": {
