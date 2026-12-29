@@ -7,8 +7,13 @@ import pytest
 
 from scenelock.fusion.identity_binding import IdentityGallery, IdentityStatus
 from scenelock.motion_tracking import MotionAwareTracker
+from scenelock.streaming import (
+    MediaPacket,
+    StreamConfig,
+    StreamIngestor,
+    StreamProtocol,
+)
 from scenelock.tracking import BoundingBox, PersonDetection
-from scenelock.streaming import MediaPacket, StreamConfig, StreamIngestor, StreamProtocol
 
 
 def test_confirmed_identity_survives_normal_transport_reconnect() -> None:
