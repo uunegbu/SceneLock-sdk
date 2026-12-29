@@ -47,12 +47,6 @@ function assetFilename(uri: string): string {
   return name;
 }
 
-async function records(directory: string): Promise<Json[]> {
-  if (!(await exists(directory))) return [];
-  const names = (await readdir(directory)).filter((name) => name.endsWith(".json")).sort();
-  return Promise.all(names.map(async (name) => JSON.parse(await readFile(join(directory, name), "utf8")) as Json));
-}
-
 /**
  * Export a validated bundle directory. The destination must not already exist.
  * Set includeAssets=false to export metadata only and mark asset entries as external.
