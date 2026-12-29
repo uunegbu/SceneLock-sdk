@@ -5,8 +5,9 @@ ShotIntent, SceneContinuityBaseline, or any approved creative instruction.
 """
 from __future__ import annotations
 
+from collections.abc import Sequence
 from copy import deepcopy
-from typing import Any, Sequence
+from typing import Any
 
 from ..contracts import validate_contract
 from .temporal_state import MultimodalObservation
