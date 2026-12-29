@@ -76,13 +76,29 @@ class MotionAwareTracker:
         *,
         min_hits: int = 2,
         max_age_seconds: float = 1.5,
-        max_center_distance: float = 2.5,
+        max_center_distance: float = 1.25,
         min_iou: float = 0.01,
         min_confidence: float = 0.1,
         velocity_smoothing: float = 0.65,
     ) -> None:
-        if min_hits < 1 or max_age_seconds <= 0:
-            raise ValueError("min_hits and max_age_seconds must be positive")
+        numeric = (
+            max_age_seconds,
+            max_center_distance,
+            min_iou,
+            min_confidence,
+            velocity_smoothing,
+        )
+        if (
+            isinstance(min_hits, bool)
+            or not isinstance(min_hits, int)
+            or min_hits < 1
+            or not all(
+                isinstance(value, (int, float)) and math.isfinite(value)
+                for value in numeric
+            )
+            or max_age_seconds <= 0
+        ):
+            raise ValueError("Invalid track lifecycle configuration")
         if max_center_distance <= 0 or not 0 <= min_iou <= 1:
             raise ValueError("Invalid motion association thresholds")
         if not 0 <= min_confidence <= 1 or not 0 <= velocity_smoothing < 1:
