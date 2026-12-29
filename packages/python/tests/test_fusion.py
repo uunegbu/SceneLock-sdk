@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -325,3 +326,28 @@ def test_gallery_applies_configurable_confidence_decay() -> None:
     after_two_half_lives = gallery.match("cam", "t3", 3, (1.0, 0.0))
     assert after_two_half_lives.status == IdentityStatus.UNKNOWN
     gallery.close()
+
+
+
+def test_scene_cut_emits_boundary_and_closes_previous_tracks() -> None:
+    emitter = FusionEventEmitter()
+    fusion = MultimodalFusion()
+    emitter.emit(fusion.fuse(frame()))
+    cut_frame = MultimodalFrameInput(
+        "camera-1", 1_033_333_333, (track(1_033_333_333),), scene_cut=True,
+    )
+    events = emitter.emit(fusion.fuse(cut_frame))
+    types = [event.event_type for event in events]
+    assert "scene.cut" in types
+    assert types.count("person.left") == 1
+    assert types.count("person.entered") == 1
+
+
+def test_checked_in_v2_contract_fixtures() -> None:
+    root = Path(__file__).resolve().parents[3]
+    valid = json.loads((root / "fixtures/contracts/v1/v2/multimodal-observation.valid.json").read_text())
+    invalid = json.loads((root / "fixtures/contracts/v1/v2/multimodal-observation.invalid.json").read_text())
+    from scenelock.fusion import validate_multimodal_observation
+    validate_multimodal_observation(valid)
+    with pytest.raises(TemporalFusionError):
+        validate_multimodal_observation(invalid)
