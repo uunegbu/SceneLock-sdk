@@ -106,3 +106,55 @@ def test_frame_aggregation_catches_one_frame_forbidden_expression_even_if_not_ma
     observed = result["observed_state"]["entity_observations"][0]
     assert observed["attributes"]["observed_facial_expression"] == "neutral"
     assert observed["attributes"]["performance_consistency_match"] is False
+
+
+def test_analyzer_rejects_blank_explicit_key_and_unsafe_endpoint():
+    import pytest
+    with pytest.raises(ValueError, match="SCENELOCK_VISION_API_KEY"):
+        OpenAICompatibleFrameAnalyzer("")
+    with pytest.raises(ValueError, match="HTTPS API URL"):
+        OpenAICompatibleFrameAnalyzer("key", base_url="http://vision.example/v1")
+    with pytest.raises(ValueError, match="HTTPS API URL"):
+        OpenAICompatibleFrameAnalyzer("key", base_url="https://user:pass@vision.example/v1")
+
+
+def test_analyzer_sanitizes_untrusted_model_fields_and_unknown_labels(monkeypatch):
+    fake_cv2 = types.SimpleNamespace(IMWRITE_JPEG_QUALITY=1, imencode=lambda *args: (True, types.SimpleNamespace(tobytes=lambda: b"jpeg-bytes")))
+    monkeypatch.setitem(sys.modules, "cv2", fake_cv2)
+    entity_id = str(uuid.uuid4())
+    analyzer = FakeVisionAnalyzer({
+        "entities": [{"entity_id": entity_id, "present": "yes", "confidence": 1.7, "observed_facial_expression": "secretly plotting", "identity_match": "yes", "screen_position": "teleporting", "evidence_description": "x" * 800},
+                     {"entity_id": entity_id, "present": True, "confidence": 0.99, "observed_facial_expression": "smiling"}],
+        "unregistered_entities": [{"track_id": "background-1", "confidence": float("nan"), "screen_position": "somewhere", "evidence_description": "y" * 900}],
+    })
+    result = analyzer.analyze(object(), 1.0, {"id": "shot-1", "entity_ids": [entity_id]})
+    observed = result["entities"][0]
+    assert len(result["entities"]) == 1
+    assert observed["present"] is None
+    assert observed["confidence"] == 0.0
+    assert observed["attributes"]["observed_facial_expression"] is None
+    assert observed["attributes"]["identity_match"] is None
+    assert observed["attributes"]["screen_position"] is None
+    assert len(observed["evidence_description"]) == 500
+    assert result["unregistered_entities"][0]["confidence"] == 0.0
+    assert result["unregistered_entities"][0]["screen_position"] is None
+    assert len(result["unregistered_entities"][0]["evidence_description"]) == 500
+
+
+def test_performance_conflict_requires_reliable_visual_evidence():
+    entity_id, shot_id, asset_id = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    shot = {"id": shot_id, "entity_ids": [entity_id], "intent": {"entity_performance": [{"entity_id": entity_id, "emotional_intent": "angry"}]}}
+    asset = {"id": asset_id, "kind": "video", "uri": "scenelock://assets/test.mp4"}
+    low = build_observed_state(shot, asset, [{"timestamp_seconds": 1.0, "entities": [{"entity_id": entity_id, "present": True, "confidence": 0.4, "attributes": {"observed_facial_expression": "smiling"}}], "unregistered_entities": []}], "vision-test-1.1")
+    assert low["observed_state"]["entity_observations"][0]["attributes"]["performance_consistency_match"] is None
+    high = build_observed_state(shot, asset, [{"timestamp_seconds": 1.0, "entities": [{"entity_id": entity_id, "present": True, "confidence": 0.9, "attributes": {"observed_facial_expression": "smiling"}}], "unregistered_entities": []}], "vision-test-1.1")
+    assert high["observed_state"]["entity_observations"][0]["attributes"]["performance_consistency_match"] is False
+
+
+def test_expression_tie_break_is_deterministic():
+    entity_id, shot_id, asset_id = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    shot = {"id": shot_id, "entity_ids": [entity_id], "intent": {}}
+    asset = {"id": asset_id, "kind": "video", "uri": "scenelock://assets/test.mp4"}
+    frames = [{"timestamp_seconds": t, "entities": [{"entity_id": entity_id, "present": True, "confidence": 0.9, "attributes": {"observed_facial_expression": expression}}], "unregistered_entities": []} for t, expression in [(0.0, "frowning"), (1.0, "smiling")]]
+    result = build_observed_state(shot, asset, frames, "vision-test-1.1")
+    assert result["observed_state"]["entity_observations"][0]["attributes"]["observed_facial_expression"] == "frowning"
