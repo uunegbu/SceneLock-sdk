@@ -1,34 +1,71 @@
 # SceneLock for Adobe Premiere Pro (UXP)
 
-This is the first functional UXP panel integration for SceneLock. It targets Premiere Pro 26.2+ because it uses the OpenTimelineIO sequence export API introduced in that release.
+The SceneLock UXP panel imports approved local media, creates a Premiere sequence, assembles a multi-shot timeline from a SceneLock manifest, and exports an editable OpenTimelineIO file.
 
-## Implemented panel actions
+## Implemented actions
 
-1. Import selected local media files or recursively import supported media from a selected SceneLock assets folder (for example, the project's .scenelock/assets directory) into the active Premiere project.
-2. Create a sequence from the first imported media item.
-3. Place the first imported clip at a chosen start time and video track using Premiere's undoable sequence-editor transaction.
-4. Export the active sequence as OpenTimelineIO (.otio).
+1. Import selected local media or recursively import media from a SceneLock assets folder.
+2. Create a sequence from the imported media.
+3. Paste a SceneLock timeline manifest and resolve each shot to an imported media filename.
+4. Insert all referenced shots at their requested timeline positions and video/audio tracks in one undoable Premiere transaction.
+5. Manually place the first imported clip when needed.
+6. Export the active sequence as OpenTimelineIO (.otio).
 
-The plugin does not modify source media or the SceneLock project. Timeline changes are explicit user actions and are saved to the active Premiere project.
+All timeline changes require an explicit user action. The panel does not overwrite source media or silently change an existing sequence.
 
-## Install for development
+## Manifest format
 
-1. Install Premiere Pro 26.2 or later.
-2. Install Adobe UXP Developer Tool.
-3. In UXP Developer Tool, choose Add Plugin, select this folder's manifest.json, then load the plugin into Premiere Pro.
-4. Open a Premiere project and show the SceneLock panel from the Plugins menu.
+Version `1.0`:
 
-## Current boundaries
+```json
+{
+  "schema_version": "1.0",
+  "sequence_name": "Market Scene",
+  "shots": [
+    {
+      "shot_id": "shot-001",
+      "media": "shot-001.mp4",
+      "start_seconds": 0,
+      "video_track": 0,
+      "audio_track": 0
+    },
+    {
+      "shot_id": "shot-002",
+      "media": "shot-002.mp4",
+      "start_seconds": 8.5,
+      "video_track": 0,
+      "audio_track": 0
+    }
+  ]
+}
+```
 
-- The initial panel imports local media selected by the user. It does not yet authenticate to a hosted SceneLock service or download cloud assets.
-- Sequence creation uses the first imported clip as the sequence reference. Sequence presets and frame-rate selection are future enhancements.
-- Clip placement currently inserts the first imported clip at the requested start time and video track. It does not yet parse a full SceneLock edit decision list.
-- Timeline export uses Premiere's OpenTimelineIO exporter. It exports the active sequence, not a SceneLock project bundle.
-- Adobe host APIs require in-application testing. CI can validate the manifest and JavaScript syntax but cannot simulate Premiere's timeline engine.
+- `shot_id` must be unique.
+- `media` is matched case-insensitively by filename against imported Premiere project items. Use unique filenames.
+- `start_seconds` is a non-negative timeline position.
+- `video_track` and `audio_track` are zero-based track indexes and default to zero.
+- Shots are inserted in ascending start-time order. Requested overlaps are retained; review them in Premiere before delivery.
 
-## Adobe API references
+## Development install
 
-- https://developer.adobe.com/premiere/uxp/ppro-reference/classes/project
-- https://developer.adobe.com/premiere/uxp/ppro-reference/classes/sequenceeditor
-- https://developer.adobe.com/premiere/uxp/ppro-reference/classes/ticktime
-- https://developer.adobe.com/premiere/uxp/ppro-reference/classes/projectconverter
+1. Install Premiere Pro 26.2 or later and Adobe UXP Developer Tool.
+2. Enable Premiere developer mode.
+3. In UXP Developer Tool, select **Add Plugin** and choose this folder's `manifest.json`.
+4. Load the plugin, open a Premiere project, and show SceneLock from the Plugins menu.
+
+## Known boundaries
+
+- This version imports local files only. Hosted SceneLock authentication and cloud asset download are not included.
+- The timeline manifest is pasted into the panel. Direct project-bundle import and richer metadata round-trip remain future work.
+- The current manifest supports file-level clip placement, not source in/out trims, transitions, keyframes, nested sequences, multicam edits, or advanced audio mixing.
+- Sequence settings are derived from imported media. Confirm frame rate, resolution, and audio configuration in Premiere.
+- OpenTimelineIO export exports the active sequence, not a full SceneLock project archive.
+- Adobe host APIs require an in-Premiere smoke test. CI checks manifest structure and JavaScript syntax but cannot emulate Premiere's timeline engine.
+
+## Adobe references
+
+- [Premiere UXP overview](https://developer.adobe.com/premiere/uxp/ppro-reference/)
+- [Project API](https://developer.adobe.com/premiere/uxp/ppro-reference/classes/project)
+- [SequenceEditor API](https://developer.adobe.com/premiere/uxp/ppro-reference/classes/sequenceeditor)
+- [TickTime API](https://developer.adobe.com/premiere/uxp/ppro-reference/classes/ticktime)
+- [ProjectConverter API](https://developer.adobe.com/premiere/uxp/ppro-reference/classes/projectconverter)
