@@ -1,6 +1,6 @@
 /** Portable SceneLock project bundle export and import. */
 import { createHash, randomUUID } from "node:crypto";
-import { copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { ContinuityPipeline } from "./continuity.js";
 import { validateContract } from "./index.js";
@@ -88,6 +88,9 @@ export async function exportProjectBundle(
       world_states: await project.listWorldStates(),
       prompt_compilations: await project.listPromptCompilations(),
       continuity_reports: await pipeline.listReports(),
+      state_transitions: await project.listStateTransitions(),
+      continuity_baselines: await pipeline.listBaselines(),
+      observed_states: await pipeline.listObservedStates(),
       asset_manifest: assetManifest
     };
     validateContract("ProjectBundle", bundle);
@@ -130,19 +133,26 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
       ["shots", "shots", "ShotRequest"],
       ["world_states", "world-states", "WorldState"],
       ["prompt_compilations", "prompt-compilations", "PromptCompilation"],
-      ["continuity_reports", "continuity/reports", "ContinuityReport"]
+      ["continuity_reports", "continuity/reports", "ContinuityReport"],
+      ["state_transitions", "state-transitions", "StateTransition"],
+      ["continuity_baselines", "continuity/baselines", "SceneContinuityBaseline"],
+      ["observed_states", "observed-states", "ObservedState"]
     ];
     for (const [field, directory, contract] of collections) {
       for (const record of (payload[field] ?? []) as Json[]) {
         validateContract(contract as any, record);
-        if (field === "entities" && record.project_id !== projectId) {
-          throw new ProjectDataError("Bundle contains an entity from another project");
+        if (["entities", "state_transitions", "continuity_baselines"].includes(field) && record.project_id !== projectId) {
+          throw new ProjectDataError("Bundle contains a record from another project: " + field);
         }
-        const id = String(record.id ?? record.scene_id ?? "");
+        const id = String(field === "continuity_baselines" ? record.scene_id : (record.id ?? record.scene_id ?? ""));
         if (!id || id !== basename(id)) throw new ProjectDataError("Invalid record identity in " + field);
         await writeObject(join(root, directory, id + ".json"), record);
       }
     }
+
+    for (const record of (payload.state_transitions ?? []) as Json[]) validateContract("StateTransition", record);
+    for (const record of (payload.continuity_baselines ?? []) as Json[]) validateContract("SceneContinuityBaseline", record);
+    for (const record of (payload.observed_states ?? []) as Json[]) validateContract("ObservedState", record);
 
     const importedAssets: Json[] = [];
     for (const entry of payload.asset_manifest as Json[]) {
@@ -151,6 +161,8 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
       const filename = assetFilename(String(asset.uri));
       const source = join(bundlePath, "assets", filename);
       if (!(await exists(source))) throw new ProjectDataError("Bundle is missing included asset: " + filename);
+      const sourceInfo = await lstat(source);
+      if (!sourceInfo.isFile() || sourceInfo.isSymbolicLink()) throw new ProjectDataError("Included asset must be a regular file: " + filename);
       const bytes = await readFile(source);
       if (asset.sha256 && createHash("sha256").update(bytes).digest("hex") !== asset.sha256) {
         throw new ProjectDataError("Asset checksum mismatch: " + filename);
