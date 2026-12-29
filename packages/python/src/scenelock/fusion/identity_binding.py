@@ -328,7 +328,7 @@ class IdentityGallery:
     def close(self) -> None:
         self._db.close()
 
-    def __enter__(self) -> IdentityGallery:
+    def __enter__(self) -> IdentityGallery:  # noqa: PYI034
         return self
 
     def __exit__(self, *_args: object) -> None:
