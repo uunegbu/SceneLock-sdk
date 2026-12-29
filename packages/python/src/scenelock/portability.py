@@ -173,7 +173,6 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
             ("continuity_baselines", Path("continuity") / "baselines"),
             ("observed_states", Path("observed-states")),
         )
-        seen_records: dict[str, set[str]] = {}
         for field, directory in collections:
             target_dir = root / directory
             target_dir.mkdir(parents=True, exist_ok=True)
