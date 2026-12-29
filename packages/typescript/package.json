@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Local-first TypeScript SDK for SceneLock projects, continuity workflows, media and provider adapters.",
+  "description": "TypeScript SDK, provider adapters and shared contracts for SceneLock.",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
