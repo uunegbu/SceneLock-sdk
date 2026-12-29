@@ -30,7 +30,7 @@ class JitterBuffer(Generic[T]):
 
     async def put(self, packet: T) -> bool:
         async with self._condition:
-            if packet.pts_ns <= self._watermark_ns:
+            if packet.pts_ns < self._watermark_ns:
                 self.dropped_late += 1
                 return False
             if len(self._heap) >= self.max_items:
