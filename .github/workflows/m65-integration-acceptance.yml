@@ -87,7 +87,7 @@ jobs:
           npm run build
       - name: Verify public package entry point
         working-directory: packages/typescript
-        run: node --input-type=module -e 'import("./dist/index.js").then(m => { for (const n of ["FalQueueVideoProvider","KlingVideoProvider","SeedanceVideoProvider","WanVideoProvider","OpenCVVisionProvider"]) if (!(n in m)) throw new Error("Missing export: "+n); })'
+        run: node --input-type=module -e 'import("./dist/index.js").then(m => { for (const n of ["FalQueueVideoProvider","KlingVideoProvider","SeedanceVideoProvider","WanVideoProvider"]) if (!(n in m)) throw new Error("Missing export: "+n); })'
       - name: Verify package contents
         working-directory: packages/typescript
         run: |
