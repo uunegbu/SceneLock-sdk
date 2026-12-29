@@ -103,7 +103,7 @@ def test_dwell_accumulates_and_resets_on_target_change():
 def test_dwell_tolerates_short_invalid_gap_but_not_long_gap():
     dwell = DwellTracker(interruption_tolerance_ms=150)
     dwell.update("p", "a", 0, True)
-    assert dwell.update("p", None, 0.1, False) == 0
+    assert dwell.update("p", None, 0.1, False) == pytest.approx(100)
     assert dwell.update("p", "a", 0.2, True) == pytest.approx(200)
     dwell.update("p", None, 0.25, False)
     assert dwell.update("p", "a", 0.5, True) == 0
