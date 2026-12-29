@@ -225,7 +225,16 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     await restoredPipeline.listObservedStates();
     await restoredPipeline.listReports();
     await new MediaLibrary(staging).listAssets();
-    if (await exists(destinationPath)) await rm(destinationPath, { recursive: true, force: true });
+    if (await exists(destinationPath)) {
+      const destinationInfo = await lstat(destinationPath);
+      if (!destinationInfo.isDirectory() || destinationInfo.isSymbolicLink()) {
+        throw new ProjectDataError("Import destination changed during import: " + destinationPath);
+      }
+      if ((await readdir(destinationPath)).length > 0) {
+        throw new ProjectDataError("Import destination changed during import: " + destinationPath);
+      }
+      await rm(destinationPath, { recursive: true, force: true });
+    }
     await rename(staging, destinationPath);
     return openProject(destinationPath);
   } catch (error) {
