@@ -95,3 +95,18 @@ def test_import_rejects_unsafe_asset_path_and_non_empty_destination(tmp_path: Pa
     (existing / "keep.txt").write_text("keep", encoding="utf-8")
     with pytest.raises(ProjectDataError, match="not empty"):
         import_project_bundle(bundle, existing)
+
+
+def test_import_rejects_duplicate_record_identity(tmp_path: Path):
+    import pytest
+    from scenelock import ProjectDataError
+
+    project = create_project(tmp_path / "source", "Duplicate test")
+    bundle = export_project_bundle(project, tmp_path / "bundle")
+    manifest_path = bundle / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["world_states"].append(manifest["world_states"][0])
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    with pytest.raises(ProjectDataError, match="Duplicate record identity"):
+        import_project_bundle(bundle, tmp_path / "restored")
