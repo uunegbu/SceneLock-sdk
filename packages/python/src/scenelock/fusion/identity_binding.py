@@ -46,6 +46,10 @@ class IdentityMatch:
         if isinstance(self.pts_ns, bool) or not isinstance(self.pts_ns, int) or self.pts_ns < 0:
             raise ValueError("pts_ns must be a non-negative integer")
         _unit(self.confidence, "confidence")
+        if self.entity_id is not None:
+            UUID(self.entity_id)
+        if self.candidate_entity_id is not None:
+            UUID(self.candidate_entity_id)
         if self.second_best_confidence is not None:
             _unit(self.second_best_confidence, "second_best_confidence")
         if self.status == IdentityStatus.CONFIRMED:
@@ -82,6 +86,8 @@ def _unit(value: float, name: str) -> float:
 def _embedding(values: Sequence[float]) -> tuple[float, ...]:
     if isinstance(values, (str, bytes)) or not values:
         raise ValueError("embedding must be a non-empty numeric sequence")
+    if any(isinstance(value, bool) for value in values):
+        raise ValueError("embedding values must be numeric, not boolean")
     result = tuple(float(value) for value in values)
     if not all(math.isfinite(value) for value in result):
         raise ValueError("embedding values must be finite")
@@ -126,6 +132,8 @@ class IdentityGallery:
         self.match_threshold = float(match_threshold)
         self.ambiguity_margin = float(ambiguity_margin)
         self._clock_ns = clock_ns
+        if storage_path is not None:
+            Path(storage_path).parent.mkdir(parents=True, exist_ok=True)
         self._db = sqlite3.connect(str(storage_path) if storage_path is not None else ":memory:")
         self._db.execute("PRAGMA foreign_keys = ON")
         self._db.execute("""
@@ -199,6 +207,11 @@ class IdentityGallery:
             (stream_id, track_id),
         ).fetchone()
         if binding:
+            self._db.execute(
+                "UPDATE track_bindings SET updated_at_ns=? WHERE stream_id=? AND track_id=?",
+                (now, stream_id, track_id),
+            )
+            self._db.commit()
             return IdentityMatch(stream_id, track_id, pts_ns, IdentityStatus.CONFIRMED,
                                  1.0, global_person_id=binding[0], entity_id=binding[1],
                                  reason="explicitly_confirmed_binding")
@@ -252,6 +265,11 @@ class IdentityGallery:
         now = self._clock_ns()
         self._prune(now)
         global_id = match.candidate_global_person_id
+        available = self._db.execute(
+            "SELECT 1 FROM identity_embeddings WHERE global_person_id=? LIMIT 1", (global_id,)
+        ).fetchone()
+        if available is None:
+            raise ValueError("candidate gallery identity expired or was removed; run matching again")
         self._db.execute(
             """INSERT INTO track_bindings VALUES (?, ?, ?, ?, ?, ?)
                ON CONFLICT(stream_id, track_id) DO UPDATE SET
