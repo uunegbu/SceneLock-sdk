@@ -5,10 +5,9 @@ import asyncio
 import inspect
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import replace
 
 from .models import MediaPacket, StreamConfig, StreamHealth, StreamStatus
-from .protocols import StreamSourceFactory
+from .protocols import StreamSource, StreamSourceFactory
 
 
 class StreamIngestor:
@@ -41,6 +40,27 @@ class StreamIngestor:
             if inspect.isawaitable(result):
                 await result
 
+    async def _read_source(self, source: StreamSource) -> AsyncIterator[MediaPacket]:
+        """Race each source read against stop so shutdown cannot hang on a quiet socket."""
+        iterator = source.packets().__aiter__()
+        while not self._stop.is_set():
+            read_task = asyncio.create_task(anext(iterator))
+            stop_task = asyncio.create_task(self._stop.wait())
+            done, _ = await asyncio.wait(
+                {read_task, stop_task},
+                return_when=asyncio.FIRST_COMPLETED,
+            )
+            if stop_task in done and self._stop.is_set():
+                read_task.cancel()
+                await asyncio.gather(read_task, return_exceptions=True)
+                break
+            stop_task.cancel()
+            await asyncio.gather(stop_task, return_exceptions=True)
+            try:
+                yield read_task.result()
+            except StopAsyncIteration:
+                break
+
     async def packets(self) -> AsyncIterator[MediaPacket]:
         attempt = 0
         while not self._stop.is_set():
@@ -67,7 +87,7 @@ class StreamIngestor:
                         last_pts_ns=self._last_pts_ns,
                     )
                 )
-                async for packet in source.packets():
+                async for packet in self._read_source(source):
                     if self._stop.is_set():
                         break
                     if packet.stream_id != self.config.stream_id:
@@ -104,13 +124,14 @@ class StreamIngestor:
                 )
                 try:
                     await asyncio.wait_for(self._stop.wait(), timeout=delay)
-                except TimeoutError:
+                except asyncio.TimeoutError:
                     pass
 
         await self._publish(
-            replace(
-                self._health,
-                status=StreamStatus.STOPPED,
+            StreamHealth(
+                self._health.stream_id,
+                StreamStatus.STOPPED,
+                reconnect_attempt=attempt,
                 received_packets=self._received,
                 dropped_packets=self._dropped,
                 last_pts_ns=self._last_pts_ns,
