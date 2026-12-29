@@ -91,6 +91,9 @@ def export_project_bundle(
             if include_assets:
                 source = library.resolve_uri(asset["uri"])
                 filename = _asset_filename(asset["uri"])
+                digest = hashlib.sha256(source.read_bytes()).hexdigest()
+                if asset.get("sha256") and digest != asset["sha256"]:
+                    raise ProjectDataError(f"Project asset checksum mismatch: {filename}")
                 (staging / "assets").mkdir(exist_ok=True)
                 shutil.copy2(source, staging / "assets" / filename)
                 included = True
@@ -143,7 +146,7 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
     staging = destination_path.with_name(f".{destination_path.name}.{uuid.uuid4().hex}.tmp")
     try:
         root = staging / ".scenelock"
-        for name in ("entities", "scenes", "shots", "world-states", "prompt-compilations", "state-transitions", "continuity", "continuity/reports", "continuity/baselines", "observed-states", "assets"):
+        for name in ("entities", "scenes", "shots", "world-states", "prompt-compilations", "state-transitions", "continuity/reports", "continuity/baselines", "observed-states", "assets"):
             (root / name).mkdir(parents=True, exist_ok=True)
 
         project_state = payload["project"]
