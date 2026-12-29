@@ -40,6 +40,13 @@ def test_metadata_only_bundle_marks_assets_external(tmp_path: Path):
     assert manifest["asset_manifest"][0]["included"] is False
     assert not (bundle / "assets").exists()
 
+    restored = import_project_bundle(bundle, tmp_path / "restored")
+    restored_assets = MediaLibrary(restored.path).list_assets()
+    assert restored_assets == MediaLibrary(project.path).list_assets()
+    import pytest
+    with pytest.raises(FileNotFoundError):
+        MediaLibrary(restored.path).resolve_uri(restored_assets[0]["uri"])
+
 
 def test_import_rejects_tampered_included_asset(tmp_path: Path):
     project = create_project(tmp_path / "source", "Tamper test")
