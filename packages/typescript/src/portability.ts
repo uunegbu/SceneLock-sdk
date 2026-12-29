@@ -59,10 +59,7 @@ export async function exportProjectBundle(
   const project = typeof projectOrPath === "string" ? await openProject(projectOrPath) : projectOrPath;
   const destinationPath = resolve(destination);
   const projectRoot = resolve(project.path);
-  if (destinationPath === projectRoot || destinationPath.startsWith(projectRoot + "/")) {
-    throw new ProjectDataError("Bundle destination cannot be inside the source project");
-  }
-  const exportRelative = relative(project.path, destinationPath);
+  const exportRelative = relative(projectRoot, destinationPath);
   if (exportRelative === "" || (!exportRelative.startsWith(".." + sep) && exportRelative !== ".." && !isAbsolute(exportRelative))) {
     throw new ProjectDataError("Bundle destination cannot be inside the source project");
   }
