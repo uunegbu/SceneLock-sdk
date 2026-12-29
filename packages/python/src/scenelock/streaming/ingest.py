@@ -110,7 +110,7 @@ class StreamIngestor:
                     raise ConnectionError("stream ended unexpectedly")
             except asyncio.CancelledError:
                 raise
-            except (ConnectionError, OSError, RuntimeError, TimeoutError) as exc:
+            except (ConnectionError, OSError, RuntimeError, asyncio.TimeoutError) as exc:
                 attempt += 1
                 await self._publish(
                     StreamHealth(
