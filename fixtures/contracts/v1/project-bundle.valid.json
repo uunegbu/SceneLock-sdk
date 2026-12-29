@@ -17,5 +17,8 @@
   "world_states": [],
   "prompt_compilations": [],
   "continuity_reports": [],
-  "asset_manifest": []
+  "asset_manifest": [],
+  "state_transitions": [],
+  "continuity_baselines": [],
+  "observed_states": []
 }
