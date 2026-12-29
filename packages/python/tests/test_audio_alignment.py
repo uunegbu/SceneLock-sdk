@@ -3,7 +3,7 @@ from __future__ import annotations
 import pytest
 
 from scenelock.audio import (
-    AudioBuffer, AudioChunk, AudioPacketIngestor, AudioVideoSpeakerAligner,
+    AudioBuffer, AudioChunk, AudioPacketIngestor, AudioVisualSpeakerAligner,
     AudioVideoSyncMonitor, FaceTrackSample, SessionDiarizer, SileroVADAdapter,
     SpeakerEmbedding, SpeechInterval, TalkNetAdapter, TranscriptWord,
     WavLMAdapter, align_transcript,
@@ -94,7 +94,7 @@ def test_session_diarizer_assigns_temporary_labels_and_resets() -> None:
 
 
 def test_active_speaker_binds_to_upstream_person_id_when_confident() -> None:
-    aligner = AudioVideoSpeakerAligner(TalkNetAdapter(lambda *_args: 0.92))
+    aligner = AudioVisualSpeakerAligner(TalkNetAdapter(lambda *_args: 0.92))
     result = aligner.align(chunk(), interval(), [face("person-42")])
     assert result.person_id == "person-42"
     assert result.track_id == "track-7"
