@@ -58,7 +58,7 @@ Those hosted services belong in a separate private product layer. A customer can
 
 ## BYOK and local-first
 
-You provide the API keys for any external generation provider you use. Keys are supplied through protected environment variables or adapter configuration. They are not stored in ordinary project records or exported in project bundles.
+You provide the API keys for any external generation provider you use. Keys are supplied through protected environment variables or adapter configuration. The built-in adapters do not persist those credential values. Project bundles copy user-authored metadata and prompt text as-is, so keep secrets out of project data.
 
 The SDK does not silently download model weights or upload footage. You provision optional model weights and transport dependencies locally. Your application controls camera access, retention, permissions and any remote asset transfer.
 
