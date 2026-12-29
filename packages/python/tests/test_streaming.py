@@ -88,3 +88,36 @@ def test_stream_config_rejects_invalid_backoff() -> None:
     with pytest.raises(ValueError):
         StreamConfig("cam", "rtsp://camera.invalid", StreamProtocol.RTSP,
                      reconnect_initial_seconds=2, reconnect_max_seconds=1)
+
+
+class BlockingSource:
+    def __init__(self) -> None:
+        self.started = asyncio.Event()
+        self.closed = False
+
+    async def connect(self, config: StreamConfig) -> None:
+        return None
+
+    async def packets(self) -> AsyncIterator[MediaPacket]:
+        self.started.set()
+        await asyncio.Future()
+        if False:
+            yield packet("video", 1)
+
+    async def close(self) -> None:
+        self.closed = True
+
+
+@pytest.mark.asyncio
+async def test_ingestor_stop_interrupts_a_blocked_source_read() -> None:
+    config = StreamConfig("cam-1", "rtsp://camera.invalid/live", StreamProtocol.RTSP)
+    source = BlockingSource()
+    ingestor = StreamIngestor(config, lambda _: source)
+    iterator = ingestor.packets()
+    pending = asyncio.create_task(anext(iterator))
+    await asyncio.wait_for(source.started.wait(), timeout=0.2)
+    ingestor.stop()
+    with pytest.raises(StopAsyncIteration):
+        await asyncio.wait_for(pending, timeout=0.2)
+    assert source.closed
+    assert ingestor.health.status is StreamStatus.STOPPED
