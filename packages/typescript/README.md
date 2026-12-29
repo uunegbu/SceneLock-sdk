@@ -1,24 +1,26 @@
 # SceneLock TypeScript SDK
 
-The TypeScript SDK provides canonical contract validation and local-first project/entity management. It stores project data in a portable directory on the developer's machine. No cloud account, database, or provider credentials are required.
+The TypeScript package provides local project management, shared contract validation, provider adapters, media handling and continuity workflows. It does not require a SceneLock Cloud account.
 
-## Install for development
+## Install from this repository
+
+Requires Node.js 20 or later.
 
 ```bash
 cd packages/typescript
 npm ci
+npm run build
 npm test
-npm run typecheck
-npm audit --audit-level=moderate
 ```
+
+The package name in metadata is `@scenelock/contracts`. Use the local package while working from this repository. Do not assume a public npm release exists until it is announced.
 
 ## Create a project
 
 ```ts
-import { createProject, openProject, listProjects } from "@scenelock/contracts";
+import { createProject, openProject } from "@scenelock/contracts";
 
-const project = await createProject("./my-film", "My Film", "A local SceneLock project");
-
+const project = await createProject("./my-film", "My Film", "A local production workspace");
 const character = await project.createEntity({
   name: "Mara",
   entity_type: "character",
@@ -31,53 +33,41 @@ const character = await project.createEntity({
   metadata: {}
 });
 
-await project.updateEntity(String(character.id), { name: "Mara Okafor" });
-
 const reopened = await openProject("./my-film");
-console.log((await reopened.listEntities()).map((entity) => entity.name));
-const projects = await listProjects(".");
-console.log(await Promise.all(projects.map(async (item) => (await item.getProject()).name)));
+console.log(await reopened.listEntities());
 ```
 
-## On-disk layout
-
-```text
-my-film/
-  .scenelock/
-    project.json
-    entities/
-      <entity-uuid>.json
-    world-states/
-      <world-state-uuid>.json
-```
-
-JSON files use the M1 canonical v1 contracts. Writes use temporary files followed by atomic rename. Manifest-changing operations use an exclusive lock file with a bounded wait. A stale lock is never silently removed.
-
-See [M2 project and entity management](../../docs/development/m2-project-entity-management.md) for scope and invariants.
-
-## Provider adapters and media
-
-`ProviderRegistry` registers application-supplied `GenerationProvider` adapters. The SDK does not ship live provider API integrations or store credentials. `MediaLibrary` imports local assets into a project and deduplicates them by SHA-256:
+## Local media
 
 ```ts
 import { MediaLibrary } from "@scenelock/contracts";
+
 const media = new MediaLibrary("./my-film");
 const asset = await media.importFile("./references/market.png");
 console.log(asset.uri, await media.resolveUri(asset.uri));
 ```
 
-See [M5 provider and media interfaces](../../docs/development/m5-provider-media-interfaces.md). Adobe Premiere Pro is planned as a separate UXP editorial integration.
-## Continuity pipeline (M6)
-
-Create an immutable scene baseline from an approved establishing shot, then record normalized observations and evaluate later shots:
+## Project portability
 
 ```ts
-import { ContinuityPipeline, openProject } from "@scenelock/contracts";
-const project = await openProject("./my-film");
-const pipeline = new ContinuityPipeline(project);
-const baseline = await pipeline.createBaseline(sceneId, establishingShotId, interactionState, "director");
-const observed = await pipeline.recordObservedState(observedState);
-const report = await pipeline.evaluate(shotId, observed.id);
+import { exportProjectBundle, importProjectBundle } from "@scenelock/contracts";
+
+const bundle = await exportProjectBundle(project, "./exports/my-film.scenelock");
+const restored = await importProjectBundle(bundle, "./restored/my-film");
 ```
 
-A caller-supplied `ObservationProvider` can automate observation. M6 does not include a built-in video detector; the observer must supply normalized ObservedState and optional frame evidence. See [M6 implementation requirements and limitations](../../docs/development/m6-continuity-pipeline-requirements.md).
+Assets are included by default and verified using SHA-256. Pass `{ includeAssets: false }` for a metadata-only bundle. See [Project portability](../../docs/project-portability.md).
+
+## Provider adapters and BYOK
+
+The package includes adapters for fal.ai, Kling, BytePlus ModelArk Seedance and Alibaba Cloud Model Studio Wan. You supply your own credentials. Keep secrets in protected environment variables or application configuration, never in project files, logs or bundles.
+
+See [Provider integrations](../../docs/provider-integrations.md).
+
+## Shared contracts
+
+JSON Schema Draft 2020-12 is the wire-format authority. Use `validateContract(name, payload)` to validate a public payload. The TypeScript package shares schemas and fixtures with Python.
+
+## Limitations
+
+The package does not include hosted account management, hosted inference, a BYOK vault, billing, a full video editor or the commercial SceneLock Cloud/Studio applications.
