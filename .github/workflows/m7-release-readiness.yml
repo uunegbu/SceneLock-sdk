@@ -42,7 +42,7 @@ jobs:
       - run: ruff check packages/python/src/scenelock/portability.py packages/python/tests/test_portability.py
       - run: python -m pip wheel packages/python --no-deps --wheel-dir /tmp/scenelock-wheel
       - name: Verify Python wheel contents
-        run: python -c 'import glob,zipfile; z=zipfile.ZipFile(glob.glob("/tmp/scenelock-wheel/*.whl")[0]); n=set(z.namelist()); assert "scenelock/portability.py" in n; assert "scenelock/contracts/v1/shared.schema.json" in n'
+        run: python -c 'import glob,zipfile; z=zipfile.ZipFile(glob.glob("/tmp/scenelock-wheel/*.whl")[0]); n=set(z.namelist()); assert "scenelock/portability.py" in n; assert "scenelock/contracts/v1/shared.schema.json" in n; assert "scenelock/contracts/v1/v2/multimodal-observation.schema.json" in n'
   typescript-sdk:
     name: TypeScript portability, regression and package
     runs-on: ubuntu-latest
@@ -69,7 +69,7 @@ jobs:
         working-directory: packages/typescript
         run: |
           npm pack --dry-run --json > /tmp/scenelock-pack.json
-          node -e 'const p=require("/tmp/scenelock-pack.json")[0]; for (const f of ["dist/portability.js","contracts/v1/shared.schema.json"]) if (!p.files.some(x=>x.path===f)) throw new Error("Missing "+f)'
+          node -e 'const p=require("/tmp/scenelock-pack.json")[0]; for (const f of ["dist/portability.js","contracts/v1/shared.schema.json","contracts/v1/v2/multimodal-observation.schema.json"]) if (!p.files.some(x=>x.path===f)) throw new Error("Missing "+f)'
   documentation:
     name: Documentation and release metadata
     runs-on: ubuntu-latest
@@ -80,7 +80,7 @@ jobs:
           python-version: "3.12"
       - run: python scripts/check_docs_links.py
       - name: Verify release metadata
-        run: python -c 'import json,tomllib,pathlib; p=tomllib.loads(pathlib.Path("packages/python/pyproject.toml").read_text()); t=json.loads(pathlib.Path("packages/typescript/package.json").read_text()); assert p["project"]["version"]==t["version"]; assert all(pathlib.Path(x).is_file() for x in ["LICENSE","SECURITY.md","CONTRIBUTING.md","CODE_OF_CONDUCT.md","docs/index.md","docs/release-readiness.md"])'
+        run: python -c 'import json,tomllib,pathlib; p=tomllib.loads(pathlib.Path("packages/python/pyproject.toml").read_text()); t=json.loads(pathlib.Path("packages/typescript/package.json").read_text()); assert p["project"]["version"]==t["version"]; assert t["private"] is True; assert t["engines"]["node"]==">=20"; assert all(pathlib.Path(x).is_file() for x in ["LICENSE","SECURITY.md","CONTRIBUTING.md","CODE_OF_CONDUCT.md","docs/index.md","docs/release-readiness.md"])'
   m7-acceptance:
     name: M7 release-readiness gate
     runs-on: ubuntu-latest
