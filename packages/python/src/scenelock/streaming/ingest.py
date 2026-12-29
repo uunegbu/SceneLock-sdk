@@ -43,8 +43,15 @@ class StreamIngestor:
     async def _read_source(self, source: StreamSource) -> AsyncIterator[MediaPacket]:
         """Race each source read against stop so shutdown cannot hang on a quiet socket."""
         iterator = source.packets().__aiter__()
+
+        async def read_next() -> MediaPacket | None:
+            try:
+                return await anext(iterator)
+            except StopAsyncIteration:
+                return None
+
         while not self._stop.is_set():
-            read_task = asyncio.create_task(anext(iterator))
+            read_task = asyncio.create_task(read_next())
             stop_task = asyncio.create_task(self._stop.wait())
             done, _ = await asyncio.wait(
                 {read_task, stop_task},
@@ -56,10 +63,10 @@ class StreamIngestor:
                 break
             stop_task.cancel()
             await asyncio.gather(stop_task, return_exceptions=True)
-            try:
-                yield read_task.result()
-            except StopAsyncIteration:
+            packet = read_task.result()
+            if packet is None:
                 break
+            yield packet
 
     async def packets(self) -> AsyncIterator[MediaPacket]:
         attempt = 0
