@@ -1,8 +1,11 @@
 """Bounded asynchronous packet router with overload accounting."""
 from __future__ import annotations
+
 import asyncio
 from dataclasses import dataclass
+
 from .models import MediaPacket
+
 
 @dataclass(frozen=True, slots=True)
 class RouterStats:
@@ -11,8 +14,10 @@ class RouterStats:
     dropped_audio: int
     queue_depth: int
 
+
 class AdaptiveFrameRouter:
     """Drop stale video first; never reset downstream tracking state."""
+
     def __init__(self, *, maxsize: int = 90, video_stride: int = 1) -> None:
         if maxsize < 2 or video_stride < 1:
             raise ValueError("maxsize must be >= 2 and stride >= 1")
