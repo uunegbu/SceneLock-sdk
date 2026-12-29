@@ -15,7 +15,7 @@ class AudioBufferStats:
 
 
 class AudioBuffer:
-    """A bounded reorder buffer. PTS, never wall clock, defines media order."""
+    """A bounded, single-stream reorder buffer ordered by source PTS."""
 
     def __init__(self, *, max_chunks: int = 512, reorder_window_ms: int = 100) -> None:
         if max_chunks < 1 or reorder_window_ms < 0:
@@ -24,10 +24,14 @@ class AudioBuffer:
         self.reorder_window_ns = reorder_window_ms * 1_000_000
         self._chunks: list[AudioChunk] = []
         self._latest_pts = -1
+        self._stream_id: str | None = None
         self.dropped_overflow = 0
         self.dropped_late = 0
 
     def add(self, chunk: AudioChunk) -> bool:
+        if self._stream_id is not None and chunk.stream_id != self._stream_id:
+            raise ValueError("AudioBuffer accepts one stream; reset before changing stream epoch")
+        self._stream_id = chunk.stream_id
         if self._latest_pts >= 0 and chunk.pts_ns < self._latest_pts - self.reorder_window_ns:
             self.dropped_late += 1
             return False
@@ -54,8 +58,10 @@ class AudioBuffer:
         return before - len(self._chunks)
 
     def reset(self) -> None:
+        """Clear buffered audio at a source clock discontinuity/new epoch."""
         self._chunks.clear()
         self._latest_pts = -1
+        self._stream_id = None
 
     @property
     def stats(self) -> AudioBufferStats:
@@ -80,8 +86,10 @@ class AudioVideoSyncMonitor:
         self._offsets: list[int] = []
 
     def observe(self, audio_pts_ns: int, video_pts_ns: int) -> SyncDrift:
-        if min(audio_pts_ns, video_pts_ns) < 0:
-            raise ValueError("PTS values must be non-negative")
+        if (isinstance(audio_pts_ns, bool) or not isinstance(audio_pts_ns, int)
+                or isinstance(video_pts_ns, bool) or not isinstance(video_pts_ns, int)
+                or min(audio_pts_ns, video_pts_ns) < 0):
+            raise ValueError("PTS values must be non-negative integers")
         offset = audio_pts_ns - video_pts_ns
         self._offsets.append(offset)
         self._offsets = self._offsets[-self.history_size:]
