@@ -351,3 +351,25 @@ def test_checked_in_v2_contract_fixtures() -> None:
     validate_multimodal_observation(valid)
     with pytest.raises(TemporalFusionError):
         validate_multimodal_observation(invalid)
+
+
+
+def test_unmatched_speaker_is_preserved_as_unbound_not_misassigned() -> None:
+    untracked_speaker = speaker(track_id="track-missing", person_id="local-person-1")
+    result = MultimodalFusion().fuse(frame(speakers=(untracked_speaker,))).to_dict()
+    assert result["people"][0]["active_speaker"] is None
+    assert result["offscreen_speakers"][0]["reason"] == "track_not_in_frame"
+
+
+def test_event_emitter_reports_unbound_speech_transitions() -> None:
+    emitter = FusionEventEmitter()
+    fusion = MultimodalFusion()
+    unbound = speaker(track_id=None, person_id=None, off_screen=True)
+    first = fusion.fuse(frame(speakers=(unbound,)))
+    assert "speaker.unbound.started" in {
+        event.event_type for event in emitter.emit(first)
+    }
+    second = fusion.fuse(frame(1_033_333_333))
+    assert "speaker.unbound.ended" in {
+        event.event_type for event in emitter.emit(second)
+    }
