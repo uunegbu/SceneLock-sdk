@@ -184,6 +184,9 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     for (const record of (payload.observed_states ?? []) as Json[]) validateContract("ObservedState", record);
 
     const allAssets: Json[] = [];
+    const seenAssetIds = new Set<string>();
+    const seenAssetUris = new Set<string>();
+    const seenAssetFiles = new Set<string>();
     const assetsDirectory = join(bundlePath, "assets");
     if (await exists(assetsDirectory) && (await lstat(assetsDirectory)).isSymbolicLink()) {
       throw new ProjectDataError("Bundle assets directory must not be a symlink");
@@ -193,6 +196,12 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
       allAssets.push(asset);
       if (!entry.included) continue;
       const filename = assetFilename(String(asset.uri));
+      if (seenAssetIds.has(String(asset.id)) || seenAssetUris.has(String(asset.uri)) || seenAssetFiles.has(filename)) {
+        throw new ProjectDataError("Bundle contains duplicate asset identities or paths");
+      }
+      seenAssetIds.add(String(asset.id));
+      seenAssetUris.add(String(asset.uri));
+      seenAssetFiles.add(filename);
       const source = join(bundlePath, "assets", filename);
       if (!(await exists(source))) throw new ProjectDataError("Bundle is missing included asset: " + filename);
       const sourceInfo = await lstat(source);
