@@ -153,7 +153,7 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
             ("shots", "shots"),
             ("world_states", "world-states"),
             ("prompt_compilations", "prompt-compilations"),
-            ("continuity_reports", "continuity" / Path("reports")),
+            ("continuity_reports", Path("continuity") / "reports"),
         )
         for field, directory in collections:
             target_dir = root / directory
