@@ -44,18 +44,6 @@ def _write_json(path: Path, value: Any) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def _records(directory: Path) -> list[dict[str, Any]]:
-    if not directory.exists():
-        return []
-    result = []
-    for path in sorted(directory.glob("*.json")):
-        value = _read_json(path)
-        if not isinstance(value, dict):
-            raise ProjectDataError(f"Expected a JSON object in {path}")
-        result.append(value)
-    return result
-
-
 def _sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
