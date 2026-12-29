@@ -175,6 +175,9 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
                 _write_json(target_dir / f"{filename}.json", record)
 
         imported_assets = []
+        assets_root = bundle_path / "assets"
+        if assets_root.is_symlink():
+            raise ProjectDataError("Bundle assets directory must not be a symlink")
         for entry in payload["asset_manifest"]:
             asset, included = entry["asset"], entry["included"]
             if not included:
@@ -196,6 +199,13 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
         restored.list_entities()
         restored.list_scenes()
         restored.list_shots()
+        restored.list_world_states()
+        restored.list_state_transitions()
+        restored_pipeline = ContinuityPipeline(restored)
+        restored_pipeline.list_baselines()
+        restored_pipeline.list_observed_states()
+        restored_pipeline.list_reports()
+        MediaLibrary(staging).list_assets()
         for report in payload.get("continuity_reports", []):
             validate_contract("ContinuityReport", report)
         for record in payload.get("state_transitions", []):
