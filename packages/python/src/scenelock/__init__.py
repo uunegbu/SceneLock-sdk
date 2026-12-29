@@ -82,7 +82,8 @@ __all__ = [
     "OpenCVVisionProvider", "build_observed_state", "Project", "ProjectAlreadyExistsError",
     "ProjectDataError", "ProjectLockTimeoutError", "ProjectNotFoundError", "ProviderAPIError",
     "ProviderCapabilities", "ProviderRegistry", "SceneLockError", "SeedanceVideoProvider",
-    "create_project", "list_projects", "open_project", "validate_contract", "WanVideoProvider",\n    "export_project_bundle", "import_project_bundle",
+    "create_project", "list_projects", "open_project", "validate_contract", "WanVideoProvider",
+    "export_project_bundle", "import_project_bundle",
     "CalibratedGazePipeline", "CameraCalibration", "DwellTracker", "GazeDataError",
     "GazeEstimator", "GazeObservation", "GazeTarget", "HeadObservation", "L2CSNetAdapter",
     "raycast_targets", "SessionDiarizer", "SileroVADAdapter", "SpeakerAlignment",
@@ -90,4 +91,3 @@ __all__ = [
     "WavLMAdapter", "align_transcript",
 ]
 
-from .project_bundle import export_project_bundle, import_project_bundle
