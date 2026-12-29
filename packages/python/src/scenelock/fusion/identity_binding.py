@@ -149,6 +149,13 @@ class IdentityGallery:
                 updated_at_ns INTEGER NOT NULL
             )
         """)
+        embedding_columns = {
+            row[1] for row in self._db.execute("PRAGMA table_info(identity_embeddings)")
+        }
+        if "approved_by" not in embedding_columns:
+            self._db.execute(
+                "ALTER TABLE identity_embeddings ADD COLUMN approved_by TEXT NOT NULL DEFAULT ''"
+            )
         self._db.execute("""
             CREATE TABLE IF NOT EXISTS track_bindings (
                 stream_id TEXT NOT NULL,
