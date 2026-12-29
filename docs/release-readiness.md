@@ -65,7 +65,7 @@ Before the first stable release:
 1. Complete and review M7 on `develop`.
 2. Confirm Python and TypeScript APIs, schemas and package contents.
 3. Review compatibility and migration policy.
-4. Decide the stable version and registry publishing identities.
+4. Decide the stable version and registry publishing identities. The TypeScript package is marked private during development to prevent accidental publication; change that only as part of the approved release.
 5. Run external validation and record its environment.
 6. Prepare release notes and a tagged build.
 7. Obtain explicit maintainer approval to merge `develop` into `main` and publish.
