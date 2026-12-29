@@ -1,0 +1,201 @@
+"""Portable SceneLock project bundle export and import.
+
+Bundles are directories containing a validated manifest.json and optional
+content-addressed assets. No credentials or runtime caches are exported.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .continuity import ContinuityPipeline
+from .contracts import validate_contract
+from .media import MediaLibrary
+from .project import Project, ProjectDataError, _atomic_write, open_project
+
+BUNDLE_VERSION = "1.0.0"
+_MANIFEST = "manifest.json"
+
+
+def _timestamp() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ProjectDataError(f"Could not read bundle data: {path}") from exc
+
+
+def _write_json(path: Path, value: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def _records(directory: Path) -> list[dict[str, Any]]:
+    if not directory.exists():
+        return []
+    result = []
+    for path in sorted(directory.glob("*.json")):
+        value = _read_json(path)
+        if not isinstance(value, dict):
+            raise ProjectDataError(f"Expected a JSON object in {path}")
+        result.append(value)
+    return result
+
+
+def _asset_filename(uri: str) -> str:
+    prefix = "scenelock://assets/"
+    if not uri.startswith(prefix):
+        raise ProjectDataError(f"Only local SceneLock assets can be bundled: {uri}")
+    name = uri[len(prefix):]
+    if not name or Path(name).name != name or name in {".", ".."}:
+        raise ProjectDataError(f"Invalid SceneLock asset URI: {uri}")
+    return name
+
+
+def export_project_bundle(
+    project: Project | str | Path,
+    destination: str | Path,
+    *,
+    include_assets: bool = True,
+) -> Path:
+    """Export project records and optional local assets to a portable bundle directory.
+
+    The destination must not already exist. The returned path is the bundle directory.
+    """
+    opened = project if isinstance(project, Project) else open_project(project)
+    destination_path = Path(destination).expanduser().resolve()
+    if destination_path.exists():
+        raise ProjectDataError(f"Bundle destination already exists: {destination_path}")
+    destination_path.parent.mkdir(parents=True, exist_ok=True)
+    staging = destination_path.with_name(f".{destination_path.name}.{uuid.uuid4().hex}.tmp")
+    metadata = opened.metadata_path
+    try:
+        staging.mkdir()
+        library = MediaLibrary(opened.path)
+        asset_manifest: list[dict[str, Any]] = []
+        for asset in library.list_assets():
+            included = False
+            if include_assets:
+                source = library.resolve_uri(asset["uri"])
+                filename = _asset_filename(asset["uri"])
+                (staging / "assets").mkdir(exist_ok=True)
+                shutil.copy2(source, staging / "assets" / filename)
+                included = True
+            asset_manifest.append({"asset": asset, "included": included})
+
+        bundle: dict[str, Any] = {
+            "bundle_version": BUNDLE_VERSION,
+            "exported_at": _timestamp(),
+            "project": opened.get_project(),
+            "entities": opened.list_entities(),
+            "scenes": opened.list_scenes(),
+            "shots": opened.list_shots(),
+            "world_states": opened.list_world_states(),
+            "prompt_compilations": opened.list_prompt_compilations(),
+            "continuity_reports": ContinuityPipeline(opened).list_reports(),
+            "asset_manifest": asset_manifest,
+        }
+        validate_contract("ProjectBundle", bundle)
+        _write_json(staging / _MANIFEST, bundle)
+        os.replace(staging, destination_path)
+        return destination_path
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+
+
+def import_project_bundle(bundle: str | Path, destination: str | Path) -> Project:
+    """Restore a bundle into a new local project directory without overwriting data."""
+    bundle_path = Path(bundle).expanduser().resolve()
+    manifest_path = bundle_path / _MANIFEST
+    payload = _read_json(manifest_path)
+    try:
+        validate_contract("ProjectBundle", payload)
+    except (TypeError, ValueError) as exc:
+        raise ProjectDataError(f"Invalid SceneLock ProjectBundle: {exc}") from exc
+    if payload["bundle_version"] != BUNDLE_VERSION:
+        raise ProjectDataError(f"Unsupported bundle version: {payload['bundle_version']}")
+
+    destination_path = Path(destination).expanduser().resolve()
+    if destination_path.exists() and any(destination_path.iterdir()):
+        raise ProjectDataError(f"Import destination is not empty: {destination_path}")
+    destination_path.mkdir(parents=True, exist_ok=True)
+    metadata = destination_path / ".scenelock"
+    if metadata.exists() and any(metadata.iterdir()):
+        raise ProjectDataError(f"Import destination contains existing SceneLock data: {metadata}")
+
+    staging = destination_path.with_name(f".{destination_path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        root = staging / ".scenelock"
+        for name in ("entities", "scenes", "shots", "world-states", "prompt-compilations", "continuity", "reports", "assets"):
+            (root / name).mkdir(parents=True, exist_ok=True)
+
+        project_state = payload["project"]
+        project_id = project_state["id"]
+        _write_json(root / "project.json", project_state)
+        collections = (
+            ("entities", "entities"),
+            ("scenes", "scenes"),
+            ("shots", "shots"),
+            ("world_states", "world-states"),
+            ("prompt_compilations", "prompt-compilations"),
+            ("continuity_reports", "continuity" / Path("reports")),
+        )
+        for field, directory in collections:
+            target_dir = root / directory
+            target_dir.mkdir(parents=True, exist_ok=True)
+            for record in payload.get(field, []):
+                if field == "entities" and record.get("project_id") != project_id:
+                    raise ProjectDataError("Bundle contains an entity from another project")
+                filename = record.get("id") or record.get("scene_id")
+                if not isinstance(filename, str) or Path(filename).name != filename:
+                    raise ProjectDataError(f"Invalid record identity in {field}")
+                _write_json(target_dir / f"{filename}.json", record)
+
+        imported_assets = []
+        for entry in payload["asset_manifest"]:
+            asset, included = entry["asset"], entry["included"]
+            if not included:
+                continue
+            filename = _asset_filename(asset["uri"])
+            source = bundle_path / "assets" / filename
+            if not source.is_file():
+                raise ProjectDataError(f"Bundle is missing included asset: {filename}")
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            if asset.get("sha256") and digest != asset["sha256"]:
+                raise ProjectDataError(f"Asset checksum mismatch: {filename}")
+            shutil.copy2(source, root / "assets" / filename)
+            imported_assets.append(asset)
+        if imported_assets:
+            _write_json(root / "assets" / "index.json", imported_assets)
+
+        # Validate the restored project before making it visible at its final path.
+        restored = open_project(staging)
+        restored.list_entities()
+        restored.list_scenes()
+        restored.list_shots()
+        for report in payload.get("continuity_reports", []):
+            validate_contract("ContinuityReport", report)
+        if destination_path.exists() and any(destination_path.iterdir()):
+            raise ProjectDataError(f"Import destination changed during import: {destination_path}")
+        if destination_path.exists():
+            destination_path.rmdir()
+        os.replace(staging, destination_path)
+        return open_project(destination_path)
+    except Exception:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
