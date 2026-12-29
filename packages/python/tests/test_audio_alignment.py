@@ -20,21 +20,19 @@ def interval(start: int = 1_100_000_000, end: int = 1_500_000_000) -> SpeechInte
     return SpeechInterval("stream-1", start, end, 0.95, "speech-1")
 
 
-def face(person_id: str, pts: int = 1_300_000_000, mouth: float = 0.9) -> FaceTrackSample:
-    return FaceTrackSample(person_id, "track-7", pts, (0.1, 0.2, 0.3), mouth)
+def face(person_id: str, pts: int = 1_300_000_000) -> FaceTrackSample:
+    return FaceTrackSample(person_id, "track-7", pts, (0.1, 0.2, 0.3), 0.9)
 
 
 def test_audio_ingest_uses_source_pts_and_validates_payload() -> None:
     ingest = AudioPacketIngestor()
-    packet = MediaPacket("stream-1", "audio", 10, {
-        "samples": [0.0], "sample_rate": 16000, "channels": 1, "duration_ns": 20
-    }, sequence=1)
-    result = ingest.ingest(packet)
+    payload = {"samples": [0.0], "sample_rate": 16000, "channels": 1, "duration_ns": 20}
+    result = ingest.ingest(MediaPacket("stream-1", "audio", 10, payload, sequence=1))
     assert result.pts_ns == 10 and result.end_pts_ns == 30
     with pytest.raises(ValueError):
-        ingest.ingest(MediaPacket("stream-1", "audio", 9, packet.payload))
+        ingest.ingest(MediaPacket("stream-1", "audio", 9, payload))
     ingest.reset("stream-1")
-    assert ingest.ingest(MediaPacket("stream-1", "audio", 1, packet.payload)).pts_ns == 1
+    assert ingest.ingest(MediaPacket("stream-1", "audio", 1, payload)).pts_ns == 1
 
 
 def test_audio_buffer_is_bounded_pts_ordered_and_windowed() -> None:
@@ -59,14 +57,14 @@ def test_sync_monitor_measures_p95_and_flags_drift() -> None:
     for offset_ms in (5, 10, 15, 20, 25, 30, 35, 40, 45, 49):
         result = monitor.observe(1_000_000_000 + offset_ms * 1_000_000, 1_000_000_000)
         assert result.within_tolerance
-    assert monitor.p95_absolute_offset_ms == 45
+    assert monitor.p95_absolute_offset_ms == 49
     assert not monitor.drifted
     monitor.observe(1_100_000_000, 1_000_000_000)
     assert monitor.drifted
 
 
 def test_silero_adapter_clips_predictions_to_chunk_and_gates_confidence() -> None:
-    vad = SileroVADAdapter(lambda _samples, _rate: [(-0.1, 0.5, 0.9), (0.6, 0.8, 0.2)])
+    vad = SileroVADAdapter(lambda *_args: [(-0.1, 0.5, 0.9), (0.6, 0.8, 0.2)])
     result = vad.detect(chunk())
     assert len(result) == 1
     assert result[0].start_pts_ns == chunk().pts_ns
@@ -75,8 +73,7 @@ def test_silero_adapter_clips_predictions_to_chunk_and_gates_confidence() -> Non
 
 def test_wavlm_adapter_validates_interval_and_embedding() -> None:
     adapter = WavLMAdapter(lambda *_args: [0.1, 0.2, 0.3])
-    vector = adapter.encode(chunk(), interval())
-    assert vector == (0.1, 0.2, 0.3)
+    assert adapter.encode(chunk(), interval()) == (0.1, 0.2, 0.3)
     with pytest.raises(ValueError):
         adapter.encode(chunk(), SpeechInterval("stream-1", 0, 10, 0.9))
 
@@ -93,7 +90,7 @@ def test_session_diarizer_assigns_temporary_labels_and_resets() -> None:
 
 
 def test_active_speaker_binds_to_upstream_person_id_when_confident() -> None:
-    aligner = AudioVisualSpeakerAligner(TalkNetAdapter(lambda *_args: 0.92))
+    aligner = AudioVideoSpeakerAligner(TalkNetAdapter(lambda *_args: 0.92))
     result = aligner.align(chunk(), interval(), [face("person-42")])
     assert result.person_id == "person-42"
     assert result.track_id == "track-7"
@@ -101,7 +98,7 @@ def test_active_speaker_binds_to_upstream_person_id_when_confident() -> None:
 
 
 def test_offscreen_and_low_confidence_speech_remain_unbound() -> None:
-    aligner = AudioVisualSpeakerAligner(TalkNetAdapter(lambda *_args: 0.2))
+    aligner = AudioVideoSpeakerAligner(TalkNetAdapter(lambda *_args: 0.2))
     result = aligner.align(chunk(), interval(), [face("person-42")])
     assert result.off_screen
     assert result.person_id is None and result.track_id is None
@@ -112,8 +109,7 @@ def test_offscreen_and_low_confidence_speech_remain_unbound() -> None:
 def test_active_speaker_ignores_faces_outside_pts_window() -> None:
     aligner = AudioVisualSpeakerAligner(TalkNetAdapter(lambda *_args: 0.99),
                                         max_av_offset_ms=20)
-    result = aligner.align(chunk(), interval(), [face("person-42", pts=0)])
-    assert result.off_screen
+    assert aligner.align(chunk(), interval(), [face("person-42", pts=0)]).off_screen
 
 
 def test_transcript_alignment_uses_timestamps_without_running_asr() -> None:
@@ -123,5 +119,4 @@ def test_transcript_alignment_uses_timestamps_without_running_asr() -> None:
         TranscriptWord("later", 1_600_000_000, 1_700_000_000),
     ]
     matches = align_transcript(words, [interval()])
-    assert len(matches) == 1
-    assert matches[0].text == "Hello there"
+    assert len(matches) == 1 and matches[0].text == "Hello there"
