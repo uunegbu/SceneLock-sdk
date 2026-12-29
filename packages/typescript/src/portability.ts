@@ -1,5 +1,6 @@
 /** Portable SceneLock project bundle export and import. */
 import { createHash, randomUUID } from "node:crypto";
+import { createReadStream } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, resolve } from "node:path";
 import { ContinuityPipeline } from "./continuity.js";
@@ -10,6 +11,12 @@ import { LocalProject, openProject, ProjectDataError } from "./project.js";
 type Json = Record<string, any>;
 const BUNDLE_VERSION = "1.0.0";
 const MANIFEST = "manifest.json";
+
+async function sha256File(path: string): Promise<string> {
+  const digest = createHash("sha256");
+  for await (const chunk of createReadStream(path)) digest.update(chunk);
+  return digest.digest("hex");
+}
 
 async function exists(path: string): Promise<boolean> {
   try { await stat(path); return true; }
@@ -70,8 +77,7 @@ export async function exportProjectBundle(
       if (includeAssets) {
         const source = await library.resolveUri(asset.uri);
         const filename = assetFilename(asset.uri);
-        const bytes = await readFile(source);
-        if (asset.sha256 && createHash("sha256").update(bytes).digest("hex") !== asset.sha256) {
+        if (asset.sha256 && await sha256File(source) !== asset.sha256) {
           throw new ProjectDataError("Project asset checksum mismatch: " + filename);
         }
         await mkdir(join(staging, "assets"), { recursive: true });
@@ -171,8 +177,7 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
       if (!(await exists(source))) throw new ProjectDataError("Bundle is missing included asset: " + filename);
       const sourceInfo = await lstat(source);
       if (!sourceInfo.isFile() || sourceInfo.isSymbolicLink()) throw new ProjectDataError("Included asset must be a regular file: " + filename);
-      const bytes = await readFile(source);
-      if (asset.sha256 && createHash("sha256").update(bytes).digest("hex") !== asset.sha256) {
+      if (asset.sha256 && await sha256File(source) !== asset.sha256) {
         throw new ProjectDataError("Asset checksum mismatch: " + filename);
       }
       await copyFile(source, join(root, "assets", filename));
