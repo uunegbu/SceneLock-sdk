@@ -21,7 +21,7 @@ class StreamStatus(str, Enum):
 @dataclass(frozen=True, slots=True)
 class StreamConfig:
     stream_id: str
-    uri: str
+    uri: str = field(repr=False)
     protocol: StreamProtocol
     reconnect_initial_seconds: float = 0.5
     reconnect_max_seconds: float = 15.0
