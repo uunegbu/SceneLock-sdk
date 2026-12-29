@@ -26,6 +26,12 @@ dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.5"]
 vision = ["opencv-python-headless>=4.10"]
 vision-yolo = ["ultralytics>=8.3,<9"]
 
+[tool.ruff.lint]
+extend-select = ["UP017"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["scenelock"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/scenelock"]
 
