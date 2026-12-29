@@ -54,6 +54,9 @@ class FusionEventEmitter:
         events: list[FusionEvent] = []
         offscreen_previous = self._offscreen_active.setdefault(observation.stream_id, {})
         if observation.scene_cut:
+            for speaker in offscreen_previous.values():
+                events.append(FusionEvent("speaker.unbound.ended", observation.stream_id,
+                                          observation.pts_ns, None, {**speaker, "reason": "scene_cut"}))
             offscreen_previous.clear()
             for track_id in sorted(previous):
                 if previous[track_id].get("active_speaker") is not None:
