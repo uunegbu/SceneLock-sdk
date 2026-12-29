@@ -48,6 +48,7 @@ def test_tracker_marks_lost_then_expires_by_pts_not_frame_count() -> None:
     lost = tracker.update([], 200_000_000)
     assert lost[0].lifecycle == TrackLifecycle.LOST
     assert lost[0].missed_frames == 1
+    assert lost[0].age == 2
     expired = tracker.update([], 600_000_001)
     assert expired == []
 
