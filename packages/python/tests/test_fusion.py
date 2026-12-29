@@ -303,3 +303,25 @@ def test_event_emitter_graces_missing_frames_from_adaptive_frame_drops() -> None
     assert "person.left" not in {event.event_type for event in emitter.emit(empty_one)}
     empty_two = fusion.fuse(MultimodalFrameInput("camera-1", 1_066_666_666, ()))
     assert "person.left" in {event.event_type for event in emitter.emit(empty_two)}
+
+
+
+def test_gallery_applies_configurable_confidence_decay() -> None:
+    now = [0]
+    gallery = IdentityGallery(
+        ttl_seconds=100,
+        match_threshold=0.4,
+        decay_half_life_seconds=10,
+        clock_ns=lambda: now[0],
+    )
+    gallery.enroll("global-1", (1.0, 0.0), approved_by="reviewer")
+    at_start = gallery.match("cam", "t1", 1, (1.0, 0.0))
+    assert at_start.status == IdentityStatus.CANDIDATE
+    now[0] = 10_000_000_000
+    at_half_life = gallery.match("cam", "t2", 2, (1.0, 0.0))
+    assert at_half_life.status == IdentityStatus.CANDIDATE
+    assert at_half_life.confidence == pytest.approx(0.5)
+    now[0] = 20_000_000_000
+    after_two_half_lives = gallery.match("cam", "t3", 3, (1.0, 0.0))
+    assert after_two_half_lives.status == IdentityStatus.UNKNOWN
+    gallery.close()
