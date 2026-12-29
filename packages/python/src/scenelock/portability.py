@@ -56,6 +56,14 @@ def _records(directory: Path) -> list[dict[str, Any]]:
     return result
 
 
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def _asset_filename(uri: str) -> str:
     prefix = "scenelock://assets/"
     if not uri.startswith(prefix):
@@ -91,7 +99,7 @@ def export_project_bundle(
             if include_assets:
                 source = library.resolve_uri(asset["uri"])
                 filename = _asset_filename(asset["uri"])
-                digest = hashlib.sha256(source.read_bytes()).hexdigest()
+                digest = _sha256_file(source)
                 if asset.get("sha256") and digest != asset["sha256"]:
                     raise ProjectDataError(f"Project asset checksum mismatch: {filename}")
                 (staging / "assets").mkdir(exist_ok=True)
