@@ -14,7 +14,7 @@ All notable SceneLock SDK changes are recorded here.
 ### Security and portability
 - Import rejects unsafe asset names, symlinks, duplicate record identities and checksum mismatches.
 - Metadata-only imports retain asset references so media can be relinked later.
-- Project bundles never include provider API keys or camera credentials.
+- Provider API keys and camera credentials remain outside SDK-managed project records; free-form metadata is preserved as supplied and must not contain secrets.
 
 ## 0.1.0
 
