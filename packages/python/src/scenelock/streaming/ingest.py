@@ -50,23 +50,25 @@ class StreamIngestor:
             except StopAsyncIteration:
                 return None
 
-        while not self._stop.is_set():
-            read_task = asyncio.create_task(read_next())
-            stop_task = asyncio.create_task(self._stop.wait())
-            done, _ = await asyncio.wait(
-                {read_task, stop_task},
-                return_when=asyncio.FIRST_COMPLETED,
-            )
-            if stop_task in done and self._stop.is_set():
-                read_task.cancel()
-                await asyncio.gather(read_task, return_exceptions=True)
-                break
+        stop_task = asyncio.create_task(self._stop.wait())
+        try:
+            while not self._stop.is_set():
+                read_task = asyncio.create_task(read_next())
+                done, _ = await asyncio.wait(
+                    {read_task, stop_task},
+                    return_when=asyncio.FIRST_COMPLETED,
+                )
+                if stop_task in done and self._stop.is_set():
+                    read_task.cancel()
+                    await asyncio.gather(read_task, return_exceptions=True)
+                    break
+                packet = read_task.result()
+                if packet is None:
+                    break
+                yield packet
+        finally:
             stop_task.cancel()
             await asyncio.gather(stop_task, return_exceptions=True)
-            packet = read_task.result()
-            if packet is None:
-                break
-            yield packet
 
     async def packets(self) -> AsyncIterator[MediaPacket]:
         attempt = 0
