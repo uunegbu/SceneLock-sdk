@@ -87,18 +87,28 @@ def export_project_bundle(
         staging.mkdir()
         library = MediaLibrary(opened.path)
         asset_manifest: list[dict[str, Any]] = []
+        seen_asset_ids: set[str] = set()
+        seen_asset_uris: set[str] = set()
+        seen_asset_files: set[str] = set()
         for asset in library.list_assets():
+            filename = _asset_filename(asset["uri"])
+            if asset["id"] in seen_asset_ids or asset["uri"] in seen_asset_uris or filename in seen_asset_files:
+                raise ProjectDataError("Project contains duplicate asset identities or paths")
+            seen_asset_ids.add(asset["id"])
+            seen_asset_uris.add(asset["uri"])
+            seen_asset_files.add(filename)
+            asset_record = dict(asset)
             included = False
             if include_assets:
                 source = library.resolve_uri(asset["uri"])
-                filename = _asset_filename(asset["uri"])
                 digest = _sha256_file(source)
                 if asset.get("sha256") and digest != asset["sha256"]:
                     raise ProjectDataError(f"Project asset checksum mismatch: {filename}")
+                asset_record["sha256"] = digest
                 (staging / "assets").mkdir(exist_ok=True)
                 shutil.copy2(source, staging / "assets" / filename)
                 included = True
-            asset_manifest.append({"asset": asset, "included": included})
+            asset_manifest.append({"asset": asset_record, "included": included})
 
         bundle: dict[str, Any] = {
             "bundle_version": BUNDLE_VERSION,
