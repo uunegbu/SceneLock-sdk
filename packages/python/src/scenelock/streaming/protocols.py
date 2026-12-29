@@ -6,6 +6,7 @@ from typing import Protocol, runtime_checkable
 
 from .models import MediaPacket, StreamConfig
 
+
 @runtime_checkable
 class StreamSource(Protocol):
     async def connect(self, config: StreamConfig) -> None: ...
