@@ -50,7 +50,7 @@ jobs:
         run: pytest -q
       - name: Lint provider, vision, continuity and streaming code
         working-directory: packages/python
-        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/streaming src/scenelock/tracking.py src/scenelock/motion_tracking.py tests/test_tracking.py tests/test_motion_tracking.py tests/test_video_adapters.py tests/test_vision_model.py tests/test_streaming.py
+        run: ruff check src/scenelock/adapters src/scenelock/vision.py src/scenelock/continuity.py src/scenelock/streaming src/scenelock/tracking.py src/scenelock/motion_tracking.py src/scenelock/gaze.py tests/test_gaze.py tests/test_tracking.py tests/test_motion_tracking.py tests/test_video_adapters.py tests/test_vision_model.py tests/test_streaming.py
       - name: Run streaming regression tests
         working-directory: packages/python
         run: pytest -q tests/test_streaming.py
