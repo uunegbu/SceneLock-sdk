@@ -57,7 +57,10 @@ def _asset_filename(uri: str) -> str:
     if not uri.startswith(prefix):
         raise ProjectDataError(f"Only local SceneLock assets can be bundled: {uri}")
     name = uri[len(prefix):]
-    if not name or Path(name).name != name or name in {".", ".."}:
+    if (
+        not name or name in {".", ".."} or "/" in name or "\\" in name
+        or "\x00" in name
+    ):
         raise ProjectDataError(f"Invalid SceneLock asset URI: {uri}")
     return name
 
@@ -74,6 +77,8 @@ def export_project_bundle(
     """
     opened = project if isinstance(project, Project) else open_project(project)
     destination_path = Path(destination).expanduser().resolve()
+    if opened.path == destination_path or opened.path in destination_path.parents:
+        raise ProjectDataError("Bundle destination cannot be inside the source project")
     if destination_path.exists():
         raise ProjectDataError(f"Bundle destination already exists: {destination_path}")
     destination_path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,7 +127,11 @@ def export_project_bundle(
 def import_project_bundle(bundle: str | Path, destination: str | Path) -> Project:
     """Restore a bundle into a new local project directory without overwriting data."""
     bundle_path = Path(bundle).expanduser().resolve()
+    if bundle_path.is_symlink() or not bundle_path.is_dir():
+        raise ProjectDataError("Bundle path must be a regular directory")
     manifest_path = bundle_path / _MANIFEST
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise ProjectDataError("Bundle manifest must be a regular file")
     payload = _read_json(manifest_path)
     try:
         validate_contract("ProjectBundle", payload)
@@ -132,12 +141,11 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
         raise ProjectDataError(f"Unsupported bundle version: {payload['bundle_version']}")
 
     destination_path = Path(destination).expanduser().resolve()
-    if destination_path.exists() and any(destination_path.iterdir()):
+    if destination_path == bundle_path or bundle_path in destination_path.parents:
+        raise ProjectDataError("Import destination cannot be inside the bundle")
+    if destination_path.exists() and (not destination_path.is_dir() or any(destination_path.iterdir())):
         raise ProjectDataError(f"Import destination is not empty: {destination_path}")
-    destination_path.mkdir(parents=True, exist_ok=True)
-    metadata = destination_path / ".scenelock"
-    if metadata.exists() and any(metadata.iterdir()):
-        raise ProjectDataError(f"Import destination contains existing SceneLock data: {metadata}")
+    destination_path.parent.mkdir(parents=True, exist_ok=True)
 
     staging = destination_path.with_name(f".{destination_path.name}.{uuid.uuid4().hex}.tmp")
     try:
@@ -170,25 +178,25 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
                     raise ProjectDataError(f"Invalid record identity in {field}")
                 _write_json(target_dir / f"{filename}.json", record)
 
-        imported_assets = []
+        all_assets = []
         assets_root = bundle_path / "assets"
         if assets_root.is_symlink():
             raise ProjectDataError("Bundle assets directory must not be a symlink")
         for entry in payload["asset_manifest"]:
             asset, included = entry["asset"], entry["included"]
+            filename = _asset_filename(asset["uri"])
+            all_assets.append(asset)
             if not included:
                 continue
-            filename = _asset_filename(asset["uri"])
-            source = bundle_path / "assets" / filename
-            if source.is_symlink() or not source.is_file() or source.resolve().parent != (bundle_path / "assets").resolve():
+            source = assets_root / filename
+            if source.is_symlink() or not source.is_file() or source.resolve().parent != assets_root.resolve():
                 raise ProjectDataError(f"Included asset must be a regular file: {filename}")
-            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            digest = _sha256_file(source)
             if asset.get("sha256") and digest != asset["sha256"]:
                 raise ProjectDataError(f"Asset checksum mismatch: {filename}")
             shutil.copy2(source, root / "assets" / filename)
-            imported_assets.append(asset)
-        if imported_assets:
-            _write_json(root / "assets" / "index.json", imported_assets)
+        if all_assets:
+            _write_json(root / "assets" / "index.json", all_assets)
 
         # Validate the restored project before making it visible at its final path.
         restored = open_project(staging)
@@ -197,6 +205,7 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
         restored.list_shots()
         restored.list_world_states()
         restored.list_state_transitions()
+        restored.list_prompt_compilations()
         restored_pipeline = ContinuityPipeline(restored)
         restored_pipeline.list_baselines()
         restored_pipeline.list_observed_states()
@@ -210,9 +219,9 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
             validate_contract("SceneContinuityBaseline", record)
         for record in payload.get("observed_states", []):
             validate_contract("ObservedState", record)
-        if destination_path.exists() and any(destination_path.iterdir()):
-            raise ProjectDataError(f"Import destination changed during import: {destination_path}")
         if destination_path.exists():
+            if not destination_path.is_dir() or any(destination_path.iterdir()):
+                raise ProjectDataError(f"Import destination changed during import: {destination_path}")
             destination_path.rmdir()
         os.replace(staging, destination_path)
         return open_project(destination_path)
