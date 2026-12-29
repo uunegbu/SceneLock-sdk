@@ -16,7 +16,7 @@ M7 prepares the public SDK for its first stable release. It does not publish pac
 ## Release principles
 
 - Python and TypeScript must behave consistently for shared project and bundle contracts.
-- No API key, token, camera credential or private credential may enter a bundle.
+- Built-in adapters must not persist credential values. User-authored metadata and prompt fields are exported verbatim, so applications must keep secrets outside project data.
 - Import must reject malformed bundles, checksum mismatches, unsafe asset paths and non-empty destinations.
 - Project export must not modify or delete the source project.
 - SceneLock Cloud and Studio remain outside this public SDK repository.
