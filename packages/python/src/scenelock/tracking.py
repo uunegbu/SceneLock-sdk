@@ -200,6 +200,7 @@ class IoUTracker:
         expired: list[int] = []
         for tid in unmatched_tracks:
             state = self._tracks[tid]
+            state.age += 1
             state.missed_frames += 1
             state.lifecycle = TrackLifecycle.LOST
             if pts_ns - state.last_pts_ns > self.max_age_ns:
