@@ -41,10 +41,6 @@ def _mat_vec(matrix: Matrix3, vector: Vector3) -> Vector3:
     return tuple(sum(matrix[r][c] * vector[c] for c in range(3)) for r in range(3))  # type: ignore[return-value]
 
 
-def _transpose(matrix: Matrix3) -> Matrix3:
-    return tuple(tuple(matrix[r][c] for r in range(3)) for c in range(3))  # type: ignore[return-value]
-
-
 @dataclass(frozen=True)
 class CameraCalibration:
     """Versioned pinhole camera calibration.
@@ -183,10 +179,12 @@ class GazeTarget:
     maximum: Vector3
 
     def __post_init__(self) -> None:
-        if not self.target_id.strip():
+        if not isinstance(self.target_id, str) or not self.target_id.strip():
             raise GazeDataError("target_id is required")
+        minimum = _vector3(self.minimum, "target minimum")
+        maximum = _vector3(self.maximum, "target maximum")
         for axis in range(3):
-            if self.minimum[axis] > self.maximum[axis]:
+            if minimum[axis] > maximum[axis]:
                 raise GazeDataError("target minimum must not exceed maximum")
 
 
@@ -256,9 +254,12 @@ class DwellTracker:
         if tolerance < 0:
             raise GazeDataError("interruption_tolerance_ms must be non-negative")
         self.interruption_tolerance_ms = tolerance
+        # target, first-seen timestamp, last observation timestamp, accumulated dwell
         self._state: dict[str, tuple[str, float, float, float]] = {}
 
     def update(self, person_id: str, target_id: str | None, timestamp_seconds: float, valid: bool) -> float:
+        if not isinstance(person_id, str) or not person_id.strip():
+            raise GazeDataError("person_id is required")
         timestamp = _finite(timestamp_seconds, "timestamp_seconds")
         if timestamp < 0:
             raise GazeDataError("timestamp_seconds must be non-negative")
@@ -266,16 +267,24 @@ class DwellTracker:
         if previous and timestamp < previous[2]:
             raise GazeDataError("dwell timestamps must be monotonic per person")
         if not valid or target_id is None:
-            if previous and (timestamp - previous[2]) * 1000 > self.interruption_tolerance_ms:
+            if previous is None:
+                return 0.0
+            delta_ms = (timestamp - previous[2]) * 1000
+            if delta_ms > self.interruption_tolerance_ms:
                 self._state.pop(person_id, None)
                 return 0.0
-            return previous[3] if previous else 0.0
-        if previous and previous[0] == target_id and (timestamp - previous[2]) * 1000 <= self.interruption_tolerance_ms:
-            started, accumulated = previous[1], previous[3]
+            dwell = previous[3] + delta_ms
+            self._state[person_id] = (previous[0], previous[1], timestamp, dwell)
+            return dwell
+        if previous and previous[0] == target_id:
+            delta_ms = (timestamp - previous[2]) * 1000
+            if delta_ms <= self.interruption_tolerance_ms:
+                dwell = previous[3] + delta_ms
+                started = previous[1]
+            else:
+                dwell, started = 0.0, timestamp
         else:
-            started, accumulated = timestamp, 0.0
-        # Dwell is elapsed observed time, capped against long frame gaps.
-        dwell = accumulated + max(0.0, (timestamp - previous[2])) * 1000 if previous and previous[0] == target_id else 0.0
+            dwell, started = 0.0, timestamp
         self._state[person_id] = (target_id, started, timestamp, dwell)
         return dwell
 
