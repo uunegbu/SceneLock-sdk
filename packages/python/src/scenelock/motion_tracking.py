@@ -192,7 +192,6 @@ class MotionAwareTracker:
             state = self._tracks[track_id]
             state.age += 1
             state.missed_frames += 1
-            state.last_update_pts_ns = pts_ns
             state.lifecycle = TrackLifecycle.LOST
 
         expired = [
