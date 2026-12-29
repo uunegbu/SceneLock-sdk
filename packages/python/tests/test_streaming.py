@@ -1,9 +1,20 @@
 from __future__ import annotations
+
 import asyncio
 from collections.abc import AsyncIterator
+
 import pytest
-from scenelock.streaming import (AVSynchronizer, AdaptiveFrameRouter, JitterBuffer,
-    MediaPacket, StreamConfig, StreamIngestor, StreamProtocol, StreamStatus)
+
+from scenelock.streaming import (
+    AdaptiveFrameRouter,
+    AVSynchronizer,
+    JitterBuffer,
+    MediaPacket,
+    StreamConfig,
+    StreamIngestor,
+    StreamProtocol,
+    StreamStatus,
+)
 
 def packet(kind: str, pts: int, seq: int = 0) -> MediaPacket:
     return MediaPacket("cam-1", kind, pts, payload={"seq": seq}, sequence=seq)
