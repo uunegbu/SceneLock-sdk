@@ -38,5 +38,6 @@
     "tolerance_ms": 50,
     "sample_count": 12,
     "status": "within_tolerance"
-  }
+  },
+  "scene_cut": false
 }
