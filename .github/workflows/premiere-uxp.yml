@@ -23,3 +23,7 @@ jobs:
         run: node -e 'const m = require("./integrations/premiere-uxp/manifest.json"); if (m.host.app !== "premierepro" || m.manifestVersion !== 5) process.exit(1);'
       - name: Validate UXP panel JavaScript syntax
         run: node --check integrations/premiere-uxp/main.js
+
+      - name: Check timeline builder wiring
+        run: |
+          node -e 'const fs=require("fs"); const h=fs.readFileSync("integrations/premiere-uxp/index.html","utf8"); const j=fs.readFileSync("integrations/premiere-uxp/main.js","utf8"); for (const id of ["timeline-json","build-timeline"]) if (!h.includes('"' + 'id="' + id + '"')) process.exit(1); if (!j.includes("parseTimelineManifest") || !j.includes("createInsertProjectItemAction") || !j.includes("executeTransaction")) process.exit(1);'
