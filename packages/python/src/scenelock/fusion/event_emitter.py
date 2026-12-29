@@ -28,7 +28,7 @@ class FusionEventEmitter:
     """Emit lifecycle and modality transitions without changing project state."""
 
     def __init__(self, *, lost_after_frames: int = 1) -> None:
-        if lost_after_frames < 1:
+        if isinstance(lost_after_frames, bool) or not isinstance(lost_after_frames, int) or lost_after_frames < 1:
             raise ValueError("lost_after_frames must be positive")
         self.lost_after_frames = lost_after_frames
         self._previous: dict[str, dict[str, dict[str, Any]]] = {}
