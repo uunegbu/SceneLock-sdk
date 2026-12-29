@@ -70,6 +70,10 @@ export async function exportProjectBundle(
       if (includeAssets) {
         const source = await library.resolveUri(asset.uri);
         const filename = assetFilename(asset.uri);
+        const bytes = await readFile(source);
+        if (asset.sha256 && createHash("sha256").update(bytes).digest("hex") !== asset.sha256) {
+          throw new ProjectDataError("Project asset checksum mismatch: " + filename);
+        }
         await mkdir(join(staging, "assets"), { recursive: true });
         await copyFile(source, join(staging, "assets", filename));
         included = true;
