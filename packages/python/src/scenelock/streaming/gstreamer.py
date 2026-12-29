@@ -6,18 +6,25 @@ from typing import Any
 from .models import MediaPacket, StreamConfig
 
 class GStreamerPipelineSource:
-    """Consume decoded samples from an injected, reviewed GStreamer pipeline.
+    """Consume decoded samples from reviewed, injected GStreamer pipelines.
 
-    The pipeline must expose an appsink named scenelock_sink. RTSP pipelines
-    typically use rtspsrc, SRT pipelines use srtsrc, and WebRTC uses webrtcbin
-    after host-managed SDP/ICE signaling. The host owns signaling and secrets.
+    Pipelines must expose scenelock_video_sink and may expose
+    scenelock_audio_sink. RTSP commonly uses rtspsrc, SRT uses srtsrc, and
+    WebRTC uses webrtcbin after host-managed SDP/ICE signaling. The host owns
+    signaling, camera credentials and pipeline construction.
     """
+    _STOP = object()
+
     def __init__(self, pipeline_description: str, *, stream_id: str) -> None:
         if not pipeline_description.strip() or not stream_id.strip():
             raise ValueError("pipeline description and stream_id are required")
         self.pipeline_description, self.stream_id = pipeline_description, stream_id
-        self._pipeline: Any = self._sink = self._loop = None
+        self._pipeline: Any = None
+        self._sinks: list[Any] = []
+        self._loop: asyncio.AbstractEventLoop | None = None
+        self._queue: asyncio.Queue[Any] | None = None
         self._closed = False
+        self._sequence = 0
 
     async def connect(self, config: StreamConfig) -> None:
         if config.stream_id != self.stream_id:
@@ -30,55 +37,84 @@ class GStreamerPipelineSource:
             raise RuntimeError("Install system GStreamer, PyGObject and required protocol plugins") from exc
         Gst.init(None)
         self._loop = asyncio.get_running_loop()
+        self._queue = asyncio.Queue(maxsize=128)
         self._pipeline = Gst.parse_launch(self.pipeline_description)
-        self._sink = self._pipeline.get_by_name("scenelock_sink")
-        if self._sink is None:
-            raise RuntimeError("pipeline must contain appsink named scenelock_sink")
-        self._sink.set_property("emit-signals", True)
-        self._sink.set_property("sync", False)
-        self._pipeline.set_state(Gst.State.PLAYING)
+        video_sink = self._pipeline.get_by_name("scenelock_video_sink")
+        audio_sink = self._pipeline.get_by_name("scenelock_audio_sink")
+        if video_sink is None:
+            raise RuntimeError("pipeline must contain appsink named scenelock_video_sink")
+        self._sinks = [video_sink] + ([audio_sink] if audio_sink is not None else [])
+        for sink in self._sinks:
+            sink.set_property("emit-signals", True)
+            sink.set_property("sync", False)
+            sink.connect("new-sample", self._on_sample, "audio" if sink is audio_sink else "video")
         self._closed = False
+        self._pipeline.set_state(Gst.State.PLAYING)
 
-    async def packets(self) -> AsyncIterator[MediaPacket]:
-        if self._sink is None:
-            raise RuntimeError("connect() must be called before packets()")
-        queue: asyncio.Queue[MediaPacket] = asyncio.Queue(maxsize=64)
-        sequence = 0
-        def on_sample(sink: Any) -> Any:
-            nonlocal sequence
-            sample = sink.emit("pull-sample")
-            if sample is None:
-                return 0
-            buffer = sample.get_buffer()
-            pts = int(buffer.pts)
-            if pts < 0 or pts >= 2**64 - 1:
-                return 0
-            caps = sample.get_caps().to_string()
-            kind = "audio" if "audio/" in caps else "video"
-            packet = MediaPacket(self.stream_id, kind, pts, sample, sequence=sequence)
-            sequence += 1
-            assert self._loop is not None
-            def enqueue() -> None:
-                if queue.full():
+    def _on_sample(self, sink: Any, media_kind: str) -> Any:
+        sample = sink.emit("pull-sample")
+        if sample is None:
+            return 0
+        buffer = sample.get_buffer()
+        pts = int(buffer.pts)
+        if pts < 0 or pts >= 2**64 - 1:
+            return 0
+        packet = MediaPacket(self.stream_id, media_kind, pts, sample, sequence=self._sequence)
+        self._sequence += 1
+        assert self._loop is not None and self._queue is not None
+        def enqueue() -> None:
+            if self._queue is None or self._closed:
+                return
+            if self._queue.full():
+                # Keep audio when possible; stale video is the first item evicted.
+                retained, removed = [], False
+                while not self._queue.empty():
+                    item = self._queue.get_nowait()
+                    self._queue.task_done()
+                    if not removed and isinstance(item, MediaPacket) and item.media_kind == "video":
+                        removed = True
+                        break
+                    retained.append(item)
+                for item in retained:
+                    self._queue.put_nowait(item)
+                if not removed:
+                    if media_kind == "video":
+                        return
                     try:
-                        old = queue.get_nowait()
-                        queue.task_done()
+                        self._queue.get_nowait()
+                        self._queue.task_done()
                     except asyncio.QueueEmpty:
                         pass
-                queue.put_nowait(packet)
-            self._loop.call_soon_threadsafe(enqueue)
-            return 0
-        self._sink.connect("new-sample", on_sample)
+            self._queue.put_nowait(packet)
+        self._loop.call_soon_threadsafe(enqueue)
+        return 0
+
+    async def packets(self) -> AsyncIterator[MediaPacket]:
+        if self._queue is None:
+            raise RuntimeError("connect() must be called before packets()")
         while not self._closed:
-            packet = await queue.get()
-            queue.task_done()
-            yield packet
+            item = await self._queue.get()
+            self._queue.task_done()
+            if item is self._STOP:
+                break
+            yield item
 
     async def close(self) -> None:
         self._closed = True
+        if self._queue is not None:
+            try:
+                self._queue.put_nowait(self._STOP)
+            except asyncio.QueueFull:
+                try:
+                    self._queue.get_nowait()
+                    self._queue.task_done()
+                except asyncio.QueueEmpty:
+                    pass
+                self._queue.put_nowait(self._STOP)
         if self._pipeline is not None:
             try:
                 from gi.repository import Gst
                 self._pipeline.set_state(Gst.State.NULL)
             finally:
-                self._pipeline = self._sink = None
+                self._pipeline = None
+                self._sinks = []
