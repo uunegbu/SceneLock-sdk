@@ -151,20 +151,20 @@ class IoUTracker:
         high = [d for d in valid if d.confidence >= self.high_confidence]
         low = [d for d in valid if d.confidence < self.high_confidence]
         unmatched_tracks = set(self._tracks)
-        matched_detections: set[int] = set()
 
-        def associate(candidates: Sequence[PersonDetection]) -> None:
+        def associate(candidates: Sequence[PersonDetection]) -> set[int]:
+            matched: set[int] = set()
             pairs = sorted(
                 (
                     (intersection_over_union(self._tracks[tid].bbox, det.bbox), tid, idx)
                     for tid in unmatched_tracks
                     for idx, det in enumerate(candidates)
-                    if idx not in matched_detections
+                    if idx not in matched
                 ),
                 reverse=True,
             )
             for overlap, tid, idx in pairs:
-                if overlap < self.match_iou or tid not in unmatched_tracks or idx in matched_detections:
+                if overlap < self.match_iou or tid not in unmatched_tracks or idx in matched:
                     continue
                 det = candidates[idx]
                 state = self._tracks[tid]
@@ -179,13 +179,14 @@ class IoUTracker:
                     if state.hits >= self.min_hits else TrackLifecycle.TENTATIVE
                 )
                 unmatched_tracks.remove(tid)
-                matched_detections.add(idx)
+                matched.add(idx)
+            return matched
 
-        associate(high)
+        matched_high = associate(high)
         associate(low)
 
         for idx, det in enumerate(high):
-            if idx in matched_detections:
+            if idx in matched_high:
                 continue
             tid = self._next_id
             self._next_id += 1
