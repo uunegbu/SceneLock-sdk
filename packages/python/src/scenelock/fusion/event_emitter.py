@@ -35,12 +35,14 @@ class FusionEventEmitter:
         self._last_pts: dict[str, int] = {}
         self._missed: dict[str, dict[str, int]] = {}
         self._sync_status: dict[str, str | None] = {}
+        self._offscreen_active: dict[str, dict[str, dict[str, Any]]] = {}
 
     def reset_stream(self, stream_id: str) -> None:
         self._previous.pop(stream_id, None)
         self._last_pts.pop(stream_id, None)
         self._missed.pop(stream_id, None)
         self._sync_status.pop(stream_id, None)
+        self._offscreen_active.pop(stream_id, None)
 
     def emit(self, observation: MultimodalObservation) -> tuple[FusionEvent, ...]:
         previous_pts = self._last_pts.get(observation.stream_id)
@@ -50,7 +52,9 @@ class FusionEventEmitter:
         previous = self._previous.setdefault(observation.stream_id, {})
         missed = self._missed.setdefault(observation.stream_id, {})
         events: list[FusionEvent] = []
+        offscreen_previous = self._offscreen_active.setdefault(observation.stream_id, {})
         if observation.scene_cut:
+            offscreen_previous.clear()
             for track_id in sorted(previous):
                 events.append(FusionEvent("person.left", observation.stream_id,
                                           observation.pts_ns, track_id, {"reason": "scene_cut"}))
@@ -119,6 +123,20 @@ class FusionEventEmitter:
                 current[track_id] = previous[track_id]
         for track_id in current:
             missed.pop(track_id, None)
+
+        offscreen_current = {
+            f"{speaker.get('diarized_speaker_id') or 'unknown'}:{speaker['start_pts_ns']}": speaker
+            for speaker in observation.offscreen_speakers
+        }
+        for key, speaker in offscreen_current.items():
+            if key not in offscreen_previous:
+                events.append(FusionEvent("speaker.unbound.started", observation.stream_id,
+                                          observation.pts_ns, None, speaker))
+        for key, speaker in offscreen_previous.items():
+            if key not in offscreen_current:
+                events.append(FusionEvent("speaker.unbound.ended", observation.stream_id,
+                                          observation.pts_ns, None, speaker))
+        self._offscreen_active[observation.stream_id] = offscreen_current
 
         sync_status = (observation.av_sync or {}).get("status")
         previous_sync = self._sync_status.get(observation.stream_id)
