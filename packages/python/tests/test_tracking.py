@@ -81,3 +81,16 @@ def test_pipeline_connects_detector_to_tracker() -> None:
 def test_tracker_rejects_non_person_detection_type() -> None:
     with pytest.raises(ValueError):
         PersonDetection(BoundingBox(0, 0, 10, 10), 0.9, class_id=2)
+
+
+def test_high_and_low_confidence_passes_use_independent_detection_indexes() -> None:
+    tracker = IoUTracker(high_confidence=0.6, low_confidence=0.1, min_hits=1)
+    first = tracker.update([detection(0), detection(40)], 1)
+    second = tracker.update([detection(0, 0.95), detection(40, 0.2)], 2)
+    assert [item.track_id for item in second] == [item.track_id for item in first]
+    assert [item.confidence for item in second] == [0.95, 0.2]
+
+
+def test_bounding_box_rejects_non_numeric_coordinates() -> None:
+    with pytest.raises(ValueError):
+        BoundingBox("left", 0, 10, 10)
