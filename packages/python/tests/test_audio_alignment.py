@@ -114,7 +114,7 @@ def test_active_speaker_ignores_faces_outside_pts_window_and_other_streams() -> 
     aligner = AudioVisualSpeakerAligner(TalkNetAdapter(lambda *_args: 0.99),
                                         max_av_offset_ms=20)
     assert aligner.align(chunk(), interval(), [face("person-42", pts=0)]).off_screen
-    assert aligner.align(chunk(), interval(), [face("other-camera")]).off_screen
+    assert aligner.align(chunk(), interval(), [face("person-42", stream_id="other-camera")]).off_screen
 
 
 def test_transcript_alignment_uses_timestamps_without_running_asr() -> None:
