@@ -112,7 +112,7 @@ def _cosine(left: tuple[float, ...], right: tuple[float, ...]) -> float:
 class IdentityGallery:
     """TTL-bounded local identity gallery with opt-in SQLite persistence.
 
-    A match is always a candidate until confirm() is called. Only explicitly
+    A new similarity match is always a candidate until confirm() is called. Only explicitly
     enrolled/confirmed descriptors enter the gallery, preventing candidate
     feedback from silently poisoning future matches. PTS orders observations
     within a stream; wall-clock time is used for cross-stream TTL expiry and
