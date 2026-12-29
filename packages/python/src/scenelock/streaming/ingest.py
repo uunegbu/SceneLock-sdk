@@ -16,6 +16,7 @@ class StreamIngestor:
         self._health = StreamHealth(config.stream_id, StreamStatus.STOPPED)
         self._received = 0
         self._dropped = 0
+        self._last_pts_ns: int | None = None
 
     @property
     def health(self) -> StreamHealth:
@@ -35,20 +36,24 @@ class StreamIngestor:
             await self._publish(StreamHealth(self.config.stream_id,
                 StreamStatus.CONNECTING if attempt == 0 else StreamStatus.RECONNECTING,
                 reconnect_attempt=attempt, received_packets=self._received,
-                dropped_packets=self._dropped))
+                dropped_packets=self._dropped, last_pts_ns=self._last_pts_ns))
             try:
+                connected_at = time.monotonic()
                 await source.connect(self.config)
-                attempt = 0
                 await self._publish(StreamHealth(self.config.stream_id, StreamStatus.CONNECTED,
-                    received_packets=self._received, dropped_packets=self._dropped))
+                    received_packets=self._received, dropped_packets=self._dropped,
+            last_pts_ns=self._last_pts_ns))
                 async for packet in source.packets():
                     if self._stop.is_set():
                         break
                     if packet.stream_id != self.config.stream_id:
                         raise ValueError("source emitted packet for a different stream")
                     self._received += 1
+                    self._last_pts_ns = packet.pts_ns
                     yield packet
                 if not self._stop.is_set():
+                    if time.monotonic() - connected_at >= 30.0:
+                        attempt = 0
                     raise ConnectionError("stream ended unexpectedly")
             except asyncio.CancelledError:
                 raise
@@ -56,7 +61,8 @@ class StreamIngestor:
                 attempt += 1
                 await self._publish(StreamHealth(self.config.stream_id, StreamStatus.RECONNECTING,
                     reconnect_attempt=attempt, received_packets=self._received,
-                    dropped_packets=self._dropped, last_error=type(exc).__name__))
+                    dropped_packets=self._dropped, last_pts_ns=self._last_pts_ns,
+                    last_error=type(exc).__name__))
             finally:
                 await source.close()
             if not self._stop.is_set():
