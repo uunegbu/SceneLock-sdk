@@ -79,8 +79,6 @@ def export_project_bundle(
     destination_path = Path(destination).expanduser().resolve()
     if opened.path == destination_path or opened.path in destination_path.parents:
         raise ProjectDataError("Bundle destination cannot be inside the source project")
-    if opened.path == destination_path or opened.path in destination_path.parents:
-        raise ProjectDataError("Bundle destination cannot be inside the source project")
     if destination_path.exists():
         raise ProjectDataError(f"Bundle destination already exists: {destination_path}")
     destination_path.parent.mkdir(parents=True, exist_ok=True)
@@ -214,7 +212,6 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
         restored.list_shots()
         restored.list_world_states()
         restored.list_state_transitions()
-        restored.list_prompt_compilations()
         restored.list_prompt_compilations()
         restored_pipeline = ContinuityPipeline(restored)
         restored_pipeline.list_baselines()
