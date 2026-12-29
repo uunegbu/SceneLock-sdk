@@ -60,3 +60,21 @@ def test_low_confidence_noise_does_not_create_motion_track() -> None:
 def test_motion_tracker_validates_configuration() -> None:
     with pytest.raises(ValueError):
         MotionAwareTracker(max_center_distance=0)
+
+
+def test_distant_detection_does_not_reactivate_occluded_track() -> None:
+    tracker = MotionAwareTracker(min_hits=1, max_age_seconds=1.0)
+    original = tracker.update([person(0)], 0)[0]
+    current = tracker.update([person(300)], 100_000_000)
+    assert current[0].track_id != original.track_id
+    assert any(
+        item.track_id == original.track_id and item.lifecycle == TrackLifecycle.LOST
+        for item in current
+    )
+
+
+def test_tracker_rejects_non_finite_configuration() -> None:
+    with pytest.raises(ValueError):
+        MotionAwareTracker(max_age_seconds=float("nan"))
+    with pytest.raises(ValueError):
+        MotionAwareTracker(velocity_smoothing=float("inf"))
