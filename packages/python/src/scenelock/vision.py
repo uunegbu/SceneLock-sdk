@@ -8,8 +8,10 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import math
 import os
 import urllib.error
+import urllib.parse
 import urllib.request
 import uuid
 from collections.abc import Callable
@@ -40,7 +42,7 @@ class OpenAICompatibleFrameAnalyzer:
     biometrics. It asks for observable expression, screen position and blocking evidence.
     """
 
-    evaluator_version = "scenelock-vlm-1.0"
+    evaluator_version = "scenelock-vlm-1.1"
 
     def __init__(
         self,
@@ -51,22 +53,32 @@ class OpenAICompatibleFrameAnalyzer:
         entity_catalog: dict[str, dict[str, Any]] | None = None,
         timeout_seconds: float = 60,
     ) -> None:
-        self.api_key = api_key or os.getenv("SCENELOCK_VISION_API_KEY")
-        self.base_url = (base_url or os.getenv("SCENELOCK_VISION_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-        self.model = model or os.getenv("SCENELOCK_VISION_MODEL") or "gpt-4.1-mini"
+        self.api_key = api_key if api_key is not None else os.getenv("SCENELOCK_VISION_API_KEY")
+        if not self.api_key or not self.api_key.strip():
+            raise ValueError("SCENELOCK_VISION_API_KEY is required")
+        raw_base_url = base_url if base_url is not None else os.getenv("SCENELOCK_VISION_BASE_URL", "https://api.openai.com/v1")
+        parsed_base = urllib.parse.urlsplit(raw_base_url.rstrip("/"))
+        if (parsed_base.scheme != "https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.query or parsed_base.fragment):
+            raise ValueError("SCENELOCK_VISION_BASE_URL must be an HTTPS API URL without credentials, query, or fragment")
+        self.base_url = raw_base_url.rstrip("/")
+        self.model = model if model is not None else os.getenv("SCENELOCK_VISION_MODEL", "gpt-4.1-mini")
+        if not isinstance(self.model, str) or not self.model.strip():
+            raise ValueError("SCENELOCK_VISION_MODEL must not be empty")
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise ValueError("Vision model timeout_seconds must be a positive finite number")
         self.entity_catalog = entity_catalog or {}
         self.timeout_seconds = timeout_seconds
-        if not self.api_key:
-            raise ValueError("SCENELOCK_VISION_API_KEY is required")
-        if not self.model.strip():
-            raise ValueError("SCENELOCK_VISION_MODEL must not be empty")
 
     @staticmethod
     def _content_text(response: dict[str, Any]) -> str:
         choices = response.get("choices")
         if not isinstance(choices, list) or not choices:
             raise ProjectDataError("Vision model response has no choices")
+        if not isinstance(choices[0], dict):
+            raise ProjectDataError("Vision model response choice must be an object")
         message = choices[0].get("message", {})
+        if not isinstance(message, dict):
+            raise ProjectDataError("Vision model response message must be an object")
         content = message.get("content")
         if isinstance(content, str):
             return content
@@ -90,8 +102,7 @@ class OpenAICompatibleFrameAnalyzer:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 value = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1500]
-            raise ProjectDataError(f"Vision model HTTP {exc.code}: {detail}") from exc
+            raise ProjectDataError(f"Vision model HTTP {exc.code}") from exc
         except urllib.error.URLError as exc:
             raise ProjectDataError(f"Vision model connection failed: {exc.reason}") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -103,6 +114,8 @@ class OpenAICompatibleFrameAnalyzer:
     def analyze(
         self, frame: Any, timestamp_seconds: float, shot: dict[str, Any]
     ) -> dict[str, Any]:
+        if not math.isfinite(timestamp_seconds) or timestamp_seconds < 0:
+            raise ProjectDataError("Frame timestamp must be a finite non-negative number")
         try:
             import cv2
         except ImportError as exc:
@@ -180,50 +193,69 @@ class OpenAICompatibleFrameAnalyzer:
             raise ProjectDataError("Vision model did not return valid JSON") from exc
         if not isinstance(result, dict):
             raise ProjectDataError("Vision model output must be a JSON object")
+        if not isinstance(result.get("entities", []), list) or not isinstance(result.get("unregistered_entities", []), list):
+            raise ProjectDataError("Vision model entities and unregistered_entities must be arrays")
         expected = set(entity_ids)
         entities = []
+        seen_entities: set[str] = set()
         for item in result.get("entities", []):
-            if not isinstance(item, dict) or item.get("entity_id") not in expected:
+            if not isinstance(item, dict) or not isinstance(item.get("entity_id"), str) or item.get("entity_id") not in expected:
                 continue
+            entity_id = item["entity_id"]
+            if entity_id in seen_entities:
+                continue
+            seen_entities.add(entity_id)
             confidence = item.get("confidence", 0)
-            if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
                 confidence = 0.0
             expression = item.get("observed_facial_expression")
             if isinstance(expression, str):
                 normalized = expression.strip().lower().replace("-", "_").replace(" ", "_")
-                expression = {
-                    "smile": "smiling", "grin": "smiling", "grinning": "smiling",
-                    "laugh": "laughing", "frown": "frowning", "open_mouth": "mouth_open",
-                }.get(normalized, normalized)
+                expression = {"smile": "smiling", "grin": "smiling", "grinning": "smiling", "laugh": "laughing", "frown": "frowning", "open_mouth": "mouth_open"}.get(normalized, normalized)
+                if expression not in {"smiling", "laughing", "frowning", "mouth_open", "neutral", "eyes_closed", "obscured"}:
+                    expression = None
+            else:
+                expression = None
+            def tri_state(value: Any) -> bool | None:
+                return value if isinstance(value, bool) else None
+            position = item.get("screen_position")
+            if not isinstance(position, str) or position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
+                position = None
             attributes = {
                 "observed_facial_expression": expression,
-                "identity_match": item.get("identity_match"),
-                "appearance_match": item.get("appearance_match"),
-                "blocking_match": item.get("blocking_match"),
-                "gaze_match": item.get("gaze_match"),
-                "screen_position": item.get("screen_position"),
-                "body_orientation": item.get("body_orientation"),
-                "head_orientation": item.get("head_orientation"),
+                "identity_match": tri_state(item.get("identity_match")),
+                "appearance_match": tri_state(item.get("appearance_match")),
+                "blocking_match": tri_state(item.get("blocking_match")),
+                "gaze_match": tri_state(item.get("gaze_match")),
+                "screen_position": position,
+                "body_orientation": item.get("body_orientation") if isinstance(item.get("body_orientation"), str) else None,
+                "head_orientation": item.get("head_orientation") if isinstance(item.get("head_orientation"), str) else None,
             }
+            description = item.get("evidence_description")
             entities.append({
-                "entity_id": item["entity_id"],
-                "present": item.get("present"),
-                "confidence": float(confidence),
-                "attributes": attributes,
-                "evidence_description": str(item.get("evidence_description") or "Frame inspected; no additional visual detail supplied."),
+                "entity_id": entity_id, "present": tri_state(item.get("present")),
+                "confidence": float(confidence), "attributes": attributes,
+                "evidence_description": description[:500] if isinstance(description, str) else "Frame inspected; no additional visual detail supplied.",
             })
         unregistered = []
+        seen_tracks: set[str] = set()
         for item in result.get("unregistered_entities", []):
-            if not isinstance(item, dict) or not item.get("track_id"):
+            if not isinstance(item, dict) or not isinstance(item.get("track_id"), str) or not item["track_id"].strip():
                 continue
+            track_id = item["track_id"][:128]
+            if track_id in seen_tracks:
+                continue
+            seen_tracks.add(track_id)
             confidence = item.get("confidence", 0)
-            if not isinstance(confidence, (int, float)) or not 0 <= confidence <= 1:
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
                 confidence = 0.0
+            position = item.get("screen_position")
+            if not isinstance(position, str) or position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
+                position = None
+            description = item.get("evidence_description")
             unregistered.append({
-                "track_id": str(item["track_id"]),
-                "confidence": float(confidence),
-                "screen_position": item.get("screen_position"),
-                "evidence_description": str(item.get("evidence_description") or "Unregistered person detected."),
+                "track_id": track_id, "confidence": float(confidence), "screen_position": position,
+                "evidence_description": description[:500] if isinstance(description, str) else "Unregistered person detected.",
             })
         return {
             "timestamp_seconds": float(timestamp_seconds),
@@ -245,9 +277,13 @@ def build_observed_state(
     for frame in frame_results:
         timestamp = float(frame.get("timestamp_seconds", 0))
         for item in frame.get("entities", []):
-            if item.get("present") is False:
+            if item.get("present") is False or not isinstance(item.get("entity_id"), str):
                 continue
-            grouped.setdefault(item["entity_id"], []).append({**item, "_timestamp": timestamp})
+            confidence = item.get("confidence", 0)
+            if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not math.isfinite(confidence):
+                confidence = 0.0
+            confidence = min(1.0, max(0.0, float(confidence)))
+            grouped.setdefault(item["entity_id"], []).append({**item, "confidence": confidence, "_timestamp": timestamp})
             description = item.get("evidence_description")
             if description:
                 evidence.append({
@@ -259,6 +295,8 @@ def build_observed_state(
                     "evaluator_version": evaluator_version,
                 })
         for item in frame.get("unregistered_entities", []):
+            if not isinstance(item.get("track_id"), str) or not item["track_id"]:
+                continue
             key = item["track_id"]
             unregistered.setdefault(key, []).append({**item, "_timestamp": timestamp})
             evidence.append({
@@ -280,7 +318,7 @@ def build_observed_state(
             if item.get("attributes", {}).get("observed_facial_expression")
         ]
         if expressions:
-            attributes["observed_facial_expression"] = max(set(expressions), key=expressions.count)
+            attributes["observed_facial_expression"] = max(dict.fromkeys(expressions), key=expressions.count)
             attributes["expression_samples"] = [
                 {"timestamp_seconds": item["_timestamp"],
                  "expression": item.get("attributes", {}).get("observed_facial_expression"),
@@ -295,10 +333,16 @@ def build_observed_state(
         emotion = str(performance.get("emotional_intent") or "").strip().lower()
         forbidden = set(performance.get("forbidden_expressions") or [])
         expected_expression = performance.get("facial_expression")
+        reliable_expressions = [
+            item.get("attributes", {}).get("observed_facial_expression")
+            for item in samples
+            if item.get("confidence", 0) >= 0.65
+            and item.get("attributes", {}).get("observed_facial_expression")
+        ]
         expression_conflict = (
-            emotion == "angry" and any(value in {"smiling", "laughing", "grinning"} for value in expressions)
-        ) or any(value in forbidden for value in expressions) or (
-            bool(expected_expression) and any(value != expected_expression for value in expressions)
+            emotion == "angry" and any(value in {"smiling", "laughing", "grinning"} for value in reliable_expressions)
+        ) or any(value in forbidden for value in reliable_expressions) or (
+            bool(expected_expression) and any(value != expected_expression for value in reliable_expressions)
         )
         attributes["performance_consistency_match"] = False if expression_conflict else None
         for flag in ("identity_match", "appearance_match", "gaze_match"):
