@@ -194,7 +194,7 @@ class IdentityGallery:
         now = self._clock_ns()
         self._prune(now)
         self._db.execute(
-            "INSERT INTO identity_embeddings VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO identity_embeddings (global_person_id, entity_id, vector_json, approved_by, updated_at_ns) VALUES (?, ?, ?, ?, ?)",
             (global_person_id, entity_id, json.dumps(vector), approved_by.strip(), now),
         )
         self._db.commit()
@@ -298,7 +298,7 @@ class IdentityGallery:
         if embedding is not None:
             vector = _embedding(embedding)
             self._db.execute(
-                "INSERT INTO identity_embeddings VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO identity_embeddings (global_person_id, entity_id, vector_json, approved_by, updated_at_ns) VALUES (?, ?, ?, ?, ?)",
                 (global_id, match.candidate_entity_id, json.dumps(vector), approved_by.strip(), now),
             )
         self._db.commit()
