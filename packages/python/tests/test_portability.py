@@ -33,12 +33,17 @@ def test_metadata_only_bundle_marks_assets_external(tmp_path: Path):
     project = create_project(tmp_path / "source", "Metadata only")
     source = tmp_path / "reference.png"
     source.write_bytes(b"asset")
-    MediaLibrary(project.path).import_file(source)
+    asset = MediaLibrary(project.path).import_file(source)
 
     bundle = export_project_bundle(project, tmp_path / "metadata-bundle", include_assets=False)
     manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["asset_manifest"][0]["included"] is False
     assert not (bundle / "assets").exists()
+    restored = import_project_bundle(bundle, tmp_path / "metadata-restored")
+    assert MediaLibrary(restored.path).list_assets() == [asset]
+    import pytest
+    with pytest.raises(FileNotFoundError):
+        MediaLibrary(restored.path).resolve_uri(asset["uri"])
 
     restored = import_project_bundle(bundle, tmp_path / "restored")
     restored_assets = MediaLibrary(restored.path).list_assets()
