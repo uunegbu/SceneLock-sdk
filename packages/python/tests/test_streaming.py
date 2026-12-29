@@ -1,4 +1,5 @@
 from __future__ import annotations
+import asyncio
 from collections.abc import AsyncIterator
 import pytest
 from scenelock.streaming import (AVSynchronizer, AdaptiveFrameRouter, JitterBuffer,
