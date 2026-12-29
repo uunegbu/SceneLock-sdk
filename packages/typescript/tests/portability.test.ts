@@ -48,6 +48,10 @@ describe("SceneLock portable project bundles", () => {
     const manifest = JSON.parse(await readFile(join(bundle, "manifest.json"), "utf8"));
     expect(manifest.asset_manifest[0].included).toBe(false);
     await expect(readdir(join(bundle, "assets"))).rejects.toMatchObject({ code: "ENOENT" });
+    const restored = await importProjectBundle(bundle, join(base, "restored"));
+    const restoredAssets = await new MediaLibrary(restored.path).listAssets();
+    expect(restoredAssets).toEqual(await new MediaLibrary(project.path).listAssets());
+    await expect(new MediaLibrary(restored.path).resolveUri(restoredAssets[0].uri)).rejects.toThrow();
   });
 
   it("rejects an included asset whose checksum has changed", async () => {
