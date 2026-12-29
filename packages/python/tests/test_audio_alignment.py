@@ -21,7 +21,6 @@ from scenelock.audio import (
 from scenelock.streaming import MediaPacket
 
 
-
 def chunk(pts: int = 1_000_000_000, samples=None, stream_id: str = "stream-1") -> AudioChunk:
     return AudioChunk(stream_id, pts, 1_000_000_000, 16_000, 1,
                       samples if samples is not None else [0.0] * 16000)
