@@ -5,8 +5,13 @@ from .identity_binding import IdentityGallery, IdentityMatch, IdentityStatus
 from .multimodal_fusion import MultimodalFrameInput, MultimodalFusion
 from .observed_state import attach_to_observed_state
 from .temporal_state import (
-    AVSyncObservation, AVSyncStatus, MultimodalObservation, PersonTemporalState,
-    TemporalFusionError, TimedGazeObservation, TrackObservation,
+    AVSyncObservation,
+    AVSyncStatus,
+    MultimodalObservation,
+    PersonTemporalState,
+    TemporalFusionError,
+    TimedGazeObservation,
+    TrackObservation,
     validate_multimodal_observation,
 )
 
