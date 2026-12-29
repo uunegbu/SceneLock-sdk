@@ -159,6 +159,10 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     for (const record of (payload.observed_states ?? []) as Json[]) validateContract("ObservedState", record);
 
     const importedAssets: Json[] = [];
+    const assetsDirectory = join(bundlePath, "assets");
+    if (await exists(assetsDirectory) && (await lstat(assetsDirectory)).isSymbolicLink()) {
+      throw new ProjectDataError("Bundle assets directory must not be a symlink");
+    }
     for (const entry of payload.asset_manifest as Json[]) {
       const asset = entry.asset as Json;
       if (!entry.included) continue;
@@ -180,6 +184,13 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     await restored.listEntities();
     await restored.listScenes();
     await restored.listShots();
+    await restored.listWorldStates();
+    await restored.listStateTransitions();
+    const restoredPipeline = new ContinuityPipeline(restored);
+    await restoredPipeline.listBaselines();
+    await restoredPipeline.listObservedStates();
+    await restoredPipeline.listReports();
+    await new MediaLibrary(staging).listAssets();
     if (await exists(destinationPath)) await rm(destinationPath, { recursive: true, force: true });
     await rename(staging, destinationPath);
     return openProject(destinationPath);
