@@ -8,6 +8,7 @@ import pytest
 from scenelock.fusion.identity_binding import IdentityGallery, IdentityStatus
 from scenelock.motion_tracking import MotionAwareTracker
 from scenelock.streaming import (
+    AVSynchronizer,
     MediaPacket,
     StreamConfig,
     StreamIngestor,
@@ -107,3 +108,23 @@ def test_camera_credentials_are_not_exposed_in_stream_config_repr() -> None:
     config = StreamConfig("camera-1", uri, StreamProtocol.RTSP)
     assert uri not in repr(config)
     assert "camera-secret" not in repr(config)
+
+
+def test_audio_video_sync_p95_stays_below_fifty_milliseconds() -> None:
+    synchronizer = AVSynchronizer(tolerance_ms=50)
+    absolute_offsets: list[int] = []
+    for index in range(100):
+        video_pts = index * 33_333_333
+        audio_pts = video_pts + 20_000_000 + (index % 10) * 1_000_000
+        synchronizer.add_audio(MediaPacket(
+            "camera-1", "audio", audio_pts, payload=b"audio", sequence=index
+        ))
+        result = synchronizer.add_video(MediaPacket(
+            "camera-1", "video", video_pts, payload=b"video", sequence=index
+        ))
+        assert result.synchronized
+        assert result.audio_video_offset_ns is not None
+        absolute_offsets.append(abs(result.audio_video_offset_ns))
+
+    p95_offset_ns = sorted(absolute_offsets)[94]
+    assert p95_offset_ns < 50_000_000
