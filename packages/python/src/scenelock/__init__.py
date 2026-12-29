@@ -20,7 +20,24 @@ from .project import (
 from .vision import FrameAnalyzer, OpenAICompatibleFrameAnalyzer, OpenCVVisionProvider, build_observed_state
 from .streaming import (AVSynchronizer, AdaptiveFrameRouter, JitterBuffer, MediaPacket, StreamConfig, StreamHealth, StreamIngestor, StreamProtocol, StreamStatus)
 from .adapters import FalQueueVideoProvider, KlingVideoProvider, ProviderAPIError, SeedanceVideoProvider, WanVideoProvider
-from .tracking import (\n    BoundingBox,\n    IoUTracker,\n    PersonDetection,\n    PersonDetector,\n    PersonTrack,\n    PersonTracker,\n    PersonTrackingPipeline,\n    TrackLifecycle,\n    UltralyticsPersonTracker,\n    intersection_over_union,\n)\nfrom .providers import (
+from .tracking import (
+    BoundingBox,
+    IoUTracker,
+    PersonDetection,
+    PersonDetector,
+    PersonTrack,
+    PersonTracker,
+    PersonTrackingPipeline,
+    TrackLifecycle,
+    UltralyticsPersonTracker,
+    intersection_over_union,
+)
+from .tracking import (
+    BoundingBox, IoUTracker, PersonDetection, PersonDetector, PersonTrack,
+    PersonTracker, PersonTrackingPipeline, TrackLifecycle,
+    UltralyticsPersonTracker, intersection_over_union,
+)
+from .providers import (
     EditorCapabilities,
     EditorialAdapter,
     GenerationProvider,
@@ -31,7 +48,27 @@ from .tracking import (\n    BoundingBox,\n    IoUTracker,\n    PersonDetection,
 )
 
 __all__ = [
-    "AVSynchronizer",\n    "BoundingBox",\n    "IoUTracker",\n    "PersonDetection",\n    "PersonDetector",\n    "PersonTrack",\n    "PersonTracker",\n    "PersonTrackingPipeline",\n    "TrackLifecycle",\n    "UltralyticsPersonTracker",\n    "intersection_over_union",
+    "AVSynchronizer",
+    "BoundingBox",
+    "IoUTracker",
+    "PersonDetection",
+    "PersonDetector",
+    "PersonTrack",
+    "PersonTracker",
+    "PersonTrackingPipeline",
+    "TrackLifecycle",
+    "UltralyticsPersonTracker",
+    "intersection_over_union",
+    "BoundingBox",
+    "IoUTracker",
+    "PersonDetection",
+    "PersonDetector",
+    "PersonTrack",
+    "PersonTracker",
+    "PersonTrackingPipeline",
+    "TrackLifecycle",
+    "UltralyticsPersonTracker",
+    "intersection_over_union",
     "AdaptiveFrameRouter",
     "JitterBuffer",
     "MediaPacket",
