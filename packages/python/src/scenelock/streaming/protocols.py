@@ -1,7 +1,9 @@
 """Interfaces for transport, decoding and downstream consumers."""
 from __future__ import annotations
+
 from collections.abc import AsyncIterator
 from typing import Protocol, runtime_checkable
+
 from .models import MediaPacket, StreamConfig
 
 @runtime_checkable
