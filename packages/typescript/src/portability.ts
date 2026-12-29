@@ -2,7 +2,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { copyFile, lstat, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { ContinuityPipeline } from "./continuity.js";
 import { validateContract } from "./index.js";
 import { MediaLibrary } from "./media.js";
@@ -60,6 +60,10 @@ export async function exportProjectBundle(
   const destinationPath = resolve(destination);
   const projectRoot = resolve(project.path);
   if (destinationPath === projectRoot || destinationPath.startsWith(projectRoot + "/")) {
+    throw new ProjectDataError("Bundle destination cannot be inside the source project");
+  }
+  const exportRelative = relative(project.path, destinationPath);
+  if (exportRelative === "" || (!exportRelative.startsWith(".." + sep) && exportRelative !== ".." && !isAbsolute(exportRelative))) {
     throw new ProjectDataError("Bundle destination cannot be inside the source project");
   }
   if (await exists(destinationPath)) throw new ProjectDataError("Bundle destination already exists: " + destinationPath);
