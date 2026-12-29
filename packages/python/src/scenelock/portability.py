@@ -17,7 +17,7 @@ from typing import Any
 from .continuity import ContinuityPipeline
 from .contracts import validate_contract
 from .media import MediaLibrary
-from .project import Project, ProjectDataError, _atomic_write, open_project
+from .project import Project, ProjectDataError, open_project
 
 BUNDLE_VERSION = "1.0.0"
 _MANIFEST = "manifest.json"
@@ -82,7 +82,6 @@ def export_project_bundle(
         raise ProjectDataError(f"Bundle destination already exists: {destination_path}")
     destination_path.parent.mkdir(parents=True, exist_ok=True)
     staging = destination_path.with_name(f".{destination_path.name}.{uuid.uuid4().hex}.tmp")
-    metadata = opened.metadata_path
     try:
         staging.mkdir()
         library = MediaLibrary(opened.path)
@@ -144,7 +143,7 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
     staging = destination_path.with_name(f".{destination_path.name}.{uuid.uuid4().hex}.tmp")
     try:
         root = staging / ".scenelock"
-        for name in ("entities", "scenes", "shots", "world-states", "prompt-compilations", "continuity", "reports", "assets"):
+        for name in ("entities", "scenes", "shots", "world-states", "prompt-compilations", "state-transitions", "continuity", "continuity/reports", "continuity/baselines", "observed-states", "assets"):
             (root / name).mkdir(parents=True, exist_ok=True)
 
         project_state = payload["project"]
@@ -157,6 +156,9 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
             ("world_states", "world-states"),
             ("prompt_compilations", "prompt-compilations"),
             ("continuity_reports", Path("continuity") / "reports"),
+            ("state_transitions", Path("state-transitions")),
+            ("continuity_baselines", Path("continuity") / "baselines"),
+            ("observed_states", Path("observed-states")),
         )
         for field, directory in collections:
             target_dir = root / directory
@@ -176,8 +178,8 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
                 continue
             filename = _asset_filename(asset["uri"])
             source = bundle_path / "assets" / filename
-            if not source.is_file():
-                raise ProjectDataError(f"Bundle is missing included asset: {filename}")
+            if source.is_symlink() or not source.is_file() or source.resolve().parent != (bundle_path / "assets").resolve():
+                raise ProjectDataError(f"Included asset must be a regular file: {filename}")
             digest = hashlib.sha256(source.read_bytes()).hexdigest()
             if asset.get("sha256") and digest != asset["sha256"]:
                 raise ProjectDataError(f"Asset checksum mismatch: {filename}")
