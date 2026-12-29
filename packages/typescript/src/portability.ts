@@ -1,0 +1,174 @@
+/** Portable SceneLock project bundle export and import. */
+import { createHash, randomUUID } from "node:crypto";
+import { copyFile, mkdir, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
+import { basename, dirname, join, resolve } from "node:path";
+import { ContinuityPipeline } from "./continuity.js";
+import { validateContract } from "./index.js";
+import { MediaLibrary } from "./media.js";
+import { LocalProject, openProject, ProjectDataError } from "./project.js";
+
+type Json = Record<string, any>;
+const BUNDLE_VERSION = "1.0.0";
+const MANIFEST = "manifest.json";
+
+async function exists(path: string): Promise<boolean> {
+  try { await stat(path); return true; }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+async function writeObject(path: string, value: unknown): Promise<void> {
+  await mkdir(dirname(path), { recursive: true });
+  const temporary = path + "." + randomUUID() + ".tmp";
+  try {
+    await writeFile(temporary, JSON.stringify(value, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
+    await rename(temporary, path);
+  } finally {
+    await rm(temporary, { force: true });
+  }
+}
+
+function assetFilename(uri: string): string {
+  const prefix = "scenelock://assets/";
+  if (!uri.startsWith(prefix)) throw new ProjectDataError("Only local SceneLock assets can be bundled: " + uri);
+  const name = uri.slice(prefix.length);
+  if (!name || name !== basename(name) || name === "." || name === "..") {
+    throw new ProjectDataError("Invalid SceneLock asset URI: " + uri);
+  }
+  return name;
+}
+
+async function records(directory: string): Promise<Json[]> {
+  if (!(await exists(directory))) return [];
+  const names = (await readdir(directory)).filter((name) => name.endsWith(".json")).sort();
+  return Promise.all(names.map(async (name) => JSON.parse(await readFile(join(directory, name), "utf8")) as Json));
+}
+
+/**
+ * Export a validated bundle directory. The destination must not already exist.
+ * Set includeAssets=false to export metadata only and mark asset entries as external.
+ */
+export async function exportProjectBundle(
+  projectOrPath: LocalProject | string,
+  destination: string,
+  options: { includeAssets?: boolean } = {}
+): Promise<string> {
+  const project = typeof projectOrPath === "string" ? await openProject(projectOrPath) : projectOrPath;
+  const destinationPath = resolve(destination);
+  if (await exists(destinationPath)) throw new ProjectDataError("Bundle destination already exists: " + destinationPath);
+  await mkdir(dirname(destinationPath), { recursive: true });
+  const staging = join(dirname(destinationPath), "." + basename(destinationPath) + "." + randomUUID() + ".tmp");
+  const includeAssets = options.includeAssets ?? true;
+  try {
+    await mkdir(staging, { recursive: true });
+    const library = new MediaLibrary(project.path);
+    const assetManifest: Json[] = [];
+    for (const asset of await library.listAssets()) {
+      let included = false;
+      if (includeAssets) {
+        const source = await library.resolveUri(asset.uri);
+        const filename = assetFilename(asset.uri);
+        await mkdir(join(staging, "assets"), { recursive: true });
+        await copyFile(source, join(staging, "assets", filename));
+        included = true;
+      }
+      assetManifest.push({ asset, included });
+    }
+
+    const pipeline = new ContinuityPipeline(project);
+    const bundle: Json = {
+      bundle_version: BUNDLE_VERSION,
+      exported_at: new Date().toISOString(),
+      project: await project.getProject(),
+      entities: await project.listEntities(),
+      scenes: await project.listScenes(),
+      shots: await project.listShots(),
+      world_states: await project.listWorldStates(),
+      prompt_compilations: await project.listPromptCompilations(),
+      continuity_reports: await pipeline.listReports(),
+      asset_manifest: assetManifest
+    };
+    validateContract("ProjectBundle", bundle);
+    await writeObject(join(staging, MANIFEST), bundle);
+    await rename(staging, destinationPath);
+    return destinationPath;
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true });
+    throw error;
+  }
+}
+
+/** Restore a bundle into a new directory. Existing non-empty destinations are rejected. */
+export async function importProjectBundle(bundleDirectory: string, destination: string): Promise<LocalProject> {
+  const bundlePath = resolve(bundleDirectory);
+  let payload: Json;
+  try { payload = JSON.parse(await readFile(join(bundlePath, MANIFEST), "utf8")) as Json; }
+  catch (error) { throw new ProjectDataError("Could not read SceneLock bundle manifest: " + String(error)); }
+  validateContract("ProjectBundle", payload);
+  if (payload.bundle_version !== BUNDLE_VERSION) throw new ProjectDataError("Unsupported bundle version: " + payload.bundle_version);
+
+  const destinationPath = resolve(destination);
+  if (await exists(destinationPath)) {
+    const entries = await readdir(destinationPath);
+    if (entries.length > 0) throw new ProjectDataError("Import destination is not empty: " + destinationPath);
+  } else {
+    await mkdir(dirname(destinationPath), { recursive: true });
+  }
+  const staging = join(dirname(destinationPath), "." + basename(destinationPath) + "." + randomUUID() + ".tmp");
+  const root = join(staging, ".scenelock");
+  try {
+    for (const directory of ["entities", "scenes", "shots", "world-states", "prompt-compilations", "continuity/reports", "assets"]) {
+      await mkdir(join(root, directory), { recursive: true });
+    }
+    const projectId = payload.project.id as string;
+    await writeObject(join(root, "project.json"), payload.project);
+    const collections: Array<[string, string, string]> = [
+      ["entities", "entities", "EntityBible"],
+      ["scenes", "scenes", "SceneState"],
+      ["shots", "shots", "ShotRequest"],
+      ["world_states", "world-states", "WorldState"],
+      ["prompt_compilations", "prompt-compilations", "PromptCompilation"],
+      ["continuity_reports", "continuity/reports", "ContinuityReport"]
+    ];
+    for (const [field, directory, contract] of collections) {
+      for (const record of (payload[field] ?? []) as Json[]) {
+        validateContract(contract as any, record);
+        if (field === "entities" && record.project_id !== projectId) {
+          throw new ProjectDataError("Bundle contains an entity from another project");
+        }
+        const id = String(record.id ?? record.scene_id ?? "");
+        if (!id || id !== basename(id)) throw new ProjectDataError("Invalid record identity in " + field);
+        await writeObject(join(root, directory, id + ".json"), record);
+      }
+    }
+
+    const importedAssets: Json[] = [];
+    for (const entry of payload.asset_manifest as Json[]) {
+      const asset = entry.asset as Json;
+      if (!entry.included) continue;
+      const filename = assetFilename(String(asset.uri));
+      const source = join(bundlePath, "assets", filename);
+      if (!(await exists(source))) throw new ProjectDataError("Bundle is missing included asset: " + filename);
+      const bytes = await readFile(source);
+      if (asset.sha256 && createHash("sha256").update(bytes).digest("hex") !== asset.sha256) {
+        throw new ProjectDataError("Asset checksum mismatch: " + filename);
+      }
+      await copyFile(source, join(root, "assets", filename));
+      importedAssets.push(asset);
+    }
+    if (importedAssets.length > 0) await writeObject(join(root, "assets", "index.json"), importedAssets);
+
+    const restored = await openProject(staging);
+    await restored.listEntities();
+    await restored.listScenes();
+    await restored.listShots();
+    if (await exists(destinationPath)) await rm(destinationPath, { recursive: true, force: true });
+    await rename(staging, destinationPath);
+    return openProject(destinationPath);
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true });
+    throw error;
+  }
+}
