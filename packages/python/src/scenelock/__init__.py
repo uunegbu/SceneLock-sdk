@@ -89,3 +89,5 @@ __all__ = [
     "SpeakerEmbedding", "SpeechInterval", "TalkNetAdapter", "TranscriptWord",
     "WavLMAdapter", "align_transcript",
 ]
+
+from .project_bundle import export_project_bundle, import_project_bundle
