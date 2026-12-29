@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtemp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -108,3 +109,42 @@ describe("SceneLock portable project bundles", () => {
     await expect(importProjectBundle(bundle, existing)).rejects.toThrow("not empty");
   });
 });
+
+
+  it("preserves scenes, WorldState, transitions, shots and prompt compilations", async () => {
+    const base = await root();
+    const project = await createProject(join(base, "source"), "Complete project");
+    const entity = await project.createEntity({
+      name: "Mara",
+      entity_type: "character",
+      visual_traits: { kind: "character", description: "Short dark hair." },
+      reference_assets: [],
+      outfits: [],
+      metadata: {}
+    });
+    const scene = await project.createScene({ time_of_day: "night", environment: { interior: true } });
+    const draft = await project.createWorldState({
+      summary: "Mara arrives at the apartment",
+      entity_states: [{ entity_id: entity.id, state: { position: "at the door" } }],
+      scene_state: { scene_id: scene.scene_id, lighting: "warm lamp" }
+    });
+    const transition = await project.proposeStateTransition(draft.id, "Approve scene state");
+    await project.approveStateTransition(transition.id, randomUUID());
+    const shot = await project.createShot({
+      scene_id: scene.scene_id,
+      world_state_id: draft.id,
+      original_prompt: "Mara enters the apartment.",
+      intent: { action: "Mara enters and closes the door" },
+      entity_ids: [entity.id]
+    });
+    await project.compilePrompt(shot.id);
+
+    const bundle = await exportProjectBundle(project, join(base, "complete-bundle"));
+    const restored = await importProjectBundle(bundle, join(base, "restored"));
+    expect(await restored.listEntities()).toEqual(await project.listEntities());
+    expect(await restored.listScenes()).toEqual(await project.listScenes());
+    expect(await restored.listWorldStates()).toEqual(await project.listWorldStates());
+    expect(await restored.listStateTransitions()).toEqual(await project.listStateTransitions());
+    expect(await restored.listShots()).toEqual(await project.listShots());
+    expect(await restored.listPromptCompilations()).toEqual(await project.listPromptCompilations());
+  });
