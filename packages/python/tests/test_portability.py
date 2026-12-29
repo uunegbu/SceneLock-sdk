@@ -5,7 +5,6 @@ from pathlib import Path
 from uuid import uuid4
 
 import pytest
-
 from scenelock import (
     MediaLibrary,
     ProjectDataError,
