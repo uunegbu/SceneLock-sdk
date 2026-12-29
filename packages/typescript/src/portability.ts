@@ -63,7 +63,9 @@ export async function exportProjectBundle(
   if (exportRelative === "" || (!exportRelative.startsWith(".." + sep) && exportRelative !== ".." && !isAbsolute(exportRelative))) {
     throw new ProjectDataError("Bundle destination cannot be inside the source project");
   }
-  if (await exists(destinationPath)) throw new ProjectDataError("Bundle destination already exists: " + destinationPath);
+  const destinationInfo = await lstat(destinationPath).catch(() => null);
+  if (destinationInfo?.isSymbolicLink()) throw new ProjectDataError("Bundle destination must not be a symbolic link");
+  if (destinationInfo) throw new ProjectDataError("Bundle destination already exists: " + destinationPath);
   await mkdir(dirname(destinationPath), { recursive: true });
   const staging = join(dirname(destinationPath), "." + basename(destinationPath) + "." + randomUUID() + ".tmp");
   const includeAssets = options.includeAssets ?? true;
@@ -137,7 +139,10 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
   if (importRelative === "" || (!importRelative.startsWith(".." + sep) && importRelative !== ".." && !isAbsolute(importRelative))) {
     throw new ProjectDataError("Import destination cannot be inside the bundle");
   }
-  if (await exists(destinationPath)) {
+  const destinationInfo = await lstat(destinationPath).catch(() => null);
+  if (destinationInfo?.isSymbolicLink()) throw new ProjectDataError("Import destination must not be a symbolic link");
+  if (destinationInfo) {
+    if (!destinationInfo.isDirectory()) throw new ProjectDataError("Import destination is not a directory: " + destinationPath);
     const entries = await readdir(destinationPath);
     if (entries.length > 0) throw new ProjectDataError("Import destination is not empty: " + destinationPath);
   } else {
@@ -193,6 +198,8 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     }
     for (const entry of payload.asset_manifest as Json[]) {
       const asset = entry.asset as Json;
+      if (seenAssetUris.has(String(asset.uri))) throw new ProjectDataError("Duplicate asset reference in bundle: " + asset.uri);
+      seenAssetUris.add(String(asset.uri));
       allAssets.push(asset);
       const filename = assetFilename(String(asset.uri));
       if (seenAssetIds.has(String(asset.id)) || seenAssetUris.has(String(asset.uri)) || seenAssetFiles.has(filename)) {
