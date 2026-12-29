@@ -8,9 +8,11 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import math
 import os
 import urllib.error
 import urllib.request
+import urllib.parse
 import uuid
 from collections.abc import Callable
 from datetime import datetime, timezone
@@ -40,7 +42,7 @@ class OpenAICompatibleFrameAnalyzer:
     biometrics. It asks for observable expression, screen position and blocking evidence.
     """
 
-    evaluator_version = "scenelock-vlm-1.0"
+    evaluator_version = "scenelock-vlm-1.1"
 
     def __init__(
         self,
@@ -51,15 +53,21 @@ class OpenAICompatibleFrameAnalyzer:
         entity_catalog: dict[str, dict[str, Any]] | None = None,
         timeout_seconds: float = 60,
     ) -> None:
-        self.api_key = api_key or os.getenv("SCENELOCK_VISION_API_KEY")
-        self.base_url = (base_url or os.getenv("SCENELOCK_VISION_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-        self.model = model or os.getenv("SCENELOCK_VISION_MODEL") or "gpt-4.1-mini"
+        self.api_key = api_key if api_key is not None else os.getenv("SCENELOCK_VISION_API_KEY")
+        if not self.api_key or not self.api_key.strip():
+            raise ValueError("SCENELOCK_VISION_API_KEY is required")
+        raw_base_url = base_url if base_url is not None else os.getenv("SCENELOCK_VISION_BASE_URL", "https://api.openai.com/v1")
+        parsed_base = urllib.parse.urlsplit(raw_base_url.rstrip("/"))
+        if (parsed_base.scheme != "https" or not parsed_base.hostname or parsed_base.username or parsed_base.password or parsed_base.query or parsed_base.fragment):
+            raise ValueError("SCENELOCK_VISION_BASE_URL must be an HTTPS API URL without credentials, query, or fragment")
+        self.base_url = raw_base_url.rstrip("/")
+        self.model = model if model is not None else os.getenv("SCENELOCK_VISION_MODEL", "gpt-4.1-mini")
+        if not isinstance(self.model, str) or not self.model.strip():
+            raise ValueError("SCENELOCK_VISION_MODEL must not be empty")
+        if not math.isfinite(timeout_seconds) or timeout_seconds <= 0:
+            raise ValueError("Vision model timeout_seconds must be a positive finite number")
         self.entity_catalog = entity_catalog or {}
         self.timeout_seconds = timeout_seconds
-        if not self.api_key:
-            raise ValueError("SCENELOCK_VISION_API_KEY is required")
-        if not self.model.strip():
-            raise ValueError("SCENELOCK_VISION_MODEL must not be empty")
 
     @staticmethod
     def _content_text(response: dict[str, Any]) -> str:
@@ -90,8 +98,7 @@ class OpenAICompatibleFrameAnalyzer:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
                 value = json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1500]
-            raise ProjectDataError(f"Vision model HTTP {exc.code}: {detail}") from exc
+            raise ProjectDataError(f"Vision model HTTP {exc.code}") from exc
         except urllib.error.URLError as exc:
             raise ProjectDataError(f"Vision model connection failed: {exc.reason}") from exc
         except (UnicodeDecodeError, json.JSONDecodeError) as exc:
