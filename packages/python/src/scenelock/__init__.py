@@ -20,6 +20,18 @@ from .project import (
 from .vision import FrameAnalyzer, OpenAICompatibleFrameAnalyzer, OpenCVVisionProvider, build_observed_state
 from .streaming import (AVSynchronizer, AdaptiveFrameRouter, JitterBuffer, MediaPacket, StreamConfig, StreamHealth, StreamIngestor, StreamProtocol, StreamStatus)
 from .adapters import FalQueueVideoProvider, KlingVideoProvider, ProviderAPIError, SeedanceVideoProvider, WanVideoProvider
+from .tracking import (
+    BoundingBox,
+    IoUTracker,
+    PersonDetection,
+    PersonDetector,
+    PersonTrack,
+    PersonTracker,
+    PersonTrackingPipeline,
+    TrackLifecycle,
+    UltralyticsPersonTracker,
+    intersection_over_union,
+)
 from .providers import (
     EditorCapabilities,
     EditorialAdapter,
@@ -32,6 +44,16 @@ from .providers import (
 
 __all__ = [
     "AVSynchronizer",
+    "BoundingBox",
+    "IoUTracker",
+    "PersonDetection",
+    "PersonDetector",
+    "PersonTrack",
+    "PersonTracker",
+    "PersonTrackingPipeline",
+    "TrackLifecycle",
+    "UltralyticsPersonTracker",
+    "intersection_over_union",
     "AdaptiveFrameRouter",
     "JitterBuffer",
     "MediaPacket",
