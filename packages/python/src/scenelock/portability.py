@@ -173,6 +173,7 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
             ("continuity_baselines", Path("continuity") / "baselines"),
             ("observed_states", Path("observed-states")),
         )
+        seen_records: dict[str, set[str]] = {}
         for field, directory in collections:
             target_dir = root / directory
             target_dir.mkdir(parents=True, exist_ok=True)
@@ -192,12 +193,20 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
                 _write_json(target_dir / f"{filename}.json", record)
 
         all_assets = []
+        seen_asset_ids: set[str] = set()
+        seen_asset_uris: set[str] = set()
+        seen_asset_files: set[str] = set()
         assets_root = bundle_path / "assets"
         if assets_root.is_symlink():
             raise ProjectDataError("Bundle assets directory must not be a symlink")
         for entry in payload["asset_manifest"]:
             asset, included = entry["asset"], entry["included"]
             filename = _asset_filename(asset["uri"])
+            if asset["id"] in seen_asset_ids or asset["uri"] in seen_asset_uris or filename in seen_asset_files:
+                raise ProjectDataError("Bundle contains duplicate asset identities or paths")
+            seen_asset_ids.add(asset["id"])
+            seen_asset_uris.add(asset["uri"])
+            seen_asset_files.add(filename)
             all_assets.append(asset)
             if not included:
                 continue
