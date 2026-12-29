@@ -1,7 +1,9 @@
 """Pair audio and video using source presentation timestamps."""
 from __future__ import annotations
+
 from collections import deque
 from dataclasses import dataclass
+
 from .models import MediaPacket
 
 @dataclass(frozen=True, slots=True)
