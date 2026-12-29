@@ -150,6 +150,7 @@ class MultimodalObservation:
     people: tuple[PersonTemporalState, ...]
     offscreen_speakers: tuple[dict[str, Any], ...]
     av_sync: dict[str, Any] | None
+    scene_cut: bool = False
     schema_version: str = "2.0.0"
 
     def to_dict(self) -> dict[str, Any]:
@@ -160,6 +161,7 @@ class MultimodalObservation:
             "people": [person.to_dict() for person in self.people],
             "offscreen_speakers": list(self.offscreen_speakers),
             "av_sync": self.av_sync,
+            "scene_cut": self.scene_cut,
         }
         validate_multimodal_observation(result)
         return result
