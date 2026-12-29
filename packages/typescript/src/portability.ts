@@ -194,7 +194,6 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
     for (const entry of payload.asset_manifest as Json[]) {
       const asset = entry.asset as Json;
       allAssets.push(asset);
-      if (!entry.included) continue;
       const filename = assetFilename(String(asset.uri));
       if (seenAssetIds.has(String(asset.id)) || seenAssetUris.has(String(asset.uri)) || seenAssetFiles.has(filename)) {
         throw new ProjectDataError("Bundle contains duplicate asset identities or paths");
@@ -202,6 +201,7 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
       seenAssetIds.add(String(asset.id));
       seenAssetUris.add(String(asset.uri));
       seenAssetFiles.add(filename);
+      if (!entry.included) continue;
       const source = join(bundlePath, "assets", filename);
       if (!(await exists(source))) throw new ProjectDataError("Bundle is missing included asset: " + filename);
       const sourceInfo = await lstat(source);
