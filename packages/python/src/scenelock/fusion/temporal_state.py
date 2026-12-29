@@ -10,9 +10,9 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from ..gaze import GazeObservation
 from ..audio.active_speaker import SpeakerAlignment
-from .identity_binding import IdentityMatch, IdentityStatus
+from ..gaze import GazeObservation
+from .identity_binding import IdentityStatus
 
 
 class TemporalFusionError(ValueError):
@@ -22,7 +22,6 @@ class TemporalFusionError(ValueError):
 class AVSyncStatus(str, Enum):
     WITHIN_TOLERANCE = "within_tolerance"
     DRIFTED = "drifted"
-    UNKNOWN = "unknown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,8 +49,8 @@ class TrackObservation:
         _unit(self.tracking_confidence, "tracking_confidence")
         if self.lifecycle not in {"tentative", "confirmed", "lost"}:
             raise TemporalFusionError("unsupported track lifecycle")
-        if self.missed_frames < 0:
-            raise TemporalFusionError("missed_frames must be non-negative")
+        if isinstance(self.missed_frames, bool) or not isinstance(self.missed_frames, int) or self.missed_frames < 0:
+            raise TemporalFusionError("missed_frames must be a non-negative integer")
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,8 +82,8 @@ class AVSyncObservation:
         _timestamp(self.audio_pts_ns)
         if not _finite(self.tolerance_ms) or self.tolerance_ms < 0:
             raise TemporalFusionError("tolerance_ms must be finite and non-negative")
-        if self.sample_count < 1:
-            raise TemporalFusionError("sample_count must be positive")
+        if isinstance(self.sample_count, bool) or not isinstance(self.sample_count, int) or self.sample_count < 1:
+            raise TemporalFusionError("sample_count must be a positive integer")
 
     @property
     def offset_ns(self) -> int:
@@ -102,12 +101,18 @@ class PersonTemporalState:
     track_id: str
     person_id: str | None
     global_person_id: str | None
+    entity_id: str | None
     identity_status: IdentityStatus
     identity_confidence: float
+    candidate_global_person_id: str | None
+    candidate_entity_id: str | None
+    second_best_identity_confidence: float | None
+    identity_reason: str | None
     bbox_xyxy: tuple[float, float, float, float]
     detection_confidence: float
     tracking_confidence: float
     track_lifecycle: str
+    missed_frames: int
     gaze: dict[str, Any] | None
     active_speaker: dict[str, Any] | None
     temporal_confidence: float
@@ -117,11 +122,21 @@ class PersonTemporalState:
             "track_id": self.track_id,
             "person_id": self.person_id,
             "global_person_id": self.global_person_id,
-            "identity": {"status": self.identity_status.value, "confidence": self.identity_confidence},
+            "entity_id": self.entity_id,
+            "identity": {
+                "status": self.identity_status.value,
+                "confidence": self.identity_confidence,
+                "candidate_global_person_id": self.candidate_global_person_id,
+                "entity_id": self.entity_id if self.identity_status == IdentityStatus.CONFIRMED else None,
+                "candidate_entity_id": self.candidate_entity_id,
+                "second_best_confidence": self.second_best_identity_confidence,
+                "reason": self.identity_reason,
+            },
             "bbox_xyxy": list(self.bbox_xyxy),
             "detection_confidence": self.detection_confidence,
             "tracking_confidence": self.tracking_confidence,
             "track_lifecycle": self.track_lifecycle,
+            "missed_frames": self.missed_frames,
             "gaze": self.gaze,
             "active_speaker": self.active_speaker,
             "temporal_confidence": self.temporal_confidence,
@@ -166,13 +181,11 @@ def _timestamp(value: int) -> None:
 
 
 def validate_multimodal_observation(payload: dict[str, Any]) -> None:
-    """Validate the H6 wire contract against the canonical v2 schema."""
-    candidates = [
-        Path(__file__).resolve().parents[5] / "contracts" / "v1" / "v2" / "multimodal-observation.schema.json",
-        Path(__file__).resolve().parents[2] / "contracts" / "v1" / "v2" / "multimodal-observation.schema.json",
-    ]
-    schema_path = next((path for path in candidates if path.is_file()), None)
-    if schema_path is None:
+    """Validate the H6 wire contract from source checkout or installed package."""
+    package_schema = Path(__file__).resolve().parents[1] / "contracts" / "v1" / "v2" / "multimodal-observation.schema.json"
+    repo_schema = Path(__file__).resolve().parents[5] / "contracts" / "v1" / "v2" / "multimodal-observation.schema.json"
+    schema_path = repo_schema if repo_schema.is_file() else package_schema
+    if not schema_path.is_file():
         raise TemporalFusionError("MultimodalObservation v2 schema is not installed")
     schema = json.loads(schema_path.read_text(encoding="utf-8"))
     errors = sorted(Draft202012Validator(schema, format_checker=FormatChecker()).iter_errors(payload),
