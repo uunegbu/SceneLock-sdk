@@ -20,6 +20,7 @@ from .project import (
 from .vision import FrameAnalyzer, OpenAICompatibleFrameAnalyzer, OpenCVVisionProvider, build_observed_state
 from .streaming import (AVSynchronizer, AdaptiveFrameRouter, JitterBuffer, MediaPacket, StreamConfig, StreamHealth, StreamIngestor, StreamProtocol, StreamStatus)
 from .adapters import FalQueueVideoProvider, KlingVideoProvider, ProviderAPIError, SeedanceVideoProvider, WanVideoProvider
+from .motion_tracking import MotionAwareTracker
 from .tracking import (
     BoundingBox,
     IoUTracker,
@@ -76,6 +77,7 @@ __all__ = [
     "GenerationRequest",
     "GenerationResult",
     "MediaLibrary",
+    "MotionAwareTracker",
     "ObservationProvider",
     "OpenAICompatibleFrameAnalyzer",
     "OpenCVVisionProvider",
