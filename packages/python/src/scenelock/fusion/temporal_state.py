@@ -10,7 +10,6 @@ from typing import Any
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from ..audio.active_speaker import SpeakerAlignment
 from ..gaze import GazeObservation
 from .identity_binding import IdentityStatus
 
@@ -39,6 +38,8 @@ class TrackObservation:
     def __post_init__(self) -> None:
         if not self.stream_id.strip() or not self.track_id.strip():
             raise TemporalFusionError("stream_id and track_id are required")
+        if self.person_id is not None and (not isinstance(self.person_id, str) or not self.person_id.strip()):
+            raise TemporalFusionError("person_id must be a non-empty string when supplied")
         _timestamp(self.pts_ns)
         if len(self.bbox_xyxy) != 4 or not all(_finite(v) for v in self.bbox_xyxy):
             raise TemporalFusionError("bbox_xyxy must contain four finite coordinates")
@@ -198,3 +199,24 @@ def validate_multimodal_observation(payload: dict[str, Any]) -> None:
             for error in errors
         )
         raise TemporalFusionError("Invalid MultimodalObservation: " + details)
+    track_ids: set[str] = set()
+    for person in payload.get("people", []):
+        track_id = person["track_id"]
+        if track_id in track_ids:
+            raise TemporalFusionError("Invalid MultimodalObservation: duplicate track_id")
+        track_ids.add(track_id)
+        x1, y1, x2, y2 = person["bbox_xyxy"]
+        if not all(_finite(value) for value in (x1, y1, x2, y2)) or x2 <= x1 or y2 <= y1:
+            raise TemporalFusionError("Invalid MultimodalObservation: invalid bbox_xyxy bounds")
+        identity = person["identity"]
+        if identity["status"] == IdentityStatus.CONFIRMED.value:
+            if person["global_person_id"] is None or person["entity_id"] != identity["entity_id"]:
+                raise TemporalFusionError("Invalid MultimodalObservation: confirmed identity fields disagree")
+        elif person["global_person_id"] is not None or person["entity_id"] is not None:
+            raise TemporalFusionError("Invalid MultimodalObservation: unconfirmed identity cannot bind a global person or entity")
+        gaze = person.get("gaze")
+        if gaze is not None and gaze.get("track_id") != track_id:
+            raise TemporalFusionError("Invalid MultimodalObservation: gaze track_id mismatch")
+        speaker = person.get("active_speaker")
+        if speaker is not None and speaker["end_pts_ns"] <= speaker["start_pts_ns"]:
+            raise TemporalFusionError("Invalid MultimodalObservation: invalid speaker interval")
