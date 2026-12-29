@@ -6,6 +6,7 @@ from dataclasses import dataclass
 
 from .models import MediaPacket
 
+
 @dataclass(frozen=True, slots=True)
 class SynchronizedMedia:
     video: MediaPacket
