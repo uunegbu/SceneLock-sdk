@@ -134,7 +134,8 @@ export async function importProjectBundle(bundleDirectory: string, destination: 
   if (payload.bundle_version !== BUNDLE_VERSION) throw new ProjectDataError("Unsupported bundle version: " + payload.bundle_version);
 
   const destinationPath = resolve(destination);
-  if (destinationPath === bundlePath || destinationPath.startsWith(bundlePath + "/")) {
+  const importRelative = relative(bundlePath, destinationPath);
+  if (importRelative === "" || (!importRelative.startsWith(".." + sep) && importRelative !== ".." && !isAbsolute(importRelative))) {
     throw new ProjectDataError("Import destination cannot be inside the bundle");
   }
   if (await exists(destinationPath)) {
