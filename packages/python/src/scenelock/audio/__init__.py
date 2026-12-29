@@ -12,7 +12,7 @@ from .vad import SileroVADAdapter, SpeechInterval, VoiceActivityDetector
 
 __all__ = [
     "ActiveSpeakerScorer", "AudioBuffer", "AudioBufferStats", "AudioChunk",
-    "AudioPacketIngestor", "AudioVideoSpeakerAligner", "AudioVideoSyncMonitor",
+    "AudioPacketIngestor", "AudioVideoSyncMonitor", "AudioVisualSpeakerAligner",
     "DiarizedSegment", "FaceTrackSample", "SessionDiarizer", "SileroVADAdapter",
     "SpeakerAlignment", "SpeakerEmbedding", "SpeakerEmbeddingEncoder",
     "SpeechInterval", "SyncDrift", "TalkNetAdapter", "TranscriptSpeechMatch",
