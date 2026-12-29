@@ -199,7 +199,7 @@ class OpenAICompatibleFrameAnalyzer:
         entities = []
         seen_entities: set[str] = set()
         for item in result.get("entities", []):
-            if not isinstance(item, dict) or item.get("entity_id") not in expected:
+            if not isinstance(item, dict) or not isinstance(item.get("entity_id"), str) or item.get("entity_id") not in expected:
                 continue
             entity_id = item["entity_id"]
             if entity_id in seen_entities:
@@ -219,7 +219,7 @@ class OpenAICompatibleFrameAnalyzer:
             def tri_state(value: Any) -> bool | None:
                 return value if isinstance(value, bool) else None
             position = item.get("screen_position")
-            if position not in {"far_left", "left", "center", "right", "far_right", "off_screen"}:
+            if not isinstance(position, str) or position not in {"far_left", "left", "center", "right", "far_left", "far_right", "off_screen"}:
                 position = None
             attributes = {
                 "observed_facial_expression": expression,
