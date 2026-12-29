@@ -126,8 +126,11 @@ def export_project_bundle(
 
 def import_project_bundle(bundle: str | Path, destination: str | Path) -> Project:
     """Restore a bundle into a new local project directory without overwriting data."""
-    bundle_path = Path(bundle).expanduser().resolve()
-    if bundle_path.is_symlink() or not bundle_path.is_dir():
+    bundle_input = Path(bundle).expanduser()
+    if bundle_input.is_symlink():
+        raise ProjectDataError("Bundle path must not be a symbolic link")
+    bundle_path = bundle_input.resolve()
+    if not bundle_path.is_dir():
         raise ProjectDataError("Bundle path must be a regular directory")
     manifest_path = bundle_path / _MANIFEST
     if manifest_path.is_symlink() or not manifest_path.is_file():
@@ -140,7 +143,10 @@ def import_project_bundle(bundle: str | Path, destination: str | Path) -> Projec
     if payload["bundle_version"] != BUNDLE_VERSION:
         raise ProjectDataError(f"Unsupported bundle version: {payload['bundle_version']}")
 
-    destination_path = Path(destination).expanduser().resolve()
+    destination_input = Path(destination).expanduser()
+    if destination_input.is_symlink():
+        raise ProjectDataError("Import destination must not be a symbolic link")
+    destination_path = destination_input.resolve()
     if destination_path == bundle_path or bundle_path in destination_path.parents:
         raise ProjectDataError("Import destination cannot be inside the bundle")
     if destination_path.exists() and (not destination_path.is_dir() or any(destination_path.iterdir())):
