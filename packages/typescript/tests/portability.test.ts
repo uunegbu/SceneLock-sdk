@@ -121,21 +121,24 @@ describe("SceneLock portable project bundles", () => {
       metadata: {}
     });
     const scene = await project.createScene({ time_of_day: "night", environment: { interior: true } });
+    const sceneId = String(scene.scene_id);
     const draft = await project.createWorldState({
       summary: "Mara arrives at the apartment",
       entity_states: [{ entity_id: entity.id, state: { position: "at the door" } }],
-      scene_state: { scene_id: scene.scene_id, lighting: "warm lamp" }
+      scene_state: { scene_id: sceneId, lighting: "warm lamp" }
     });
-    const transition = await project.proposeStateTransition(draft.id, "Approve scene state");
-    await project.approveStateTransition(transition.id, randomUUID());
+    const draftId = String(draft.id);
+    const transition = await project.proposeStateTransition(draftId, "Approve scene state");
+    const transitionId = String(transition.id);
+    await project.approveStateTransition(transitionId, randomUUID());
     const shot = await project.createShot({
-      scene_id: scene.scene_id,
-      world_state_id: draft.id,
+      scene_id: sceneId,
+      world_state_id: draftId,
       original_prompt: "Mara enters the apartment.",
       intent: { action: "Mara enters and closes the door" },
       entity_ids: [entity.id]
     });
-    await project.compilePrompt(shot.id);
+    await project.compilePrompt(String(shot.id));
 
     const bundle = await exportProjectBundle(project, join(base, "complete-bundle"));
     const restored = await importProjectBundle(bundle, join(base, "restored"));
