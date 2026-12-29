@@ -22,6 +22,7 @@ class MultimodalFrameInput:
     speakers: tuple[SpeakerAlignment, ...] = ()
     av_sync: AVSyncObservation | None = None
     frame_duration_ns: int = 33_333_333
+    scene_cut: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.stream_id, str) or not self.stream_id.strip():
@@ -174,5 +175,6 @@ class MultimodalFusion:
             }
         return MultimodalObservation(
             stream_id=frame.stream_id, pts_ns=frame.pts_ns,
-            people=tuple(people), offscreen_speakers=tuple(offscreen), av_sync=sync,
+            people=tuple(people), offscreen_speakers=tuple(offscreen),
+            av_sync=sync, scene_cut=frame.scene_cut,
         )
