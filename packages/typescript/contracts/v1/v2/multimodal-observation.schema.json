@@ -1,0 +1,357 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.scenelock.dev/v2/multimodal-observation.schema.json",
+  "title": "SceneLock Multimodal Observation v2",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "2.0.0"
+    },
+    "stream_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pts_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "people": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Person"
+      }
+    },
+    "offscreen_speakers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/OffscreenSpeaker"
+      }
+    },
+    "av_sync": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/AVSync"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "stream_id",
+    "pts_ns",
+    "people",
+    "offscreen_speakers",
+    "av_sync"
+  ],
+  "$defs": {
+    "Confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "NullableString": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "Person": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "track_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "person_id": {
+          "$ref": "#/$defs/NullableString"
+        },
+        "global_person_id": {
+          "$ref": "#/$defs/NullableString"
+        },
+        "entity_id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "uuid"
+            }
+          ]
+        },
+        "identity": {
+          "$ref": "#/$defs/Identity"
+        },
+        "bbox_xyxy": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "detection_confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "tracking_confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "track_lifecycle": {
+          "enum": [
+            "tentative",
+            "confirmed",
+            "lost"
+          ]
+        },
+        "missed_frames": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "gaze": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "object"
+            }
+          ]
+        },
+        "active_speaker": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/ActiveSpeaker"
+            }
+          ]
+        },
+        "temporal_confidence": {
+          "$ref": "#/$defs/Confidence"
+        }
+      },
+      "required": [
+        "track_id",
+        "person_id",
+        "global_person_id",
+        "entity_id",
+        "identity",
+        "bbox_xyxy",
+        "detection_confidence",
+        "tracking_confidence",
+        "track_lifecycle",
+        "missed_frames",
+        "gaze",
+        "active_speaker",
+        "temporal_confidence"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "status": {
+                    "const": "confirmed"
+                  }
+                }
+              }
+            },
+            "required": [
+              "identity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "global_person_id": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "identity": {
+                "properties": {
+                  "status": {
+                    "enum": [
+                      "candidate",
+                      "unknown",
+                      "ambiguous"
+                    ]
+                  }
+                }
+              }
+            },
+            "required": [
+              "identity"
+            ]
+          },
+          "then": {
+            "properties": {
+              "global_person_id": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "status": {
+          "enum": [
+            "confirmed",
+            "candidate",
+            "unknown",
+            "ambiguous"
+          ]
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "candidate_global_person_id": {
+          "$ref": "#/$defs/NullableString"
+        },
+        "entity_id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "uuid"
+            }
+          ]
+        },
+        "candidate_entity_id": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "format": "uuid"
+            }
+          ]
+        },
+        "second_best_confidence": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/Confidence"
+            }
+          ]
+        },
+        "reason": {
+          "$ref": "#/$defs/NullableString"
+        }
+      },
+      "required": [
+        "status",
+        "confidence",
+        "candidate_global_person_id",
+        "entity_id",
+        "candidate_entity_id",
+        "second_best_confidence",
+        "reason"
+      ]
+    },
+    "ActiveSpeaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start_pts_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_pts_ns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "diarized_speaker_id": {
+          "$ref": "#/$defs/NullableString"
+        }
+      },
+      "required": [
+        "start_pts_ns",
+        "end_pts_ns",
+        "confidence",
+        "diarized_speaker_id"
+      ]
+    },
+    "OffscreenSpeaker": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "start_pts_ns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end_pts_ns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "diarized_speaker_id": {
+          "$ref": "#/$defs/NullableString"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "status": {
+          "const": "off_screen_or_unbound"
+        }
+      },
+      "required": [
+        "start_pts_ns",
+        "end_pts_ns",
+        "diarized_speaker_id",
+        "confidence",
+        "status"
+      ]
+    },
+    "AVSync": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "offset_ns": {
+          "type": "integer"
+        },
+        "tolerance_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "sample_count": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "within_tolerance",
+            "drifted"
+          ]
+        }
+      },
+      "required": [
+        "offset_ns",
+        "tolerance_ms",
+        "sample_count",
+        "status"
+      ]
+    }
+  }
+}
