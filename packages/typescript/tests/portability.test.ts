@@ -108,8 +108,6 @@ describe("SceneLock portable project bundles", () => {
     await writeFile(join(existing, "keep.txt"), "keep");
     await expect(importProjectBundle(bundle, existing)).rejects.toThrow("not empty");
   });
-});
-
 
   it("preserves scenes, WorldState, transitions, shots and prompt compilations", async () => {
     const base = await root();
@@ -148,3 +146,4 @@ describe("SceneLock portable project bundles", () => {
     expect(await restored.listShots()).toEqual(await project.listShots());
     expect(await restored.listPromptCompilations()).toEqual(await project.listPromptCompilations());
   });
+});
