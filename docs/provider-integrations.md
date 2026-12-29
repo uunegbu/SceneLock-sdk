@@ -9,7 +9,7 @@ The SDK includes Python and TypeScript adapters for:
 - BytePlus ModelArk Seedance.
 - Alibaba Cloud Model Studio Wan.
 
-Provider APIs, models, endpoints, supported controls, limits and pricing can change. Check the adapter's current capability information and the provider's documentation before production use.
+Veo can also remain part of your workflow: generate with Veo externally, then import the resulting clips into a SceneLock project for continuity tracking. This repository does not currently ship a native Veo adapter. Provider APIs, models, endpoints, supported controls, limits and pricing can change. Check the adapter's current capability information and the provider's documentation before production use.
 
 ## Bring your own key
 
