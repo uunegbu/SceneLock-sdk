@@ -1250,6 +1250,24 @@
               "included"
             ]
           }
+        },
+        "state_transitions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StateTransition"
+          }
+        },
+        "continuity_baselines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SceneContinuityBaseline"
+          }
+        },
+        "observed_states": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ObservedState"
+          }
         }
       },
       "required": [
