@@ -54,7 +54,7 @@ class JitterBuffer(Generic[T]):
                 remaining = self.latency_seconds - (time.monotonic() - entry.inserted_at)
                 try:
                     await asyncio.wait_for(self._condition.wait(), timeout=max(remaining, 0.001))
-                except TimeoutError:
+                except asyncio.TimeoutError:
                     pass
 
     async def flush(self) -> list[T]:
