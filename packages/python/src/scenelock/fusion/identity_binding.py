@@ -88,7 +88,7 @@ def _unit(value: float, name: str) -> float:
 
 
 def _embedding(values: Sequence[float]) -> tuple[float, ...]:
-    if isinstance(values, (str, bytes)) or not values:
+    if isinstance(values, (str, bytes)) or len(values) == 0:
         raise ValueError("embedding must be a non-empty numeric sequence")
     if any(isinstance(value, bool) for value in values):
         raise ValueError("embedding values must be numeric, not boolean")
