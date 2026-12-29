@@ -3,6 +3,7 @@ const ppro = require("premierepro");
 const uxp = require("uxp");
 const fs = uxp.storage.localFileSystem;
 let importedItems = [];
+let importedMediaRecords = [];
 let activeSequence = null;
 
 function status(message, isError = false) {
@@ -36,12 +37,20 @@ async function importPaths(paths) {
   const imported = await project.importFiles(paths, true, root, false);
   if (!imported) throw new Error("Premiere could not import the selected media.");
   const allItems = await collectClipItems(root);
-  importedItems = paths.map(path => {
-    const match = allItems.find(item => item.path === path);
-    return match ? match.item : null;
-  }).filter(Boolean);
+  const records = paths.map(path => {
+    const normalized = normalizeMediaPath(path);
+    const matches = allItems.filter(entry => normalizeMediaPath(entry.path) === normalized);
+    if (matches.length !== 1) {
+      throw new Error(matches.length === 0
+        ? "Premiere did not expose the imported media path: " + path
+        : "Premiere returned multiple project items for: " + path);
+    }
+    return { item: matches[0].item, path: matches[0].path };
+  });
+  importedMediaRecords = records;
+  importedItems = records.map(record => record.item);
   document.getElementById("media-count").textContent = importedItems.length + " media item(s) ready in the Premiere project.";
-  status("Imported " + importedItems.length + " SceneLock media item(s).");
+  status("Imported and matched " + importedItems.length + " SceneLock media item(s).");
 }
 async function importMedia() {
   const files = await fs.getFileForOpening({ allowMultiple: true });
@@ -74,6 +83,21 @@ async function createSequence() {
   status("Sequence created using all imported media. Use the timeline placement controls to arrange shots.");
 }
 
+function normalizeMediaPath(value) {
+  return String(value).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
+}
+function resolveMediaReference(media, records) {
+  const requested = normalizeMediaPath(media);
+  const exact = records.filter(record => normalizeMediaPath(record.path) === requested);
+  if (exact.length === 1) return exact[0].item;
+  if (exact.length > 1) throw new Error("Ambiguous media path in Premiere project: " + media);
+  const basename = requested.split("/").pop();
+  const matches = records.filter(record => normalizeMediaPath(record.path).split("/").pop() === basename);
+  if (matches.length === 1) return matches[0].item;
+  if (matches.length > 1) throw new Error("Multiple imported files share the name " + basename + ". Use the full media path in the timeline manifest.");
+  return null;
+}
+
 function parseTimelineManifest() {
   const raw = document.getElementById("timeline-json").value.trim();
   if (!raw) throw new Error("Paste a SceneLock timeline manifest first.");
@@ -100,19 +124,12 @@ function parseTimelineManifest() {
 async function buildTimelineFromManifest() {
   if (!importedItems.length) throw new Error("Import SceneLock media before building the timeline.");
   const manifest = parseTimelineManifest();
-  const byName = new Map();
-  for (const item of importedItems) {
-    const key = String(item.name).toLowerCase();
-    if (byName.has(key)) throw new Error("Duplicate imported filename: " + item.name);
-    byName.set(key, item);
-  }
   const resolved = manifest.shots.map(shot => {
-    const item = byName.get(shot.media.split(/[\\/]/).pop().toLowerCase());
+    const item = resolveMediaReference(shot.media, importedMediaRecords);
     if (!item) throw new Error("Missing imported media for " + shot.shot_id + ": " + shot.media);
     return { shot, item };
   }).sort((a, b) => a.shot.start_seconds - b.shot.start_seconds);
   const project = await activeProject();
-  const root = await project.getRootItem();
   activeSequence = await project.createSequence(manifest.sequence_name);
   if (!activeSequence) throw new Error("Premiere could not create the sequence.");
   await project.setActiveSequence(activeSequence);
