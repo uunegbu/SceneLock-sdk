@@ -6,8 +6,9 @@ the caller's tracking/association layer; this module never performs re-identific
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Callable, Protocol, Sequence
+from typing import Any, Protocol
 
 
 class GazeDataError(ValueError):
