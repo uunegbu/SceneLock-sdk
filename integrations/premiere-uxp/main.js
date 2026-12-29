@@ -67,11 +67,11 @@ async function createSequence() {
   const project = await activeProject();
   const name = document.getElementById("sequence-name").value.trim() || "SceneLock Sequence";
   const root = await project.getRootItem();
-  activeSequence = await project.createSequenceFromMedia(name, [importedItems[0]], root);
+  activeSequence = await project.createSequenceFromMedia(name, importedItems.map(entry => entry.item), root);
   if (!activeSequence) throw new Error("Premiere could not create the sequence.");
   await project.setActiveSequence(activeSequence);
-  document.getElementById("sequence-state").textContent = "Created: " + activeSequence.name;
-  status("Sequence created from " + importedItems[0].name + ".");
+  document.getElementById("sequence-state").textContent = "Created: " + activeSequence.name + " with " + importedItems.length + " imported media item(s).";
+  status("Sequence created using all imported media. Use the timeline placement controls to arrange shots.");
 }
 async function placeClip() {
   if (importedItems.length === 0) throw new Error("Import media before placing a clip.");
