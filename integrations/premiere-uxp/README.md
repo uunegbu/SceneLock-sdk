@@ -41,12 +41,12 @@ Version `1.0`:
 ```
 
 - `shot_id` must be unique.
-- `media` is matched case-insensitively by filename against imported Premiere project items. Use unique filenames.
+- `media` is matched first by normalized full path, then by case-insensitive filename when that filename is unique. If multiple imported files share a filename, provide the full media path.
 - `start_seconds` is a non-negative timeline position.
 - `video_track` and `audio_track` are zero-based track indexes and default to zero.
 - Shots are inserted in ascending start-time order. Requested overlaps are retained; review them in Premiere before delivery.
 
-## Development install
+## Media matching and safety\n\nThe importer verifies that every selected file resolves to exactly one Premiere project item before marking the import complete. Timeline manifests resolve exact normalized paths first. Filename-only references are accepted only when unambiguous, preventing two different shots with the same filename from being silently swapped.\n\nThe CI suite runs JavaScript syntax validation and focused tests for path normalization, duplicate filename handling, missing media, and manifest validation. These tests do not replace an in-Premiere smoke test.\n\n## Development install
 
 1. Install Premiere Pro 26.2 or later and Adobe UXP Developer Tool.
 2. Enable Premiere developer mode.
