@@ -33,11 +33,13 @@ class FusionEventEmitter:
         self.lost_after_frames = lost_after_frames
         self._previous: dict[str, dict[str, dict[str, Any]]] = {}
         self._last_pts: dict[str, int] = {}
+        self._missed: dict[str, dict[str, int]] = {}
         self._sync_status: dict[str, str | None] = {}
 
     def reset_stream(self, stream_id: str) -> None:
         self._previous.pop(stream_id, None)
         self._last_pts.pop(stream_id, None)
+        self._missed.pop(stream_id, None)
         self._sync_status.pop(stream_id, None)
 
     def emit(self, observation: MultimodalObservation) -> tuple[FusionEvent, ...]:
@@ -52,6 +54,7 @@ class FusionEventEmitter:
             if not (person["track_lifecycle"] == "lost"
                     and person["missed_frames"] >= self.lost_after_frames)
         }
+        missed = self._missed.setdefault(observation.stream_id, {})
         events: list[FusionEvent] = []
 
         for track_id, person in current.items():
@@ -93,15 +96,22 @@ class FusionEventEmitter:
                                           }))
 
         gone = set(previous) - set(current)
-        lost_now = {
-            track_id for track_id, person in all_current.items()
-            if person["track_lifecycle"] == "lost"
-            and person["missed_frames"] >= self.lost_after_frames
-        }
-        for track_id in sorted(gone | lost_now):
-            if track_id in previous:
+        for track_id in sorted(gone):
+            lost_state = all_current.get(track_id)
+            if lost_state is not None:
+                count = lost_state["missed_frames"]
+            else:
+                count = missed.get(track_id, 0) + 1
+            if count >= self.lost_after_frames:
                 events.append(FusionEvent("person.left", observation.stream_id,
                                           observation.pts_ns, track_id, {}))
+                previous.pop(track_id, None)
+                missed.pop(track_id, None)
+            else:
+                missed[track_id] = count
+                current[track_id] = previous[track_id]
+        for track_id in current:
+            missed.pop(track_id, None)
 
         sync_status = (observation.av_sync or {}).get("status")
         previous_sync = self._sync_status.get(observation.stream_id)
