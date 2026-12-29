@@ -21,7 +21,7 @@ class BoundingBox:
 
     def __post_init__(self) -> None:
         values = (self.x1, self.y1, self.x2, self.y2)
-        if not all(math.isfinite(v) for v in values):
+        if not all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in values):
             raise ValueError("Bounding-box coordinates must be finite")
         if self.x2 <= self.x1 or self.y2 <= self.y1:
             raise ValueError("Bounding box must have positive width and height")
@@ -40,7 +40,7 @@ class PersonDetection:
     class_id: int = 0
 
     def __post_init__(self) -> None:
-        if isinstance(self.confidence, bool) or not math.isfinite(self.confidence):
+        if isinstance(self.confidence, bool) or not isinstance(self.confidence, (int, float)) or not math.isfinite(self.confidence):
             raise ValueError("Detection confidence must be finite")
         if not 0 <= self.confidence <= 1:
             raise ValueError("Detection confidence must be between 0 and 1")
